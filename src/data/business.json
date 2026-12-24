@@ -1,0 +1,41 @@
+{
+  "id": "aria-beauty",
+  "name": "سالن زیبایی آریا",
+  "category": "خدمات زیبایی و آرایشی",
+  "isVerified": true,
+  "rating": 4.9,
+  "reviewCount": 386,
+  "address": "تهران، میدان انقلاب",
+  "distanceKm": 1.6,
+  "isOpen": true,
+  "gallery": {
+    "coverUrl": "/media/businesses/aria-cover.jpg",
+    "count": 12
+  },
+  "about": "سالن زیبایی آریا با تیمی حرفه‌ای و استفاده از بهترین محصولات، خدمات متنوع آرایشی و زیبایی ارائه می‌دهد.",
+  "serviceCount": 12,
+  "services": [
+    {
+      "id": "svc-makeup",
+      "name": "میکاپ حرفه‌ای",
+      "durationMinutes": 90,
+      "price": 1250000,
+      "imageUrl": "/media/services/makeup.jpg"
+    },
+    {
+      "id": "svc-nails",
+      "name": "خدمات ناخن",
+      "durationMinutes": 45,
+      "price": 650000,
+      "imageUrl": "/media/services/nails.jpg"
+    },
+    {
+      "id": "svc-haircut",
+      "name": "کوتاهی و براشینگ",
+      "durationMinutes": 60,
+      "price": 900000,
+      "imageUrl": "/media/services/hair.jpg"
+    }
+  ],
+  "amenities": ["online_booking", "card_payment", "refreshments", "wifi", "parking"]
+}

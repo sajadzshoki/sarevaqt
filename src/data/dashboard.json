@@ -1,0 +1,40 @@
+{
+  "serverTime": "2025-12-10T09:41:00+03:30",
+  "hasUnreadNotifications": true,
+  "business": {
+    "id": "aria-beauty",
+    "name": "سالن زیبایی آریا",
+    "category": "خدمات زیبایی و آرایشی",
+    "status": "active",
+    "rating": 4.9,
+    "reviewCount": 386,
+    "coverUrl": "/media/businesses/aria-cover.jpg"
+  },
+  "income": {
+    "amount": 35800000,
+    "growthPercent": 12,
+    "monthlySeries": [22400000, 24100000, 23600000, 27900000, 29300000, 31960000, 35800000]
+  },
+  "today": {
+    "total": 12,
+    "pending": 7,
+    "completed": 3,
+    "cancelled": 2
+  },
+  "latestAppointments": [
+    {
+      "id": "apt-1041",
+      "customer": { "name": "مریم حسینی", "avatarUrl": "/media/customers/maryam.jpg" },
+      "serviceName": "خدمات پوست و مو",
+      "startsAt": "2025-12-10T10:30:00+03:30",
+      "status": "in_progress"
+    },
+    {
+      "id": "apt-1042",
+      "customer": { "name": "علی محمدی", "avatarUrl": "/media/customers/ali.jpg" },
+      "serviceName": "اصلاح مو",
+      "startsAt": "2025-12-10T12:00:00+03:30",
+      "status": "confirmed"
+    }
+  ]
+}

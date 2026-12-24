@@ -1,0 +1,55 @@
+/**
+ * All number, money and date formatting. Persian digits, «٬» thousands, «٫» decimals,
+ * Jalali calendar, Tehran time. Never format by hand in components.
+ */
+const LOCALE = "fa-IR";
+const TIME_ZONE = "Asia/Tehran";
+const PERCENT_SIGN = "\u066A";
+
+const integerFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+const decimalFormat = new Intl.NumberFormat(LOCALE, {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+const timeFormat = new Intl.DateTimeFormat(LOCALE, {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: TIME_ZONE,
+});
+const jalaliDayMonthFormat = new Intl.DateTimeFormat(`${LOCALE}-u-ca-persian`, {
+  day: "numeric",
+  month: "long",
+  timeZone: TIME_ZONE,
+});
+const dayKeyFormat = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE });
+
+/** 1250000 → ۱٬۲۵۰٬۰۰۰ */
+export function formatNumber(value: number): string {
+  return integerFormat.format(value);
+}
+
+/** 4.9 → ۴٫۹ */
+export function formatDecimal(value: number): string {
+  return decimalFormat.format(value);
+}
+
+/** 12 → ۱۲٪ */
+export function formatPercent(value: number): string {
+  return `${integerFormat.format(value)}${PERCENT_SIGN}`;
+}
+
+/** ISO → ۱۰:۳۰ */
+export function formatTime(iso: string): string {
+  return timeFormat.format(new Date(iso));
+}
+
+/** ISO → ۱۹ آذر */
+export function formatJalaliDayMonth(iso: string): string {
+  return jalaliDayMonthFormat.format(new Date(iso));
+}
+
+/** Same calendar day in Tehran. */
+export function isSameDay(isoA: string, isoB: string): boolean {
+  return dayKeyFormat.format(new Date(isoA)) === dayKeyFormat.format(new Date(isoB));
+}

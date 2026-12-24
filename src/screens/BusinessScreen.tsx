@@ -1,0 +1,236 @@
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconCalendarCheck,
+  IconCalendarEvent,
+  IconChevronDown,
+  IconChevronLeft,
+  IconClock,
+  IconCoffee,
+  IconCreditCard,
+  IconInfoCircle,
+  IconLocation,
+  IconMapPin,
+  IconParking,
+  IconPhoto,
+  IconRosetteDiscountCheckFilled,
+  IconShare,
+  IconWifi,
+  type Icon,
+} from "@tabler/icons-react";
+import { useState } from "react";
+import { BrandMark } from "@/components/base/BrandMark";
+import { Button } from "@/components/base/Button";
+import { Card } from "@/components/base/Card";
+import { Chip } from "@/components/base/Chip";
+import { FavoriteButton } from "@/components/base/FavoriteButton";
+import { IconButton } from "@/components/base/IconButton";
+import { ListRow } from "@/components/base/ListRow";
+import { Photo } from "@/components/base/Photo";
+import { Rating } from "@/components/base/Rating";
+import { Tabs, type TabItem } from "@/components/base/Tabs";
+import { Thumb } from "@/components/base/Thumb";
+import { business, type AmenityKey } from "@/data";
+import { t } from "@/i18n";
+import { formatDecimal, formatNumber } from "@/lib/format";
+import { mediaUrl } from "@/lib/media";
+import { useScrolledPast } from "@/lib/useScrolledPast";
+import { cn } from "@/utils/cn";
+
+const amenityIcons: Record<AmenityKey, Icon> = {
+  online_booking: IconCalendarCheck,
+  card_payment: IconCreditCard,
+  refreshments: IconCoffee,
+  wifi: IconWifi,
+  parking: IconParking,
+};
+
+interface BusinessScreenProps {
+  favorite: boolean;
+  onToggleFavorite: () => void;
+  onBack: () => void;
+}
+
+export function BusinessScreen({ favorite, onToggleFavorite, onBack }: BusinessScreenProps) {
+  // Tabs change the active state only; the content below stays on services at this stage.
+  const [tab, setTab] = useState("services");
+  // Once the panel reaches the header, the header turns to glass and shows the name.
+  const [sentinelRef, scrolled] = useScrolledPast<HTMLSpanElement>();
+
+  const tabs: TabItem[] = [
+    { id: "services", label: t("business.tabs.services") },
+    { id: "reviews", label: t("business.tabs.reviews", { count: formatNumber(business.reviewCount) }) },
+    { id: "info", label: t("business.tabs.info") },
+  ];
+
+  return (
+    <>
+      <header className="vt-header enter enter-0 fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-app">
+        <div
+          aria-hidden="true"
+          className={cn(
+            "absolute inset-0 border-b border-border bg-glass shadow-float backdrop-blur-glass transition-motion",
+            !scrolled && "opacity-0",
+          )}
+        />
+        <div className="relative px-4 pb-2.5 pt-safe">
+          <div className="relative flex items-center justify-between">
+            <IconButton variant="scrim" onSurface={scrolled} label={t("common.back")} onClick={onBack}>
+              <IconArrowRight className="icon-lg" aria-hidden="true" />
+            </IconButton>
+            <p
+              aria-hidden={!scrolled}
+              className="pointer-events-none absolute inset-x-28 inset-y-0 flex items-center justify-center"
+            >
+              <span
+                className={cn(
+                  "truncate text-section text-text transition-motion",
+                  !scrolled && "translate-y-1 opacity-0",
+                )}
+              >
+                {business.name}
+              </span>
+            </p>
+            <div className="flex gap-2">
+              <FavoriteButton active={favorite} onToggle={onToggleFavorite} onSurface={scrolled} />
+              <IconButton variant="scrim" onSurface={scrolled} label={t("common.share")}>
+                <IconShare className="icon-lg" aria-hidden="true" />
+              </IconButton>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="vt-cover relative h-72 overflow-hidden">
+        <Photo src={mediaUrl(business.gallery.coverUrl)} eager className="size-full" imageClassName="parallax" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-cover" />
+        <span ref={sentinelRef} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-26 h-px" />
+        <span className="absolute bottom-12 end-4 inline-flex items-center gap-1.5 rounded-full bg-scrim px-3 py-1 text-small font-bold text-on-primary">
+          <IconPhoto className="icon-sm" aria-hidden="true" />
+          {t("business.imageCounter", {
+            current: formatNumber(1),
+            total: formatNumber(business.gallery.count),
+          })}
+        </span>
+      </div>
+
+      <main className="vt-panel relative -mt-8 flex flex-col gap-5 rounded-t-xl border-t border-border bg-bg bg-gradient-page px-4 pb-cta pt-5">
+        <section className="enter enter-1 flex items-center gap-3">
+          <BrandMark />
+          <div className="min-w-0 flex-1">
+            <h1 className="flex items-center gap-1.5 text-title text-text">
+              {business.name}
+              {business.isVerified && (
+                <IconRosetteDiscountCheckFilled
+                  className="icon-md text-primary"
+                  role="img"
+                  aria-label={t("common.verified")}
+                />
+              )}
+            </h1>
+            <Rating>
+              {t("common.ratingWithReviews", {
+                rating: formatDecimal(business.rating),
+                count: formatNumber(business.reviewCount),
+              })}
+            </Rating>
+            <p className="text-small text-text-muted">{business.category}</p>
+          </div>
+        </section>
+
+        {/* Chips share the row; on very narrow screens the row scrolls instead of wrapping. */}
+        <div className="enter enter-2 no-scrollbar -mx-4 -my-3 flex gap-1.5 overflow-x-auto px-4 py-3 xs:gap-2">
+          <Chip className="grow" icon={<IconMapPin className="icon-sm text-primary" aria-hidden="true" />}>
+            {business.address}
+          </Chip>
+          <Chip className="grow" icon={<IconLocation className="icon-sm text-primary" aria-hidden="true" />}>
+            {t("common.distance", { value: formatDecimal(business.distanceKm) })}
+          </Chip>
+          {business.isOpen && (
+            <Chip
+              className="grow"
+              tone="success"
+              icon={<span className="size-2 rounded-full bg-success" />}
+              trailing={<IconChevronLeft className="icon-sm hidden text-text-muted xs:block" aria-hidden="true" />}
+            >
+              {t("business.open")}
+            </Chip>
+          )}
+        </div>
+
+        <section className="enter enter-3 flex flex-col gap-3">
+          <Tabs label={t("business.tabs.label")} items={tabs} value={tab} onChange={setTab} />
+          <div className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-2">
+              {business.services.map((service) => (
+                <li key={service.id}>
+                  <ListRow
+                    leading={<Thumb src={mediaUrl(service.imageUrl)} />}
+                    title={service.name}
+                    subtitle={
+                      <>
+                        <IconClock className="icon-sm" aria-hidden="true" />
+                        {t("common.minutes", { count: formatNumber(service.durationMinutes) })}
+                      </>
+                    }
+                    trailing={
+                      <>
+                        <IconChevronLeft className="icon-md text-text-muted" aria-hidden="true" />
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-2 px-3 py-1.5 text-small font-bold text-on-soft">
+                          {t("common.price", { amount: formatNumber(service.price) })}
+                        </span>
+                      </>
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+            <Button variant="soft" block iconEnd={<IconChevronDown className="icon-md" aria-hidden="true" />}>
+              {t("business.allServices", { count: formatNumber(business.serviceCount) })}
+            </Button>
+          </div>
+        </section>
+
+        <Card className="enter enter-4 p-4">
+          <h2 className="flex items-center gap-2 text-section text-text">
+            <IconInfoCircle className="icon-md text-primary" aria-hidden="true" />
+            {t("business.about")}
+          </h2>
+          <p className="mt-1 text-pretty text-body text-text-muted">{business.about}</p>
+        </Card>
+
+        <ul aria-label={t("business.amenitiesTitle")} className="enter enter-5 grid grid-cols-5 gap-2">
+          {business.amenities.map((key) => {
+            const AmenityIcon = amenityIcons[key];
+            return (
+              <li
+                key={key}
+                className="flex flex-col items-center gap-1 rounded-md border border-border bg-gradient-card px-0.5 py-2.5 text-center shadow-card"
+              >
+                <AmenityIcon className="icon-lg text-primary" aria-hidden="true" />
+                {/* Below xs a long label wraps; every label then centres in the same two-line space. */}
+                <span className="flex min-h-10 items-center text-small text-text xs:min-h-0">
+                  {t(`business.amenities.${key}`)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </main>
+
+      <div className="enter enter-6 pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-app bg-gradient-fade px-4 pb-safe pt-8">
+        <Button
+          variant="cta"
+          size="lg"
+          block
+          spread
+          className="pointer-events-auto"
+          iconStart={<IconCalendarEvent className="icon-lg" aria-hidden="true" />}
+          iconEnd={<IconArrowLeft className="icon-lg" aria-hidden="true" />}
+        >
+          {t("business.book")}
+        </Button>
+      </div>
+    </>
+  );
+}

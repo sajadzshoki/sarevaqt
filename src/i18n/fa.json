@@ -1,0 +1,122 @@
+{
+  "app": {
+    "name": "سر وقت"
+  },
+  "common": {
+    "notifications": "اعلان‌ها",
+    "back": "بازگشت",
+    "viewAll": "مشاهده همه",
+    "price": "{amount} تومان",
+    "currency": "تومان",
+    "minutes": "{count} دقیقه",
+    "distance": "{value} کیلومتر",
+    "ratingWithReviews": "{rating} ({count} نظر)",
+    "ratingLabel": "امتیاز {rating}",
+    "addFavorite": "افزودن به علاقه‌مندی‌ها",
+    "removeFavorite": "حذف از علاقه‌مندی‌ها",
+    "share": "اشتراک‌گذاری",
+    "verified": "کسب‌وکار تأییدشده",
+    "todayAt": "امروز - {date}"
+  },
+  "home": {
+    "city": "شهر: {city}",
+    "hero": {
+      "line1": "نوبتت رو بگیر،",
+      "accent": "سر وقت",
+      "rest": "برس",
+      "subtitle": "سریع، راحت، مطمئن"
+    },
+    "searchPlaceholder": "جستجو در کسب‌وکارها و خدمات…",
+    "categories": "دسته‌بندی‌ها",
+    "promo": {
+      "title": "تا {percent} تخفیف",
+      "action": "مشاهده پیشنهادها"
+    },
+    "nearby": "کسب‌وکارهای نزدیک",
+    "nav": {
+      "label": "ناوبری اصلی",
+      "home": "خانه",
+      "search": "جستجو",
+      "appointments": "نوبت‌های من",
+      "favorites": "علاقه‌مندی‌ها",
+      "profile": "پروفایل"
+    }
+  },
+  "business": {
+    "imageCounter": "{current}/{total}",
+    "open": "باز است",
+    "closed": "بسته است",
+    "tabs": {
+      "label": "بخش‌های صفحه",
+      "services": "خدمات",
+      "reviews": "نظرات ({count})",
+      "info": "اطلاعات"
+    },
+    "allServices": "مشاهده همه خدمات ({count} مورد)",
+    "about": "درباره کسب‌وکار",
+    "amenitiesTitle": "امکانات",
+    "amenities": {
+      "online_booking": "رزرو آنلاین",
+      "card_payment": "پرداخت کارت",
+      "refreshments": "پذیرایی",
+      "wifi": "وای‌فای",
+      "parking": "پارکینگ"
+    },
+    "book": "رزرو نوبت"
+  },
+  "manage": {
+    "title": "مدیریت کسب‌وکار",
+    "status": {
+      "active": "فعال",
+      "inactive": "غیرفعال"
+    },
+    "income": {
+      "title": "درآمد این ماه",
+      "growth": "{percent} رشد نسبت به ماه قبل",
+      "chart": "نمودار درآمد ماه‌های اخیر"
+    },
+    "quick": {
+      "label": "دسترسی سریع",
+      "services": "خدمات",
+      "schedule": "زمان‌بندی",
+      "staff": "همکاران",
+      "payments": "پرداخت‌ها"
+    },
+    "today": {
+      "title": "نوبت‌های امروز",
+      "total": "مشتری امروز",
+      "pending": "در انتظار",
+      "completed": "تکمیل‌شده",
+      "cancelled": "لغوشده"
+    },
+    "upgrade": {
+      "title": "ارتقای کسب‌وکار",
+      "subtitle": "با خرید پکیج ویژه، امکانات بیشتری دریافت کنید.",
+      "action": "مشاهده پکیج‌ها"
+    },
+    "latest": "آخرین نوبت‌ها",
+    "appointmentStatus": {
+      "in_progress": "در حال انجام",
+      "confirmed": "تأیید شده",
+      "cancelled": "لغوشده"
+    },
+    "nav": {
+      "label": "ناوبری کسب‌وکار",
+      "home": "خانه",
+      "appointments": "نوبت‌ها",
+      "customers": "مشتریان",
+      "finance": "مالی",
+      "settings": "تنظیمات"
+    }
+  },
+  "preview": {
+    "label": "کنترل پیش‌نمایش",
+    "open": "باز کردن کنترل پیش‌نمایش",
+    "close": "بستن",
+    "home": "خانه",
+    "business": "صفحه کسب‌وکار",
+    "manage": "مدیریت",
+    "dark": "حالت تیره",
+    "light": "حالت روشن"
+  }
+}

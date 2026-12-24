@@ -1,0 +1,35 @@
+{
+  "city": { "id": "tehran", "name": "تهران" },
+  "hasUnreadNotifications": true,
+  "categories": [
+    { "id": "all", "name": "همه", "icon": "grid" },
+    { "id": "sport", "name": "ورزش", "icon": "barbell" },
+    { "id": "barber", "name": "آرایشگاه", "icon": "scissors" },
+    { "id": "health", "name": "سلامت", "icon": "heart" },
+    { "id": "car", "name": "خودرو", "icon": "car" }
+  ],
+  "promotion": {
+    "id": "promo-beauty-health",
+    "discountPercent": 50,
+    "subtitle": "برای خدمات زیبایی و سلامت",
+    "imageUrl": "/media/promotions/beauty.webp"
+  },
+  "nearbyBusinesses": [
+    {
+      "id": "aria-beauty",
+      "name": "سالن زیبایی آریا",
+      "coverUrl": "/media/businesses/aria-cover.jpg",
+      "rating": 4.9,
+      "distanceKm": 1.6,
+      "isFavorite": false
+    },
+    {
+      "id": "sport-life",
+      "name": "باشگاه اسپرت لایف",
+      "coverUrl": "/media/businesses/sportlife-cover.jpg",
+      "rating": 4.7,
+      "distanceKm": 1.2,
+      "isFavorite": false
+    }
+  ]
+}
