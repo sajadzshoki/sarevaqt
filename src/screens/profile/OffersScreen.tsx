@@ -104,7 +104,7 @@ export function OffersScreen() {
 
   return (
     <main className="flex flex-col gap-4 px-4 pb-nav">
-      <PageHeader title={t("offers.title")} description={t("offers.description")} onBack={() => navigate("/profile")} />
+      <PageHeader title={t("offers.title")} onBack={() => navigate("/profile")} />
       {message ? <p role="status" className="text-small text-success">{message}</p> : null}
       {actionError ? <p role="alert" className="text-small text-danger">{actionError}</p> : null}
       {loading ? (

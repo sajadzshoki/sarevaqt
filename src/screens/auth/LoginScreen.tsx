@@ -62,12 +62,7 @@ export function LoginScreen() {
 
   return (
     <section className="flex flex-col gap-5">
-      <PageHeader
-        title={t("auth.loginTitle")}
-        description={t("auth.loginSubtitle")}
-        onBack={goBack}
-        titleClassName="text-center"
-      />
+      <PageHeader title={t("auth.loginTitle")} onBack={goBack} titleClassName="text-center" />
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <Input
           label={t("auth.phoneLabel")}

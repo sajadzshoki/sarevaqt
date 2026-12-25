@@ -6,6 +6,7 @@ export function guestSession(patch: Partial<Session> = {}): Session {
     role: "guest",
     userId: null,
     cityId: "tehran",
+    citySelected: false,
     neighborhoodId: null,
     ...patch,
   };
@@ -16,6 +17,7 @@ export function completeSession(session: Session): Session {
   return {
     ...guestSession(),
     ...session,
+    citySelected: session.citySelected ?? false,
     phone: session.phone ?? "",
     name: session.name ?? "",
     avatarUrl: session.avatarUrl ?? null,

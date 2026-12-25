@@ -386,6 +386,8 @@ export interface Session {
   /** Set only by the dedicated OTP + password admin login flow. */
   adminAuthenticated?: boolean;
   cityId: string;
+  /** False/undefined means the one-time first-use city choice is still needed. */
+  citySelected?: boolean;
   neighborhoodId: string | null;
   phone?: string;
   name?: string;

@@ -232,14 +232,6 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
         title={business.name}
         onBack={onBack}
         className="enter enter-0"
-        trailing={(headerScrolled) => (
-          <div className="flex gap-2">
-            <FavoriteButton active={favorite} onToggle={() => toggle(id)} onSurface={headerScrolled} />
-            <IconButton variant="scrim" onSurface={headerScrolled} label={t("common.share")}>
-              <IconShare className="icon-lg" aria-hidden="true" />
-            </IconButton>
-          </div>
-        )}
       />
 
       <div className="vt-cover relative h-72 overflow-hidden">
@@ -278,6 +270,13 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
             <p className="text-small text-text-muted">{business.category}</p>
           </div>
         </section>
+
+        <div className="enter enter-1 flex justify-end gap-2">
+          <FavoriteButton active={favorite} onToggle={() => toggle(id)} onSurface />
+          <IconButton label={t("common.share")} onSurface>
+            <IconShare className="icon-lg" aria-hidden="true" />
+          </IconButton>
+        </div>
 
         {/* Chips share the row; on very narrow screens the row scrolls instead of wrapping. */}
         <div className="enter enter-2 no-scrollbar -mx-4 -my-3 flex gap-1.5 overflow-x-auto px-4 py-3 xs:gap-2">

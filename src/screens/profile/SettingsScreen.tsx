@@ -57,11 +57,7 @@ export function SettingsScreen({ theme, onToggleTheme }: SettingsScreenProps) {
 
   return (
     <main className="flex flex-col gap-5 px-4 pb-nav">
-      <PageHeader
-        title={t("profile.settings.title")}
-        description={t("profile.settings.description")}
-        onBack={() => navigate("/profile")}
-      />
+      <PageHeader title={t("profile.settings.title")} onBack={() => navigate("/profile")} />
       <Card className="flex flex-col gap-3 p-4">
         <h2 className="text-section text-text">{t("profile.settings.themeLabel")}</h2>
         <div className="flex items-center justify-between gap-3">

@@ -42,12 +42,7 @@ export function RoleScreen() {
 
   return (
     <section className="flex flex-col gap-5">
-      <PageHeader
-        title={t("auth.roleTitle")}
-        description={t("auth.roleSubtitle")}
-        onBack={goBack}
-        titleClassName="text-center"
-      />
+      <PageHeader title={t("auth.roleTitle")} onBack={goBack} titleClassName="text-center" />
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <div className="grid grid-cols-2 gap-2" aria-label={t("auth.roleTitle")}>
           <Button

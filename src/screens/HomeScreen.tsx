@@ -1,9 +1,7 @@
 import {
   IconArrowLeft,
   IconBarbellFilled,
-  IconBell,
   IconCarFilled,
-  IconChevronDown,
   IconHeartFilled,
   IconLayoutGridFilled,
   IconMapPin,
@@ -14,10 +12,8 @@ import calendarIllustration from "@/assets/media/illustrations/calendar.webp";
 import { BusinessCard } from "@/components/base/BusinessCard";
 import { Button } from "@/components/base/Button";
 import { CategoryTile } from "@/components/base/CategoryTile";
-import { Chip } from "@/components/base/Chip";
 import { CloudBackdrop } from "@/components/base/CloudBackdrop";
 import { EmptyState } from "@/components/base/EmptyState";
-import { IconButton } from "@/components/base/IconButton";
 import { Logo } from "@/components/base/Logo";
 import { PageHeader } from "@/components/base/PageHeader";
 import { PromoBanner } from "@/components/base/PromoBanner";
@@ -44,7 +40,7 @@ interface HomeScreenProps {
 
 export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
   const { favorites, toggle } = useFavorites();
-  const { city, categories, promotion, nearbyBusinesses, hasUnreadNotifications } = useHomeData();
+  const { categories, promotion, nearbyBusinesses, hasUnreadNotifications } = useHomeData();
   // The card photo grows into the cover only for businesses with a detail route.
   const detailBusinessId = nearbyBusinesses.find((item) => item.hasDetail)?.id;
 
@@ -52,23 +48,10 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
     <>
       <main className="flex flex-col gap-5 px-4 pb-nav">
         <PageHeader
+          home
           className="enter enter-0"
-          leading={
-            <IconButton label={t("common.notifications")} dot={hasUnreadNotifications} className="-ms-2.5">
-              <IconBell className="icon-lg" aria-hidden="true" />
-            </IconButton>
-          }
           title={<Logo />}
-          titleClassName="flex justify-center"
-          trailing={
-            <Chip
-              aria-label={t("home.city", { city: city.name })}
-              icon={<IconMapPin className="icon-sm text-primary" aria-hidden="true" />}
-              trailing={<IconChevronDown className="icon-sm" aria-hidden="true" />}
-            >
-              {city.name}
-            </Chip>
-          }
+          notificationDot={hasUnreadNotifications}
         />
 
         {/* As in the reference: illustration on the right, headline hugging the left edge. */}

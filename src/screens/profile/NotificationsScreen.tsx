@@ -13,11 +13,7 @@ export function NotificationsScreen() {
   const home = useHomeData();
   return (
     <main className="flex flex-col gap-4 px-4 pb-nav">
-      <PageHeader
-        title={t("profile.notifications.title")}
-        description={t("profile.notifications.description")}
-        onBack={() => navigate("/profile")}
-      />
+      <PageHeader title={t("profile.notifications.title")} onBack={() => navigate("/profile")} />
       <Card>
         <ListRow
           leading={<span className="grid size-10 place-items-center rounded-full bg-surface-2"><IconBell className="icon-lg text-primary" aria-hidden="true" /></span>}

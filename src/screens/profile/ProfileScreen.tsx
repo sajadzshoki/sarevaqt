@@ -138,7 +138,7 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
   return (
     <>
       <main className="flex flex-col gap-5 px-4 pb-nav">
-        <PageHeader title={t("profile.title")} description={t("profile.subtitle")} />
+        <PageHeader title={t("profile.title")} />
         <Card className="flex items-center gap-3 p-4">
           <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-surface-2 text-primary shadow-card">
             {session.avatarUrl ? (

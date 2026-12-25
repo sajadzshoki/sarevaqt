@@ -19,7 +19,8 @@ export function ManagementPanel({ businessId, title, description, onBack, childr
   const { business, loading, error, setBusiness, reload } = useBusinessManagement(businessId);
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader title={title} description={description} onBack={onBack} />
+      <PageHeader title={title} onBack={onBack} />
+      {description ? <p className="text-small text-text-muted">{description}</p> : null}
       {loading && !business ? (
         <div aria-busy="true" aria-label={t("common.loading")} className="grid gap-3">
           <Skeleton className="h-32 w-full rounded-lg" />

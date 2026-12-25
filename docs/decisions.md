@@ -265,6 +265,23 @@ Each decision: date, decision, reason. Visual decisions live in
   tokens. The approved mobile layout is not restructured; staff retain own-only navigation and get
   read-only service catalog access rather than service-editing permission.
 
+## 2026-12-24 — Phase 6(c) mobile header/navigation (A)
+
+- **D61 — Mobile header scope and role switch.** Home has only the logo/app name, notifications and
+  the owner/staff role switch; its logo starts centered and eases physically right as the page scrolls.
+  Other mobile headers contain only the title, notifications, role switch and Back where needed, with
+  no duplicate content heading; Search uses its field as the top header control. The role switch has
+  two navigation states: **customer** and the signed-in owner's/staff member's **business/staff
+  workspace**. It is shown only to business owners and staff, never changes the account role, and the
+  admin desktop layout/routes remain untouched. Notifications link to the existing empty destination;
+  real notifications remain Phase 7. (User-approved A group.)
+- **D62 — One-time persisted city choice.** Header city selectors are removed. A fresh guest or a
+  first login without a confirmed city gets one non-dismissible city dialog; confirmation persists
+  `citySelected: true` in the session (and the mock account profile). Seeded accounts with an existing
+  city are migrated as already confirmed, while legacy sessions without the flag are asked once.
+  Subsequent city changes are only in Profile → Location; the developer-only scenario controls are not
+  product navigation. (CUS-5 and user-approved A group.)
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - Hero follows the reference image (illustration physical right, headline left); the management

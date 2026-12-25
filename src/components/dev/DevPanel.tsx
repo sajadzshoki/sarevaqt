@@ -102,6 +102,7 @@ export function DevPanel({
         role: user.role,
         userId: user.id,
         cityId: user.cityId,
+        citySelected: true,
         phone: user.phone ?? "",
         name: user.name,
         avatarUrl: null,
@@ -164,7 +165,7 @@ export function DevPanel({
               <select
                 aria-label={t("dev.city")}
                 value={session.cityId}
-                onChange={(event) => update({ cityId: event.target.value })}
+                onChange={(event) => update({ cityId: event.target.value, citySelected: true })}
                 className={fieldClass}
               >
                 {cities.map((city) => (

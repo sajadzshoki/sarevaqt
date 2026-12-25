@@ -39,6 +39,7 @@ import { FavoritesScreen } from "@/screens/profile/FavoritesScreen";
 import { LocationScreen } from "@/screens/profile/LocationScreen";
 import { ProfileScreen } from "@/screens/profile/ProfileScreen";
 import { NotificationsScreen } from "@/screens/profile/NotificationsScreen";
+import { CitySelectionGate } from "@/components/profile/CitySelectionGate";
 import { ReviewsScreen } from "@/screens/profile/ReviewsScreen";
 import { OffersScreen } from "@/screens/profile/OffersScreen";
 import { SettingsScreen } from "@/screens/profile/SettingsScreen";
@@ -256,6 +257,7 @@ function AppShell() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AppErrorBoundary>
+      <CitySelectionGate />
       {DevPanel && !isUiGallery && (
         <Suspense fallback={null}>
           <DevPanel

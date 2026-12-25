@@ -56,11 +56,7 @@ export function ReviewsScreen() {
 
   return (
     <main className="flex flex-col gap-4 px-4 pb-nav">
-      <PageHeader
-        title={t("profile.reviews.title")}
-        description={t("profile.reviews.description")}
-        onBack={() => navigate("/profile")}
-      />
+      <PageHeader title={t("profile.reviews.title")} onBack={() => navigate("/profile")} />
       {loading ? (
         <div aria-busy="true" aria-label={t("common.loading")} className="grid gap-3">
           <Skeleton className="h-32 w-full rounded-lg" />

@@ -33,6 +33,7 @@ function sessionFor(account: MockAccount): Session {
     role: account.role,
     userId: account.id,
     cityId: account.cityId,
+    citySelected: account.citySelected === true,
     neighborhoodId: account.neighborhoodId ?? null,
     phone: account.phone,
     name: account.name,
@@ -144,6 +145,7 @@ export const mockAuthService: AuthService = {
         role,
         name: "",
         cityId: "tehran",
+        citySelected: false,
         // Phase 3 exercises mode settings with the seeded business; BIZ-1 creation is later.
         businessId: role === "business" ? "aria-beauty" : null,
         businessMode: role === "business" ? (businessMode ?? "booking") : null,

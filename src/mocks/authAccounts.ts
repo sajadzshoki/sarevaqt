@@ -9,6 +9,7 @@ export interface MockAccount {
   name: string;
   role: Role;
   cityId: string;
+  citySelected?: boolean;
   phone: string;
   businessId?: string | null;
   businessMode?: BusinessMode | null;
@@ -83,6 +84,7 @@ export function updateMockAccountProfile(session: Session): void {
   saveMockAccount({
     ...account,
     cityId: session.cityId,
+    citySelected: session.citySelected === true,
     neighborhoodId: session.neighborhoodId,
     avatarUrl: session.avatarUrl ?? null,
     addressText: session.addressText ?? "",

@@ -63,12 +63,7 @@ export function OtpScreen() {
 
   return (
     <section className="flex flex-col gap-5">
-      <PageHeader
-        title={t("auth.otpTitle")}
-        description={t("auth.otpSubtitle", { phone })}
-        onBack={goBack}
-        titleClassName="text-center"
-      />
+      <PageHeader title={t("auth.otpTitle")} onBack={goBack} titleClassName="text-center" />
       <form className="flex flex-col gap-4" onSubmit={verify}>
         <Input
           label={t("auth.otpLabel")}

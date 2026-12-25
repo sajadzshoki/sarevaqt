@@ -82,11 +82,7 @@ export function AppointmentsScreen() {
   return (
     <>
       <main className="flex flex-col gap-4 px-4 pb-nav">
-        <PageHeader
-          title={t("appointments.title")}
-          description={t("appointments.description")}
-          onBack={() => navigate("/")}
-        />
+        <PageHeader title={t("appointments.title")} />
         {notice && <p role="status" className="text-body text-success">{notice}</p>}
         {actionError && <p role="alert" className="text-body text-danger">{actionError}</p>}
         {loading ? (

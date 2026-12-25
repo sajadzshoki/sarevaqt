@@ -2,6 +2,12 @@
   "app": {
     "name": "سر وقت"
   },
+  "header": {
+    "roleSwitch": "تغییر بین اپ مشتری و پنل کسب‌وکار",
+    "roleCustomer": "اپ مشتری",
+    "roleBusiness": "پنل کسب‌وکار",
+    "roleStaff": "پنل همکار"
+  },
   "common": {
     "notifications": "اعلان‌ها",
     "back": "بازگشت",
@@ -667,6 +673,7 @@
     "location": {
       "title": "آدرس و لوکیشن",
       "description": "شهر، محله و موقعیت تقریبی.",
+      "firstUse": "برای نمایش کسب‌وکارهای شهر خود، یک‌بار شهر را انتخاب کنید.",
       "cityLabel": "شهر",
       "cityRequired": "انتخاب شهر الزامی است.",
       "neighborhoodLabel": "محله (اختیاری)",

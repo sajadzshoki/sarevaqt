@@ -7,11 +7,7 @@ export function LocationScreen() {
   const navigate = useNavigate();
   return (
     <main className="flex flex-col gap-5 px-4 pb-nav">
-      <PageHeader
-        title={t("profile.location.title")}
-        description={t("profile.location.description")}
-        onBack={() => navigate("/profile")}
-      />
+      <PageHeader title={t("profile.location.title")} onBack={() => navigate("/profile")} />
       <LocationForm />
     </main>
   );

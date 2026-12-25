@@ -10,15 +10,21 @@ interface DialogProps {
   title: string;
   description?: string;
   children: ReactNode;
+  /** Required-choice dialogs cannot be dismissed without making a choice. */
+  dismissible?: boolean;
 }
 
 /** Centred, accessible modal dialog with the approved floating-surface treatment. */
-export function Dialog({ open, onOpenChange, title, description, children }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, description, children, dismissible = true }: DialogProps) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="ui-overlay" />
-        <DialogPrimitive.Content className="ui-dialog-content p-4">
+        <DialogPrimitive.Content
+          className="ui-dialog-content p-4"
+          onEscapeKeyDown={(event) => { if (!dismissible) event.preventDefault(); }}
+          onPointerDownOutside={(event) => { if (!dismissible) event.preventDefault(); }}
+        >
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-col gap-1">
               <DialogPrimitive.Title className="text-section text-text">{title}</DialogPrimitive.Title>
@@ -28,11 +34,13 @@ export function Dialog({ open, onOpenChange, title, description, children }: Dia
                 </DialogPrimitive.Description>
               ) : null}
             </div>
-            <DialogPrimitive.Close asChild>
-              <IconButton label={t("ui.close")} size="sm">
-                <IconX className="icon-md" aria-hidden="true" />
-              </IconButton>
-            </DialogPrimitive.Close>
+            {dismissible ? (
+              <DialogPrimitive.Close asChild>
+                <IconButton label={t("ui.close")} size="sm">
+                  <IconX className="icon-md" aria-hidden="true" />
+                </IconButton>
+              </DialogPrimitive.Close>
+            ) : null}
           </div>
           <div className="mt-4">{children}</div>
         </DialogPrimitive.Content>

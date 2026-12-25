@@ -79,6 +79,7 @@ export function LocationForm() {
     }
     update({
       cityId,
+      citySelected: true,
       neighborhoodId: neighborhoodId || null,
       addressText: address,
       lat: coordinates.lat,

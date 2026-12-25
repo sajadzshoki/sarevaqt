@@ -4,6 +4,7 @@
     "name": "مهمان",
     "role": "guest",
     "cityId": "tehran",
+    "citySelected": false,
     "phone": "",
     "createdAt": "2025-01-01T00:00:00.000Z"
   },
@@ -12,6 +13,7 @@
     "name": "علی مشتری",
     "role": "customer",
     "cityId": "tehran",
+    "citySelected": true,
     "phone": "09120000001",
     "createdAt": "2025-01-02T09:00:00.000Z"
   },
@@ -20,6 +22,7 @@
     "name": "صاحب سالن آریا",
     "role": "business",
     "cityId": "tehran",
+    "citySelected": true,
     "phone": "09120000002",
     "businessId": "aria-beauty",
     "businessMode": "booking",
@@ -30,6 +33,7 @@
     "name": "همکار سالن آریا",
     "role": "staff",
     "cityId": "tehran",
+    "citySelected": true,
     "phone": "09120000003",
     "businessId": "aria-beauty",
     "businessMode": "booking",
@@ -40,6 +44,7 @@
     "name": "مدیر پلتفرم",
     "role": "admin",
     "cityId": "tehran",
+    "citySelected": true,
     "phone": "09120000004",
     "password": "admin-test",
     "createdAt": "2025-01-05T09:00:00.000Z"

@@ -64,7 +64,7 @@ export function FavoritesScreen() {
   return (
     <>
     <main className="flex flex-col gap-4 px-4 pb-nav">
-      <PageHeader title={t("profile.favorites.title")} description={t("profile.favorites.description")} onBack={() => navigate("/profile")} />
+      <PageHeader title={t("profile.favorites.title")} onBack={() => navigate("/profile")} />
       <Select
         label={t("profile.favorites.filterLabel")}
         options={[
