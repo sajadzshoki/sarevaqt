@@ -1,7 +1,7 @@
 # Progress
 
 **Phase:** 4 — customer. Phase 4 implementation complete 2026-12-24; awaiting phase review/approval.
-**Next:** Report and push Phase 4; Phase 5 business/staff work has not started.
+**Next:** Await phase review/approval; Phase 4 was pushed at `272fff0`, and Phase 5 has not started.
 
 ## Changes (newest on top)
 
