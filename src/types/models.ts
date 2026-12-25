@@ -20,7 +20,14 @@ export interface DiscoveryFilters {
   neighborhoodId?: string;
   query?: string;
   categoryId?: string;
+  /** New explicit mode; `onlineBooking` remains for legacy API/URL clients. */
+  mode?: BusinessMode;
   onlineBooking?: boolean;
+  minRating?: number;
+  minReviews?: number;
+  verified?: boolean;
+  open?: boolean;
+  amenities?: AmenityKey[];
   sort?: "rating" | "distance";
   lat?: number;
   lng?: number;
@@ -44,6 +51,9 @@ export interface BusinessSummary {
   neighborhoodId?: string;
   /** Older API payloads may omit mode; the UI treats them as booking. */
   mode?: BusinessMode;
+  isVerified?: boolean;
+  isOpen?: boolean;
+  amenities?: AmenityKey[];
   lat?: number;
   lng?: number;
   /** Present when a detail page exists for this business. */

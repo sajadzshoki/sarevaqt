@@ -272,7 +272,8 @@ the count-up shows the final value, parallax and float are off. Everything still
 | `Select` | searchable Radix-popover combobox with options, no-results, disabled and error states. |
 | `DatePicker` | Jalali month grid, Saturday-first weeks, selected/today/disabled days and inline errors. |
 | `TimeSlotGrid` | equal time cells with selected, disabled and error states. |
-| `BottomSheet` | Radix dialog bottom sheet with sliding motion and a fading backdrop. |
+| `BottomSheet` | Radix dialog bottom sheet with sliding motion and a fading backdrop; `fullScreen` uses the app-width fixed sheet, scrollable content and optional fixed safe-area footer. |
+| `SearchFiltersSheet` | draft-based full-screen discovery editor composed from `SearchField`, `Select` and `Chip`; applies once through the URL and keeps the selected city read-only. |
 | `Dialog` | centred Radix modal dialog with focus management and token motion. |
 | `Toast` / `ToastProvider` | success, info and danger toasts with auto-dismiss and a close action. |
 | `BusinessCard` | 3:2 photo with bottom shade, heart, rating, name, distance. `sharedCover` marks the photo that morphs into the cover. |

@@ -1,12 +1,32 @@
 # Progress
 
-**Phase:** 6(b) — campaigns/packages complete; the approved mobile UI lock is preserved.
-Phase 5, Phase 6(a), and the pre-Phase-5 customer refinements remain complete. The real API-server
-contract and Phase 7 notifications are separate work; OQ-17 final package contents and the
-price/duration matrix remain undecided.
+**Phase:** 6(c) — mobile groups A–C complete; later roadmap phases remain.
+Phase 5, Phase 6(a), Phase 6(b), and the pre-Phase-5 customer refinements remain complete. The
+approved mobile UI lock and admin desktop are preserved. The real API-server contract and Phase 7
+notifications are separate work; OQ-17 final package contents and the price/duration matrix remain
+undecided.
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Phase 6(c) group C, search filters: added a draft-based full-screen scalable sheet
+  for query, neighborhood, category, mode, rating, review count, verified/open status, amenities and
+  sort; removable active-filter chips with count and clear-all; URL parsing/serialization with legacy
+  `online=true` support; read-only city scope with Profile → Location as the only city-change path;
+  and removal of the Search category row. Mock/API discovery contracts share the new fields, custom
+  URL values remain visible in the editor, and booking summaries use the D63 public projection after
+  distance calculation. Verification: TypeScript, full ESLint, 18 Vitest files / 72 tests, both
+  production and preview builds, `PHASE6C_C_OK`, `PHASE6C_C_STATES_OK`, and the A/B regressions.
+  Real API-server filtering and privacy enforcement remain open; the client projection is not a
+  substitute.
+- 2026-12-24 — Phase 6(c) group B, business/booking: preserved the pushed booking/contact privacy,
+  full-screen booking, gallery and service-chevron work; added the list-payload privacy regression
+  coverage and verified booking payment → Back → selection → Back/close, forward history, and guest
+  login draft return. Verification includes `PHASE6C_B_OK`, `PHASE6C_B_BOOKING_FLOW_OK`, and
+  `PHASE6C_B_HISTORY_DRAFT_OK`. The real API server must enforce the same privacy rules.
+- 2026-12-24 — Phase 6(c) group A, mobile header/navigation: preserved the pushed header-only
+  controls, centered-to-right scrolling Home logo, navigation-only role switch, persistent first-use
+  city gate, Profile → Location city changes, notifications destination, and untouched admin desktop.
+  Verification includes `PHASE6C_A_OK` and `PHASE6C_A_VISUAL_OK`.
 - 2026-12-24 — Phase 6(b) campaigns/packages: added persistent admin campaign and generic package
   management with navigation; deterministic first-N customer eligibility, customer self-redemption
   and explicit admin manual recording; idempotent package assignment/sales with signed business

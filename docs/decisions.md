@@ -289,15 +289,30 @@ Each decision: date, decision, reason. Visual decisions live in
   `confirmed` or `completed` booking for that business, or when the viewer is an authorized owner,
   staff member or admin. Other viewers receive a public projection with `contactVisibility: "public"`;
   `address` remains the city/neighborhood label and the private fields are removed at the service/data
-  boundary. Showcase is unchanged and retains its existing contact/directions behavior. The mock and
-  API client projections share the same rule; the real API server must enforce it too (that server-side
-  enforcement remains a separate open item). (CUS-26.)
+  boundary. Showcase is unchanged and retains its existing contact/directions behavior. Customer
+  Home/discovery summaries use the same public projection after distance calculation: booking-mode
+  business coordinates and any extra contact fields are removed, while showcase summaries retain
+  their existing payload. Full contact details still use the authorized business-detail path above.
+  The mock and API client projections share the same rule; the real API server must enforce it too
+  (that server-side enforcement remains a separate open item). (CUS-26.)
 - **D64 — Full-screen booking and gallery presentation.** Booking keeps its existing history steps and
   `JalaliDayStrip`, but the sheet is full-screen with a fixed safe-area footer for login/confirm,
   payment or confirmation actions. Business galleries use touch swipe and position dots. The service
   price chevron is grouped and right-pointing on the right side of the price. D41 is superseded only
   for sheet presentation; its Back/draft behavior and the booking day strip are preserved. (CUS-22,
   CUS-27, CUS-28.)
+
+## 2026-12-24 — Phase 6(c) search filters (C)
+
+- **D65 — Scalable discovery filter contract.** The customer-filterable fields are `query`,
+  `neighborhoodId`, `categoryId`, `mode`/`onlineBooking`, `minRating`, `minReviews`, `verified`,
+  `open`, `amenities` and `sort` (distance uses the existing optional coordinates). Private contact
+  fields, ownership, commission, gallery and other management-only fields are not customer filters.
+  City remains the selected-city scope and is read-only in the full-screen sheet; changing it is only
+  allowed in Profile → Location (D62). The sheet edits a draft and applies through URL params; active
+  filters are removable chips with a count and clear-all, and the category row is removed. The mock
+  and API discovery contracts use the same fields, with legacy `online=true` URLs still accepted.
+  (CUS-29.)
 
 ## Earlier (Stage 1–2, before this document existed)
 

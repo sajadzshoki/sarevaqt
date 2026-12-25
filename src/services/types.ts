@@ -40,8 +40,14 @@ import type {
 export type MaybePromise<T> = T | Promise<T>;
 
 /** Typed service interfaces. Each domain has a `mock` and an `api` implementation. */
+export interface HomeOrigin {
+  lat: number;
+  lng: number;
+}
+
 export interface HomeService {
-  getHome(cityId: string): MaybePromise<HomeData>;
+  /** The optional user origin is used for distance sorting before public projection. */
+  getHome(cityId: string, origin?: HomeOrigin | null): MaybePromise<HomeData>;
 }
 
 export interface DiscoveryService {

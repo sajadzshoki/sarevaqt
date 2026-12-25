@@ -1,5 +1,5 @@
 import { businessAccess, businessBookings } from "@/lib/businessAccess";
-import type { BusinessDetail, ModeBooking, Session } from "@/types/models";
+import type { BusinessDetail, BusinessSummary, ModeBooking, Session } from "@/types/models";
 
 export type BusinessContactVisibility = "full" | "public";
 
@@ -26,6 +26,32 @@ export function canViewBusinessContact(
     booking.businessId === detail.id
     && booking.customerId === session.userId
     && (booking.status === "confirmed" || booking.status === "completed"));
+}
+
+/**
+ * Project a list summary without exposing booking-mode location/contact data.
+ * Distance is calculated by the service before this projection; full contact
+ * details remain available only through the authorized business-detail path.
+ * Showcase keeps its established public payload unchanged.
+ */
+export function projectBusinessSummaryPrivacy(summary: BusinessSummary): BusinessSummary {
+  if ((summary.mode ?? "booking") === "showcase") return { ...summary };
+  return {
+    id: summary.id,
+    name: summary.name,
+    coverUrl: summary.coverUrl,
+    rating: summary.rating,
+    ...(summary.reviewCount == null ? {} : { reviewCount: summary.reviewCount }),
+    distanceKm: summary.distanceKm,
+    isFavorite: summary.isFavorite,
+    ...(summary.categoryId == null ? {} : { categoryId: summary.categoryId }),
+    ...(summary.neighborhoodId == null ? {} : { neighborhoodId: summary.neighborhoodId }),
+    ...(summary.mode == null ? {} : { mode: summary.mode }),
+    ...(summary.isVerified == null ? {} : { isVerified: summary.isVerified }),
+    ...(summary.isOpen == null ? {} : { isOpen: summary.isOpen }),
+    ...(summary.amenities == null ? {} : { amenities: summary.amenities }),
+    ...(summary.hasDetail == null ? {} : { hasDetail: summary.hasDetail }),
+  };
 }
 
 /** Project a public business payload without mutating the source fixture. */

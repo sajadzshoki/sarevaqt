@@ -73,6 +73,21 @@ Notification: Event → Template → Recipients → Notification (delivery log)
   phone (BIZ-20); that customer can review with `source: manual_customer` and no booking. Phase 5(b)
   implements the owner/admin customer-management routes; the Phase 3 profile list remains read-only.
 
+### Discovery filters (CUS-29)
+
+`DiscoveryFilters` contains the selected `cityId` scope plus optional `neighborhoodId`, `query`,
+`categoryId`, `mode` (with legacy `onlineBooking` compatibility), `minRating`, `minReviews`,
+`verified`, `open`, `amenities` and `sort`. `lat`/`lng` are optional user-origin coordinates used
+only for distance sorting; they are not business contact fields. Services calculate distance before
+projecting summaries: booking-mode business coordinates and extra contact fields are omitted, while
+showcase summaries retain their existing payload. The URL uses `q`, `neighborhood`,
+`category`, `mode` (or legacy `online`), `minRating`, `minReviews`, `verified`, `open`, `amenities`
+and `sort`; `cityId` remains the scope. `DiscoveryResult.businesses` uses the public
+`BusinessSummary` shape, with optional `isVerified`, `isOpen` and `amenities` for those filters.
+The sheet edits a draft and writes these params only when applied; active chips and clear-all use
+the same parser/serializer. The real API server must apply the filters and the D63 privacy projection
+server-side as well.
+
 ### Campaign and entitlement rules
 
 - `firstNCustomerIds` considers active customer accounts only and sorts by `createdAt`, then `id`.
@@ -119,8 +134,8 @@ POST /auth/password { phone, password }                         # setup only in 
 POST /auth/logout
 GET  /me → User
 PATCH /me → User/Session # profile updates; account replacement sends a complete session
-GET  /home?cityId= → { city, categories, promotion, nearby, best }
-GET  /businesses?cityId&neighborhoodId&q&onlineBooking=true → BusinessSummary[]  # CUS-21 filter
+GET  /home?cityId=&lat?&lng= → { city, categories, promotion, nearby, best } # optional user origin for distance sorting
+GET  /discovery?cityId&neighborhoodId&q&categoryId&mode&minRating&minReviews&verified&open&amenities&sort&lat&lng → DiscoveryResult  # CUS-21/CUS-29; public summary projection
 GET  /businesses/:id → BusinessDetail, services, amenities, gallery, mode, phone?, bookingHorizonDays?
                        # public payload omits private appointment collections
 GET  /businesses/:id/manage → BusinessDetail  # owner/admin: all; staff: own bookings + own schedule only

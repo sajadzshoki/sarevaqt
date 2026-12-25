@@ -41,6 +41,11 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 - [x] CUS-22 — sheet-based multi-service booking and Back behavior (pre-Phase-5 refinement)
 - [x] CUS-23 — Jalali-day horizon strip and availability states (pre-Phase-5 refinement)
 - [x] CUS-24 — login return with preserved booking draft and slot recheck (pre-Phase-5 refinement)
+- [x] CUS-25 — mobile header/navigation and one-time city gate (Phase 6(c) group A)
+- [x] CUS-26 — booking-mode contact/location privacy projection (Phase 6(c) group B)
+- [x] CUS-27 — touch gallery carousel and position dots (Phase 6(c) group B)
+- [x] CUS-28 — full-screen booking presentation with safe-area footer (Phase 6(c) group B)
+- [x] CUS-29 — scalable URL-driven discovery filter sheet and removable chips (Phase 6(c) group C)
 
 ## Phase 5 — business and staff
 

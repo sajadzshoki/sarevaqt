@@ -4,6 +4,7 @@ import { readAdminCategories, readAdminLocations } from "@/mocks/adminStore";
 import { listBusinessDetails } from "@/mocks/businessDirectory";
 import { readBusinessMode } from "@/mocks/modeStore";
 import { sortByDistance } from "@/lib/distance";
+import { projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
 import type { BusinessMode, BusinessSummary, DiscoveryFilters, DiscoveryResult, HomeData } from "@/types/models";
 
 type DirectoryBusiness = BusinessSummary & {
@@ -20,6 +21,7 @@ export const mockDiscoveryService = {
     const details = listBusinessDetails();
     const source = (directory as DirectoryBusiness[]).map((item) => {
       const detail = details.find((business) => business.id === item.id);
+      const mode = readBusinessMode(item.id, detail?.mode ?? item.mode ?? "booking");
       return {
         ...item,
         name: detail?.name ?? item.name,
@@ -27,17 +29,27 @@ export const mockDiscoveryService = {
         rating: detail?.rating ?? item.rating,
         reviewCount: detail?.reviewCount ?? item.reviewCount,
         serviceNames: detail?.services.map((service) => service.name) ?? item.serviceNames,
-        mode: readBusinessMode(item.id, detail?.mode ?? item.mode),
+        mode,
+        isVerified: detail?.isVerified ?? item.isVerified,
+        isOpen: detail?.isOpen ?? item.isOpen,
+        amenities: detail?.amenities ?? item.amenities,
       };
     });
     const categories = readAdminCategories();
     const query = filters.query?.trim().toLocaleLowerCase("fa") ?? "";
+    const mode = filters.mode ?? (filters.onlineBooking ? "booking" : undefined);
     let businesses = source
       .filter((item) => item.cityId === filters.cityId)
       .filter((item) => !filters.neighborhoodId || item.neighborhoodId === filters.neighborhoodId)
       .filter((item) => !filters.categoryId || filters.categoryId === "all" || item.categoryId === filters.categoryId)
       .filter((item) => !categories.some((category) => category.id === item.categoryId && category.active === false))
-      .filter((item) => !filters.onlineBooking || readBusinessMode(item.id, item.mode) === "booking")
+      .filter((item) => !mode || item.mode === mode)
+      .filter((item) => filters.minRating == null || item.rating >= filters.minRating)
+      .filter((item) => filters.minReviews == null || (item.reviewCount ?? 0) >= filters.minReviews)
+      .filter((item) => !filters.verified || item.isVerified === true)
+      .filter((item) => !filters.open || item.isOpen === true)
+      .filter((item) => !filters.amenities?.length
+        || filters.amenities.every((key) => item.amenities?.includes(key) === true))
       .filter((item) => !query || `${item.name} ${item.serviceNames.join(" ")}`.toLocaleLowerCase("fa").includes(query))
       .map((item) => ({
         ...item,
@@ -57,7 +69,8 @@ export const mockDiscoveryService = {
       ],
       neighborhoods: readAdminLocations().neighborhoods.filter((item) =>
         item.cityId === filters.cityId && item.active !== false),
-      businesses,
+      // Sort with the internal coordinates first, then return only public summary fields.
+      businesses: businesses.map(projectBusinessSummaryPrivacy),
     };
   },
 };

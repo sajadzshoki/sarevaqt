@@ -35,7 +35,10 @@ export function FavoritesScreen() {
           setLoading(true);
           setError(false);
         }
-        return homeService.getHome(session.cityId);
+        return homeService.getHome(
+          session.cityId,
+          session.lat != null && session.lng != null ? { lat: session.lat, lng: session.lng } : null,
+        );
       })
       .then((home) => {
         if (active) setData(home);
@@ -49,7 +52,7 @@ export function FavoritesScreen() {
     return () => {
       active = false;
     };
-  }, [session.cityId, revision]);
+  }, [session.cityId, session.lat, session.lng, revision]);
 
   const filtered = useMemo(() => {
     const nearby = data?.nearbyBusinesses ?? [];

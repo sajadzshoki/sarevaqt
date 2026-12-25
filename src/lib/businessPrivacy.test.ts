@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { canViewBusinessContact, projectBusinessPrivacy } from "@/lib/businessPrivacy";
-import type { BusinessDetail, BookingStatus, ModeBooking, Session } from "@/types/models";
+import { canViewBusinessContact, projectBusinessPrivacy, projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
+import type { BusinessDetail, BusinessSummary, BookingStatus, ModeBooking, Session } from "@/types/models";
 
 const detail: BusinessDetail = {
   id: "business-1",
@@ -86,5 +86,33 @@ describe("business contact privacy", () => {
     projectBusinessPrivacy(detail, session({ role: "guest", userId: null }), []);
     expect(detail.phone).toBe("02100000000");
     expect(detail.addressText).toBe("Exact street address");
+  });
+
+  it("projects booking summaries to public fields while preserving showcase summaries", () => {
+    const summary: BusinessSummary & { phone?: string; addressText?: string } = {
+      id: "business-1",
+      name: "Business",
+      coverUrl: "/cover.jpg",
+      rating: 5,
+      reviewCount: 1,
+      distanceKm: 1,
+      isFavorite: false,
+      neighborhoodId: "central",
+      mode: "booking",
+      lat: 35.7,
+      lng: 51.4,
+      phone: "02100000000",
+      addressText: "Exact street address",
+    };
+    const projected = projectBusinessSummaryPrivacy(summary);
+    expect(projected).not.toHaveProperty("lat");
+    expect(projected).not.toHaveProperty("lng");
+    expect(projected).not.toHaveProperty("phone");
+    expect(projected).not.toHaveProperty("addressText");
+    expect(projected.neighborhoodId).toBe("central");
+    expect(summary.lat).toBe(35.7);
+
+    const showcase = projectBusinessSummaryPrivacy({ ...summary, mode: "showcase" });
+    expect(showcase).toMatchObject({ lat: 35.7, phone: "02100000000" });
   });
 });
