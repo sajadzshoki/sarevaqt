@@ -1,5 +1,5 @@
-import { IconUser } from "@tabler/icons-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Avatar } from "@/components/base/Avatar";
 import { Button } from "@/components/base/Button";
 import { t } from "@/i18n";
 import { resizeProfileImage } from "@/lib/image";
@@ -7,10 +7,13 @@ import { resizeProfileImage } from "@/lib/image";
 interface AvatarUploadProps {
   value?: string | null;
   onChange: (dataUrl: string) => void;
+  userId?: string | null;
+  name?: string | null;
+  phone?: string | null;
 }
 
 /** Device image picker with local preview and canvas resize; no URL field. */
-export function AvatarUpload({ value, onChange }: AvatarUploadProps) {
+export function AvatarUpload({ value, onChange, userId, name, phone }: AvatarUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState(value ?? null);
   const [busy, setBusy] = useState(false);
@@ -54,13 +57,16 @@ export function AvatarUpload({ value, onChange }: AvatarUploadProps) {
 
   return (
     <div className="flex flex-col items-center gap-3 text-center">
-      <div className="flex size-24 items-center justify-center overflow-hidden rounded-full border border-border bg-surface-2 text-primary shadow-card">
-        {preview ? (
-          <img src={preview} alt={t("profile.avatarPreview")} className="size-full object-cover" />
-        ) : (
-          <IconUser className="icon-xl" aria-hidden="true" />
-        )}
-      </div>
+      <Avatar
+        src={preview}
+        userId={userId}
+        name={name}
+        phone={phone}
+        size="xl"
+        alt={t("profile.avatarPreview")}
+        eager
+        className="rounded-full"
+      />
       <input ref={inputRef} type="file" accept="image/*" className="sr-only" onChange={choose} />
       <Button variant="soft" size="sm" disabled={busy} onClick={() => inputRef.current?.click()}>
         {busy ? t("common.loading") : t("profile.avatarUpload")}

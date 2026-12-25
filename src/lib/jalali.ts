@@ -142,3 +142,13 @@ export function formatJalaliFullDate(date: Date): string {
 export function isSameDay(dateA: Date, dateB: Date): boolean {
   return tehranDay(dateA).getTime() === tehranDay(dateB).getTime();
 }
+
+/** Return a date in a requested Jalali year/month, clamping to the month's last day. */
+export function dateInJalaliMonth(anchor: Date, year: number, month: number, day = 1): Date {
+  const current = toJalali(anchor);
+  const monthDelta = (year - current.year) * 12 + month - current.month;
+  const first = shiftJalaliMonth(anchor, monthDelta);
+  const days = getJalaliMonthGrid(first).days.filter((date): date is Date => date !== null);
+  const safeDay = Math.max(1, Math.min(day, days.length));
+  return days[safeDay - 1] ?? first;
+}

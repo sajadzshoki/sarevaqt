@@ -2,6 +2,7 @@ import { useState } from "react";
 import { IconCheck, IconClock, IconUsers, IconX } from "@tabler/icons-react";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
+import { DatePicker } from "@/components/base/DatePicker";
 import { Dialog } from "@/components/base/Dialog";
 import { EmptyState } from "@/components/base/EmptyState";
 import { Input } from "@/components/base/Input";
@@ -18,10 +19,19 @@ import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
 import { canMarkNoShow, tehranDateTimeToIso } from "@/lib/bookingOperations";
 import { canActOnBooking } from "@/lib/businessAccess";
-import { capableStaffForServices, isBookableService, tehranDayKey } from "@/lib/booking";
+import { capableStaffForServices, dateFromTehranDayKey, isBookableService, tehranDayKey } from "@/lib/booking";
 import { formatJalaliDayMonth, formatNumber, formatTime } from "@/lib/format";
 import { businessManagementService } from "@/services";
 import type { Booking, BookingStatus, BusinessDetail } from "@/types/models";
+
+/** Keep management's stored day keys while using the shared Date-valued picker. */
+function pickerDate(key: string): Date | null {
+  return key ? dateFromTehranDayKey(key) : null;
+}
+
+function pickerKey(value: Date | null): string {
+  return value ? tehranDayKey(value) : "";
+}
 
 function ManualBookingForm({
   business,
@@ -103,7 +113,7 @@ function ManualBookingForm({
           onChange={changeService}
         />
         <div className="grid grid-cols-2 gap-3">
-          <Input label={t("manage.panel.date")} type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          <DatePicker label={t("manage.panel.date")} value={pickerDate(date)} onChange={(value) => setDate(pickerKey(value))} />
           <Input label={t("manage.panel.startTime")} type="time" value={time} onChange={(event) => setTime(event.target.value)} />
         </div>
         <Select
@@ -167,7 +177,7 @@ function AppointmentsContent({ business, reload }: { business: BusinessDetail; r
       <Card className="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1">
-            <Input label={t("manage.panel.date")} type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            <DatePicker label={t("manage.panel.date")} value={pickerDate(date)} onChange={(value) => setDate(pickerKey(value))} clearable />
           </div>
           <Button variant="soft" size="sm" onClick={() => setDate("")}>{t("manage.panel.allDates")}</Button>
           <Button size="sm" onClick={() => setManualOpen(true)}>{t("manage.panel.manualBooking")}</Button>

@@ -790,6 +790,7 @@
     "data": "داده و نمایش",
     "scenario": "سناریوی داده",
     "now": "زمان دلخواه (تهران)",
+    "nowTime": "ساعت (تهران)",
     "useRealTime": "استفاده از زمان واقعی",
     "reset": "بازنشانی داده‌های آزمایشی",
     "routes": "مسیرها",
@@ -831,6 +832,22 @@
       "previousMonth": "ماه قبل",
       "nextMonth": "ماه بعد",
       "calendar": "تقویم شمسی",
+      "year": "سال",
+      "month": "ماه",
+      "months": {
+        "farvardin": "فروردین",
+        "ordibehesht": "اردیبهشت",
+        "khordad": "خرداد",
+        "tir": "تیر",
+        "mordad": "مرداد",
+        "shahrivar": "شهریور",
+        "mehr": "مهر",
+        "aban": "آبان",
+        "azar": "آذر",
+        "dey": "دی",
+        "bahman": "بهمن",
+        "esfand": "اسفند"
+      },
       "clear": "پاک کردن تاریخ"
     },
     "weekdays": {

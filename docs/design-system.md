@@ -54,7 +54,7 @@ Derived tokens (added because the table above cannot express them; keep this lis
 | `icon-from` / `icon-to` | `#8B6CFF` / `#5B34E6` | `#B7A4FF` / `#7C5CFF` | filled violet icon gradient |
 | `icon-health-from` / `icon-health-to` | `#FF7AA2` / `#F0364F` | same | filled health icon gradient |
 | `--cloud-light` / `-mid` / `-shade` | `#FFFFFF` / `#E4DAFD` / `#C6B4F7` | `#6F58EE` / `#3D2DA8` / `#1C1850` | hero cloud spheres |
-| `backdrop` | `#E4DDF9` | `#0D0E11` | desktop gutter outside the 430px column |
+| `backdrop` | `#E4DDF9` | `#0D0E11` | desktop gutter outside the 470px column |
 | `tool` / `tool-active` / `on-tool` | neutral | neutral | dev panel only |
 
 ## 3. Gradients
@@ -128,7 +128,7 @@ Content that touches the edge (card photos) is clipped by the card itself.
 Page padding `px-4` (16). Customer screens keep their local page padding; business management owns
 the same `px-4` and `pb-nav` clearance once in `BusinessManagementLayout`. `SectionHeader` is exactly
 as tall as its title, so these gaps are real.
-App column: `max-w-app` = 430px. Touch target ≥ 44px (visually smaller controls extend with `::after`).
+App column: `max-w-app` = 470px. Touch target ≥ 44px (visually smaller controls extend with `::after`).
 
 **Safe areas:** `pt-safe` and `pb-safe` add `env(safe-area-inset-*)` to a 12px base. Shared page
 headers own their top safe-area padding. Scrolling content ends with `pb-nav` or `pb-cta`, so the
@@ -279,7 +279,7 @@ the count-up shows the final value, parallax and float are off. Everything still
 | `BusinessCard` | 3:2 photo with bottom shade, heart, rating, name, distance. `sharedCover` marks the photo that morphs into the cover. |
 | `PromoBanner` | `bg-gradient-promo`; `stack` (discount, cut-out photo, sparkle + orange glow) or `inline` (upgrade). Decoration is static. |
 | `BottomNav` | level-2 glass bar; a violet circle slides to the active item and stays inside the bar; labels share one line. |
-| `Photo` / `Thumb` | fixed box + placeholder + fade-in. |
+| `Avatar` / `Photo` / `Thumb` | fixed person/photo box; uploaded images fade in, while photo-less avatars use a stable per-user gradient and initial. |
 | `Sparkline` | smooth line + area; draws once on first visit. Time runs left → right. |
 | `CloudBackdrop` | hero cloud spheres. |
 | `Logo`, `BrandMark`, `Rating`, `IconGradients` | small helpers. |
@@ -315,7 +315,7 @@ shift the layout around them.
 ## 12. Forms and overlays (Phase 2 UI kit)
 
 Base components provided in Phase 2, styled only with the tokens above: `Input`, `Select` (searchable — used
-for province, city, neighborhood), `DatePicker` (Jalali), `TimeSlotGrid`, `BottomSheet`,
+for province, city, neighborhood), `DatePicker` (Jalali year/month/day selection), `TimeSlotGrid`, `BottomSheet`,
 `Dialog`, `Toast`.
 
 Rules that apply to all of them:

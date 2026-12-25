@@ -26,6 +26,7 @@ function appointmentFromBooking(booking: Booking): Appointment {
   return {
     id: booking.id,
     customer: {
+      id: booking.customerId,
       name: booking.customerName ?? booking.customerId ?? booking.id,
       avatarUrl: booking.customerAvatarUrl,
     },

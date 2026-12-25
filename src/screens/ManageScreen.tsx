@@ -14,6 +14,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { useNavigate } from "react-router";
+import { Avatar } from "@/components/base/Avatar";
 import { BrandMark } from "@/components/base/BrandMark";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
@@ -28,7 +29,6 @@ import { SectionHeader } from "@/components/base/SectionHeader";
 import { Sparkline } from "@/components/base/Sparkline";
 import { StatTile } from "@/components/base/StatTile";
 import { StatusBadge } from "@/components/base/StatusBadge";
-import { Thumb } from "@/components/base/Thumb";
 import { useDashboardData } from "@/composables/useDashboardData";
 import { useSession } from "@/composables/session";
 import { bookingStatusLabel, bookingStatusTone } from "@/components/management/bookingPresentation";
@@ -178,11 +178,13 @@ export function ManageScreen({ entering }: ManageScreenProps) {
               {latestAppointments.map((appointment) => (
                 <li key={appointment.id}>
                   <ListRow
-                    leading={appointment.customer.avatarUrl ? (
-                      <Thumb src={mediaUrl(appointment.customer.avatarUrl)} size="sm" />
-                    ) : (
-                      <span className="grid size-12 shrink-0 place-items-center rounded-sm bg-surface-2"><IconUsers className="icon-md text-primary" aria-hidden="true" /></span>
-                    )}
+                    leading={<Avatar
+                      src={appointment.customer.avatarUrl}
+                      userId={appointment.customer.id}
+                      name={appointment.customer.name}
+                      size="sm"
+                      className="rounded-sm"
+                    />}
                     title={appointment.customer.name}
                     subtitle={appointment.serviceName}
                     trailing={

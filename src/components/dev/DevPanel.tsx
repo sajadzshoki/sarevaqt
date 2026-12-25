@@ -9,9 +9,11 @@ import {
   type Icon,
 } from "@tabler/icons-react";
 import { useState } from "react";
+import { DatePicker } from "@/components/base/DatePicker";
 import { useDevPanel } from "@/composables/useDevPanel";
 import { useSession } from "@/composables/session";
 import { t, type MessageKey } from "@/i18n";
+import { dateFromTehranDayKey, tehranDayKey } from "@/lib/booking";
 import type { Theme } from "@/lib/useTheme";
 import type { ScenarioName } from "@/mocks/scenario";
 import type { SimulationKind } from "@/mocks/simulations";
@@ -199,13 +201,20 @@ export function DevPanel({
                 ))}
               </select>
             </label>
+            <DatePicker
+              label={t("dev.now")}
+              value={dateFromTehranDayKey(nowValue.slice(0, 10))}
+              onChange={(value) => {
+                if (value) chooseNow(`${tehranDayKey(value)}T${nowValue.slice(11, 16)}`);
+              }}
+            />
             <label className={labelClass}>
-              {t("dev.now")}
+              {t("dev.nowTime")}
               <input
-                type="datetime-local"
-                aria-label={t("dev.now")}
-                defaultValue={nowValue}
-                onChange={(event) => chooseNow(event.target.value)}
+                type="time"
+                aria-label={t("dev.nowTime")}
+                defaultValue={nowValue.slice(11, 16)}
+                onChange={(event) => chooseNow(`${nowValue.slice(0, 10)}T${event.target.value}`)}
                 className={fieldClass}
               />
             </label>

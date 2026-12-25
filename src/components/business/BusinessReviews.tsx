@@ -1,12 +1,10 @@
-import { IconUser } from "@tabler/icons-react";
+import { Avatar } from "@/components/base/Avatar";
 import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
 import { Rating } from "@/components/base/Rating";
 import { StatusBadge } from "@/components/base/StatusBadge";
-import { Thumb } from "@/components/base/Thumb";
 import { t } from "@/i18n";
 import { formatDecimal, formatJalaliDate } from "@/lib/format";
-import { mediaUrl } from "@/lib/media";
 import type { BusinessReview } from "@/types/models";
 
 /** Public business reviews; no private customer fields are rendered. */
@@ -18,13 +16,13 @@ export function BusinessReviews({ reviews }: { reviews: BusinessReview[] }) {
         <li key={review.id}>
           <Card className="flex flex-col gap-3 p-4">
             <div className="flex items-center gap-3">
-              {review.customerAvatarUrl ? (
-                <Thumb src={mediaUrl(review.customerAvatarUrl)} size="sm" />
-              ) : (
-                <span className="grid size-12 shrink-0 place-items-center rounded-sm bg-surface-2">
-                  <IconUser className="icon-md text-text-muted" aria-hidden="true" />
-                </span>
-              )}
+              <Avatar
+                src={review.customerAvatarUrl}
+                userId={review.customerId}
+                name={review.customerName}
+                size="sm"
+                className="rounded-sm"
+              />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-bold text-text">{review.customerName}</p>
                 <p className="text-small text-text-muted">{formatJalaliDate(review.createdAt)}</p>

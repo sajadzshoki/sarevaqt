@@ -341,7 +341,7 @@ export type AppointmentStatus = BookingStatus;
 
 export interface Appointment {
   id: string;
-  customer: { name: string; avatarUrl?: string };
+  customer: { id?: string; name: string; avatarUrl?: string };
   serviceName: string;
   /** ISO 8601 */
   startsAt: string;

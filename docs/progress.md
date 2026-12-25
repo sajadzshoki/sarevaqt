@@ -1,6 +1,6 @@
 # Progress
 
-**Phase:** 6(c) — mobile groups A–C complete; later roadmap phases remain.
+**Phase:** 6(c) — mobile groups A–D complete; Phase 5/6 roadmap audit remains.
 Phase 5, Phase 6(a), Phase 6(b), and the pre-Phase-5 customer refinements remain complete. The
 approved mobile UI lock and admin desktop are preserved. The real API-server contract and Phase 7
 notifications are separate work; OQ-17 final package contents and the price/duration matrix remain
@@ -8,6 +8,15 @@ undecided.
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Phase 6(c) group D, shared mobile refinements: added deterministic per-user
+  gradient avatar fallbacks with the first name character or phone digit, shared by Profile,
+  reviews, appointments and customer rows; enhanced the existing Jalali `DatePicker` with direct
+  year/month/day selection and migrated management plus the dev date/time controls without changing
+  the booking day strip; increased `--container-app` from 430px to 470px through the token while
+  leaving the separate admin desktop width unchanged. Verification: TypeScript, full ESLint,
+  20 Vitest files / 77 tests, both production and preview builds, `PHASE6D_AVATAR_OK`,
+  `PHASE6D_PHONE_AVATAR_OK`, `PHASE6D_DATEPICKER_OK`, `PHASE6D_MANAGEMENT_DATE_OK`, and
+  `PHASE6D_WIDTH_AND_ADMIN_OK`. Phase 5/6 roadmap checkboxes remain subject to the focused audit.
 - 2026-12-24 — Phase 6(c) group C, search filters: added a draft-based full-screen scalable sheet
   for query, neighborhood, category, mode, rating, review count, verified/open status, amenities and
   sort; removable active-filter chips with count and clear-all; URL parsing/serialization with legacy

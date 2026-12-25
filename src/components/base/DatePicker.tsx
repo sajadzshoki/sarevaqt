@@ -5,8 +5,8 @@ import { IconButton } from "@/components/base/IconButton";
 import { t, type MessageKey } from "@/i18n";
 import { formatNumber } from "@/lib/format";
 import {
+  dateInJalaliMonth,
   formatJalaliFullDate,
-  formatJalaliMonth,
   getJalaliMonthGrid,
   isSameDay,
   shiftJalaliMonth,
@@ -26,6 +26,23 @@ const weekdayKeys: MessageKey[] = [
   "ui.weekdays.friday",
 ];
 
+const monthKeys: MessageKey[] = [
+  "ui.datePicker.months.farvardin",
+  "ui.datePicker.months.ordibehesht",
+  "ui.datePicker.months.khordad",
+  "ui.datePicker.months.tir",
+  "ui.datePicker.months.mordad",
+  "ui.datePicker.months.shahrivar",
+  "ui.datePicker.months.mehr",
+  "ui.datePicker.months.aban",
+  "ui.datePicker.months.azar",
+  "ui.datePicker.months.dey",
+  "ui.datePicker.months.bahman",
+  "ui.datePicker.months.esfand",
+];
+
+const yearFormat = new Intl.NumberFormat("fa-IR", { useGrouping: false });
+
 interface DatePickerProps {
   id?: string;
   label: string;
@@ -40,7 +57,7 @@ interface DatePickerProps {
   maxDate?: Date;
 }
 
-/** Jalali month picker with Saturday-first weeks and Tehran date semantics. */
+/** Jalali date picker with direct year/month selection and a Saturday-first day grid. */
 export function DatePicker({
   id,
   label,
@@ -62,10 +79,22 @@ export function DatePicker({
   const grid = getJalaliMonthGrid(visibleMonth);
   const minTime = minDate ? tehranDay(minDate).getTime() : null;
   const maxTime = maxDate ? tehranDay(maxDate).getTime() : null;
+  const currentYear = toJalali(visibleMonth).year;
+  const valueYear = value ? toJalali(value).year : currentYear;
+  const minYear = minDate ? toJalali(minDate).year : null;
+  const maxYear = maxDate ? toJalali(maxDate).year : null;
+  const years = [currentYear, valueYear, minYear, maxYear].filter((year): year is number => year !== null);
+  const firstYear = Math.min(...years) - 50;
+  const lastYear = Math.max(...years) + 50;
+  const yearOptions = Array.from({ length: lastYear - firstYear + 1 }, (_, index) => firstYear + index);
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (nextOpen && value) setVisibleMonth(value);
+  };
+
+  const showMonth = (year: number, month: number) => {
+    setVisibleMonth(dateInJalaliMonth(visibleMonth, year, month, value ? toJalali(value).day : 1));
   };
 
   const selectDay = (day: Date) => {
@@ -101,8 +130,8 @@ export function DatePicker({
           </button>
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Content className="ui-popover-content p-3" align="start" sideOffset={4}>
-            <div className="mb-2 flex items-center justify-between gap-2">
+          <Popover.Content className="ui-popover-content w-80 p-3" align="start" sideOffset={4}>
+            <div className="mb-2 flex items-center gap-2">
               <IconButton
                 label={t("ui.datePicker.previousMonth")}
                 size="sm"
@@ -110,9 +139,24 @@ export function DatePicker({
               >
                 <IconChevronRight className="icon-md" aria-hidden="true" />
               </IconButton>
-              <p aria-live="polite" className="text-body font-bold text-text">
-                {formatJalaliMonth(visibleMonth)}
-              </p>
+              <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
+                <select
+                  aria-label={t("ui.datePicker.year")}
+                  value={currentYear}
+                  className="ui-field min-w-0 px-2 text-small"
+                  onChange={(event) => showMonth(Number(event.target.value), toJalali(visibleMonth).month)}
+                >
+                  {yearOptions.map((year) => <option key={year} value={year}>{yearFormat.format(year)}</option>)}
+                </select>
+                <select
+                  aria-label={t("ui.datePicker.month")}
+                  value={toJalali(visibleMonth).month}
+                  className="ui-field min-w-0 px-2 text-small"
+                  onChange={(event) => showMonth(currentYear, Number(event.target.value))}
+                >
+                  {monthKeys.map((key, index) => <option key={key} value={index + 1}>{t(key)}</option>)}
+                </select>
+              </div>
               <IconButton
                 label={t("ui.datePicker.nextMonth")}
                 size="sm"

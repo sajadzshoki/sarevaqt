@@ -19,7 +19,7 @@ const tehranParts = new Intl.DateTimeFormat("en-CA", {
   hourCycle: "h23",
 });
 
-/** Value for a datetime-local input, interpreted as Tehran time by the app. */
+/** Value for the dev date/time controls, interpreted as Tehran time by the app. */
 function nowInputValue(): string {
   const parts = Object.fromEntries(tehranParts.formatToParts(scenarioNow()).map((part) => [part.type, part.value]));
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;

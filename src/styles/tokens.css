@@ -81,7 +81,7 @@
   --font-sans: "Vazirmatn Variable", "Vazirmatn", system-ui, sans-serif;
 
   /* ---- Layout ---- */
-  --container-app: 26.875rem; /* 430 */
+  --container-app: 29.375rem; /* 470 */
   --breakpoint-xs: 24rem; /* 384: below this, rows drop their optional chevrons */
   --blur-glass: 20px;
 

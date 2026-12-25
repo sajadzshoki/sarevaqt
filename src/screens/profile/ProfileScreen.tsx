@@ -12,11 +12,11 @@ import {
   IconMapPin,
   IconMoon,
   IconStar,
-  IconUser,
   type Icon,
 } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
+import { Avatar } from "@/components/base/Avatar";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { Input } from "@/components/base/Input";
@@ -140,11 +140,16 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
       <main className="flex flex-col gap-5 px-4 pb-nav">
         <PageHeader title={t("profile.title")} />
         <Card className="flex items-center gap-3 p-4">
-          <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-surface-2 text-primary shadow-card">
-            {session.avatarUrl ? (
-              <img src={session.avatarUrl} alt={t("profile.avatarPreview")} className="size-full object-cover" />
-            ) : <IconUser className="icon-xl" aria-hidden="true" />}
-          </div>
+          <Avatar
+            src={session.avatarUrl}
+            userId={session.userId}
+            name={session.name}
+            phone={session.phone}
+            size="lg"
+            alt={t("profile.avatarPreview")}
+            eager
+            className="rounded-full"
+          />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-section text-text">{session.name || t("profile.defaultName")}</h2>
             {session.phone ? <p dir="ltr" className="mt-1 text-small text-text-muted">{session.phone}</p> : null}
@@ -157,7 +162,13 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
 
         {editing ? (
           <Card className="flex flex-col gap-4 p-4">
-            <AvatarUpload value={session.avatarUrl} onChange={(avatarUrl) => update({ avatarUrl })} />
+            <AvatarUpload
+              value={session.avatarUrl}
+              onChange={(avatarUrl) => update({ avatarUrl })}
+              userId={session.userId}
+              name={name}
+              phone={session.phone}
+            />
             <Input label={t("profile.editName")} value={name} onChange={(event) => setName(event.target.value)} />
             <Button onClick={saveEdit}>{t("common.save")}</Button>
           </Card>

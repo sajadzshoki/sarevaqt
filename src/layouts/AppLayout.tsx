@@ -3,7 +3,7 @@ import { Outlet } from "react-router";
 
 /**
  * The app layout for every mobile-first route (customer, business, staff views):
- * one centred 430px column over the page background. Auth and admin layouts
+ * one centred 470px column over the page background. Auth and admin layouts
  * arrive with their first screens (no dead layouts). `children` also lets route
  * loading/error fallbacks use the exact same shell.
  */

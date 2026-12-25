@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { IconUsers } from "@tabler/icons-react";
+import { Avatar } from "@/components/base/Avatar";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
@@ -10,10 +10,8 @@ import { ManagementPanel } from "@/components/management/ManagementPanel";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
 import { formatJalaliDayMonth } from "@/lib/format";
-import { mediaUrl } from "@/lib/media";
 import { businessManagementService } from "@/services";
 import type { BusinessCustomer } from "@/types/models";
-import { Thumb } from "@/components/base/Thumb";
 
 function CustomersContent({ businessId }: { businessId: string }) {
   const [customers, setCustomers] = useState<BusinessCustomer[]>([]);
@@ -78,7 +76,14 @@ function CustomersContent({ businessId }: { businessId: string }) {
           {customers.map((customer) => (
             <li key={customer.id}>
               <ListRow
-                leading={customer.avatarUrl ? <Thumb src={mediaUrl(customer.avatarUrl)} size="sm" /> : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2"><IconUsers className="icon-md text-primary" aria-hidden="true" /></span>}
+                leading={<Avatar
+                  src={customer.avatarUrl}
+                  userId={customer.customerId ?? customer.id}
+                  name={customer.name}
+                  phone={customer.phone}
+                  size="sm"
+                  className="rounded-full"
+                />}
                 title={customer.name || customer.phone || t("manage.panel.customer")}
                 subtitle={customer.phone ? `${customer.phone} · ${t("manage.panel.customerSince", { date: formatJalaliDayMonth(customer.createdAt) })}` : t("manage.panel.customerSince", { date: formatJalaliDayMonth(customer.createdAt) })}
               />

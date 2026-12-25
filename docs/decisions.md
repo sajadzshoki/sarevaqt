@@ -314,6 +314,17 @@ Each decision: date, decision, reason. Visual decisions live in
   and API discovery contracts use the same fields, with legacy `online=true` URLs still accepted.
   (CUS-29.)
 
+## 2026-12-24 — Phase 6(c) shared mobile refinements (D)
+
+- **D66 — Stable avatar fallbacks, unified Jalali date entry, and the app-width token.** People
+  without an uploaded photo use a deterministic gradient derived from their stable user ID (with
+  name/phone identity fallback where no ID is available), plus the first name character or a phone
+  digit when no name exists. The existing base `DatePicker` retains its `Date | null` API and gains
+  direct Jalali year/month selectors alongside day selection; management and the dev date/time
+  controls use it, while the booking `JalaliDayStrip` is unchanged. `--container-app` increases by
+  exactly 40px, from 430px to 470px, and the separate admin desktop layout remains unchanged.
+  (User-defined D group.)
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - Hero follows the reference image (illustration physical right, headline left); the management
