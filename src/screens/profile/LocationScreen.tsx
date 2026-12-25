@@ -6,7 +6,7 @@ import { t } from "@/i18n";
 export function LocationScreen() {
   const navigate = useNavigate();
   return (
-    <main className="flex flex-col gap-5 p-4 pb-nav pt-safe">
+    <main className="flex flex-col gap-5 px-4 pb-nav">
       <PageHeader
         title={t("profile.location.title")}
         description={t("profile.location.description")}

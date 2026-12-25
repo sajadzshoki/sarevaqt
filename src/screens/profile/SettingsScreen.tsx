@@ -56,7 +56,7 @@ export function SettingsScreen({ theme, onToggleTheme }: SettingsScreenProps) {
   };
 
   return (
-    <main className="flex flex-col gap-5 p-4 pb-nav pt-safe">
+    <main className="flex flex-col gap-5 px-4 pb-nav">
       <PageHeader
         title={t("profile.settings.title")}
         description={t("profile.settings.description")}

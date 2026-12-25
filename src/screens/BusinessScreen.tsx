@@ -1,6 +1,5 @@
 import {
   IconArrowLeft,
-  IconArrowRight,
   IconCalendarCheck,
   IconCalendarEvent,
   IconChevronLeft,
@@ -33,6 +32,7 @@ import { EmptyState } from "@/components/base/EmptyState";
 import { FavoriteButton } from "@/components/base/FavoriteButton";
 import { IconButton } from "@/components/base/IconButton";
 import { Photo } from "@/components/base/Photo";
+import { PageHeader } from "@/components/base/PageHeader";
 import { Rating } from "@/components/base/Rating";
 import { Tabs, type TabItem } from "@/components/base/Tabs";
 import { useFavorites } from "@/composables/favorites";
@@ -45,7 +45,6 @@ import { formatDecimal, formatNumber } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import { loginPath } from "@/lib/routes";
 import { useScrolledPast } from "@/lib/useScrolledPast";
-import { cn } from "@/utils/cn";
 
 const amenityIcons: Record<AmenityKey, Icon> = {
   online_booking: IconCalendarCheck,
@@ -227,41 +226,21 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
 
   return (
     <>
-      <header className="vt-header enter enter-0 fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-app">
-        <div
-          aria-hidden="true"
-          className={cn(
-            "absolute inset-0 border-b border-border bg-glass shadow-float backdrop-blur-glass transition-motion",
-            !scrolled && "opacity-0",
-          )}
-        />
-        <div className="relative px-4 pb-2.5 pt-safe">
-          <div className="relative flex items-center justify-between">
-            <IconButton variant="scrim" onSurface={scrolled} label={t("common.back")} onClick={onBack}>
-              <IconArrowRight className="icon-lg" aria-hidden="true" />
+      <PageHeader
+        overlay
+        scrolled={scrolled}
+        title={business.name}
+        onBack={onBack}
+        className="enter enter-0"
+        trailing={(headerScrolled) => (
+          <div className="flex gap-2">
+            <FavoriteButton active={favorite} onToggle={() => toggle(id)} onSurface={headerScrolled} />
+            <IconButton variant="scrim" onSurface={headerScrolled} label={t("common.share")}>
+              <IconShare className="icon-lg" aria-hidden="true" />
             </IconButton>
-            <p
-              aria-hidden={!scrolled}
-              className="pointer-events-none absolute inset-x-28 inset-y-0 flex items-center justify-center"
-            >
-              <span
-                className={cn(
-                  "truncate text-section text-text transition-motion",
-                  !scrolled && "translate-y-1 opacity-0",
-                )}
-              >
-                {business.name}
-              </span>
-            </p>
-            <div className="flex gap-2">
-              <FavoriteButton active={favorite} onToggle={() => toggle(id)} onSurface={scrolled} />
-              <IconButton variant="scrim" onSurface={scrolled} label={t("common.share")}>
-                <IconShare className="icon-lg" aria-hidden="true" />
-              </IconButton>
-            </div>
           </div>
-        </div>
-      </header>
+        )}
+      />
 
       <div className="vt-cover relative h-72 overflow-hidden">
         <Photo src={mediaUrl(business.gallery.coverUrl)} eager className="size-full" imageClassName="parallax" />

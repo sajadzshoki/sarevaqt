@@ -55,7 +55,7 @@ export function ReviewsScreen() {
   }, [revision]);
 
   return (
-    <main className="flex flex-col gap-4 p-4 pb-nav pt-safe">
+    <main className="flex flex-col gap-4 px-4 pb-nav">
       <PageHeader
         title={t("profile.reviews.title")}
         description={t("profile.reviews.description")}

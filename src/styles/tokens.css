@@ -105,6 +105,8 @@
   --elevation-card: 0 1px 2px rgba(91, 52, 230, 0.06), 0 8px 24px rgba(91, 52, 230, 0.1);
   --elevation-float: 0 2px 6px rgba(91, 52, 230, 0.08), 0 14px 36px rgba(91, 52, 230, 0.2);
   --elevation-cta: 0 8px 24px rgba(106, 59, 217, 0.4);
+  --elevation-button: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 8px rgba(91, 52, 230, 0.16);
+  --elevation-button-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 3px rgba(91, 52, 230, 0.12);
   --elevation-raised: 0 6px 14px rgba(91, 52, 230, 0.42);
 
   /* Physical direction on purpose: never mirrored in RTL. */
@@ -113,6 +115,10 @@
   --gradient-brand: linear-gradient(160deg, #7c4dff, #5b34e6 60%, #f08a5d);
 
   --gradient-card: linear-gradient(180deg, var(--color-surface-top) 0%, var(--color-surface) 80%);
+  --gradient-button-primary: linear-gradient(180deg, color-mix(in srgb, var(--color-primary-strong) 92%, white) 0%, var(--color-primary-strong) 100%);
+  --gradient-button-soft: linear-gradient(180deg, var(--color-surface-top) 0%, var(--color-surface-2) 100%);
+  --gradient-button-accent: linear-gradient(180deg, var(--color-accent-bright) 0%, var(--color-accent) 100%);
+  --gradient-button-promo: linear-gradient(180deg, color-mix(in srgb, var(--color-promo-action) 92%, white) 0%, var(--color-promo-action) 100%);
   --gradient-card-health: linear-gradient(
     180deg,
     var(--color-surface-top) 0%,
@@ -159,12 +165,12 @@
 }
 
 [data-theme="dark"] {
-  --color-bg: #0f1128;
-  --color-surface: #1a1b3a;
-  --color-surface-2: #2a2a55;
-  --color-border: rgba(150, 130, 255, 0.22);
-  --color-text: #f5f3ff;
-  --color-text-muted: #b6b1d9;
+  --color-bg: #121214;
+  --color-surface: #1b1b20;
+  --color-surface-2: #26262b;
+  --color-border: rgba(196, 181, 253, 0.16);
+  --color-text: #f5f3f7;
+  --color-text-muted: #b8b4c2;
   --color-primary: #8b6cff;
   --color-primary-strong: #5b3fd9;
   --color-accent: #ff9230;
@@ -175,8 +181,8 @@
   --color-danger: #ff7c85;
   --color-danger-bg: #4a1f33;
 
-  --color-surface-top: #25264f;
-  --color-glass: rgba(26, 27, 58, 0.86);
+  --color-surface-top: #24242a;
+  --color-glass: rgba(27, 27, 32, 0.86);
   --color-nav-active: #ff9230;
   --color-promo-action: #ff9230;
   --color-on-promo-action: #ffffff;
@@ -184,19 +190,21 @@
   --color-chart-area: rgba(139, 108, 255, 0.34);
   --color-icon-from: #b7a4ff;
   --color-icon-to: #7c5cff;
-  --color-backdrop: #080919;
+  --color-backdrop: #0d0e11;
 
-  /* Top highlight + dark drop + violet tint, so surfaces lift off the dark page. */
-  --elevation-card: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 10px 28px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(91, 52, 230, 0.16);
-  --elevation-float: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 36px rgba(0, 0, 0, 0.5), 0 8px 26px rgba(91, 52, 230, 0.26);
+  /* Top highlight + dark drop + a faint violet tint, so surfaces lift off charcoal. */
+  --elevation-card: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 10px 28px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(91, 52, 230, 0.10);
+  --elevation-float: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 36px rgba(0, 0, 0, 0.5), 0 8px 26px rgba(91, 52, 230, 0.14);
+  --elevation-button: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 3px 8px rgba(0, 0, 0, 0.32);
+  --elevation-button-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 3px rgba(0, 0, 0, 0.24);
   --elevation-raised: 0 6px 18px rgba(139, 108, 255, 0.5);
 
   --health-tint: 35%;
   --cloud-light: #6f58ee;
   --cloud-mid: #3d2da8;
   --cloud-shade: #1c1850;
-  --glow-1: rgba(91, 52, 230, 0.38);
-  --glow-2: rgba(91, 63, 217, 0.2);
+  --glow-1: rgba(91, 52, 230, 0.14);
+  --glow-2: rgba(91, 63, 217, 0.07);
 }
 
 /* ---- Base ---- */
@@ -307,6 +315,18 @@
 @utility bg-gradient-card {
   background-image: var(--gradient-card);
 }
+@utility bg-gradient-button-primary {
+  background-image: var(--gradient-button-primary);
+}
+@utility bg-gradient-button-soft {
+  background-image: var(--gradient-button-soft);
+}
+@utility bg-gradient-button-accent {
+  background-image: var(--gradient-button-accent);
+}
+@utility bg-gradient-button-promo {
+  background-image: var(--gradient-button-promo);
+}
 @utility bg-gradient-card-health {
   background-image: var(--gradient-card-health);
 }
@@ -412,6 +432,17 @@
   transition-property: opacity, transform, translate, scale;
   transition-duration: var(--duration-base);
   transition-timing-function: var(--ease-out);
+}
+
+/* Shared button depth: a restrained top highlight and a shorter pressed shadow. */
+@utility button-3d {
+  box-shadow: var(--elevation-button);
+  &:active {
+    box-shadow: var(--elevation-button-pressed);
+  }
+  &:disabled {
+    box-shadow: none;
+  }
 }
 
 /* Press: down fast, release smoothly. */

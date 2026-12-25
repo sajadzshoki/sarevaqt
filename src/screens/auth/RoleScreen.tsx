@@ -3,9 +3,11 @@ import { IconBriefcase, IconUser } from "@tabler/icons-react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/base/Button";
 import { BusinessModeSelect } from "@/components/profile/BusinessModeSelect";
+import { PageHeader } from "@/components/base/PageHeader";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
 import { homeForRole, loginPath, safeReturnTo } from "@/lib/routes";
+import { useBackOrHome } from "@/lib/useBackOrHome";
 import { authService } from "@/services";
 import type { BusinessMode, OnboardingRole } from "@/types/models";
 
@@ -19,6 +21,7 @@ export function RoleScreen() {
   const [mode, setMode] = useState<BusinessMode>("booking");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const goBack = useBackOrHome();
 
   if (!phone) return <Navigate to={loginPath(returnTo)} replace />;
 
@@ -39,10 +42,12 @@ export function RoleScreen() {
 
   return (
     <section className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2 text-center">
-        <h1 className="text-title text-text">{t("auth.roleTitle")}</h1>
-        <p className="text-body text-text-muted">{t("auth.roleSubtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("auth.roleTitle")}
+        description={t("auth.roleSubtitle")}
+        onBack={goBack}
+        titleClassName="text-center"
+      />
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <div className="grid grid-cols-2 gap-2" aria-label={t("auth.roleTitle")}>
           <Button

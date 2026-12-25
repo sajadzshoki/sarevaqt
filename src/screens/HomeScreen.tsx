@@ -19,6 +19,7 @@ import { CloudBackdrop } from "@/components/base/CloudBackdrop";
 import { EmptyState } from "@/components/base/EmptyState";
 import { IconButton } from "@/components/base/IconButton";
 import { Logo } from "@/components/base/Logo";
+import { PageHeader } from "@/components/base/PageHeader";
 import { PromoBanner } from "@/components/base/PromoBanner";
 import { SearchField } from "@/components/base/SearchField";
 import { SectionHeader } from "@/components/base/SectionHeader";
@@ -49,15 +50,17 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
 
   return (
     <>
-      <main className="flex flex-col gap-5 px-4 pb-nav pt-safe">
-        <header className="enter enter-0 relative z-10 flex items-center">
-          <div className="flex flex-1 justify-start">
+      <main className="flex flex-col gap-5 px-4 pb-nav">
+        <PageHeader
+          className="enter enter-0"
+          leading={
             <IconButton label={t("common.notifications")} dot={hasUnreadNotifications} className="-ms-2.5">
               <IconBell className="icon-lg" aria-hidden="true" />
             </IconButton>
-          </div>
-          <Logo />
-          <div className="flex flex-1 justify-end">
+          }
+          title={<Logo />}
+          titleClassName="flex justify-center"
+          trailing={
             <Chip
               aria-label={t("home.city", { city: city.name })}
               icon={<IconMapPin className="icon-sm text-primary" aria-hidden="true" />}
@@ -65,8 +68,8 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
             >
               {city.name}
             </Chip>
-          </div>
-        </header>
+          }
+        />
 
         {/* As in the reference: illustration on the right, headline hugging the left edge. */}
         <section className="enter enter-1 relative isolate flex flex-row-reverse items-center gap-2">

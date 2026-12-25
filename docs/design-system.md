@@ -24,12 +24,12 @@ Used as Tailwind colours: `bg-surface`, `text-text-muted`, `border-border`, …
 
 | Token | Light | Dark |
 | --- | --- | --- |
-| `bg` | `#F0ECFD` | `#0F1128` |
-| `surface` | `#F7F4FE` | `#1A1B3A` |
-| `surface-2` | `#EBE5FD` | `#2A2A55` |
-| `border` | `rgba(255,255,255,.85)` | `rgba(150,130,255,.22)` |
-| `text` | `#15113A` | `#F5F3FF` |
-| `text-muted` | `#5C5880` | `#B6B1D9` |
+| `bg` | `#F0ECFD` | `#121214` |
+| `surface` | `#F7F4FE` | `#1B1B20` |
+| `surface-2` | `#EBE5FD` | `#26262B` |
+| `border` | `rgba(255,255,255,.85)` | `rgba(196,181,253,.16)` |
+| `text` | `#15113A` | `#F5F3F7` |
+| `text-muted` | `#5C5880` | `#B8B4C2` |
 | `primary` | `#5B34E6` | `#8B6CFF` |
 | `primary-strong` | `#4A23B0` | `#5B3FD9` |
 | `accent` | `#FF7A1A` | `#FF9230` |
@@ -42,8 +42,8 @@ Derived tokens (added because the table above cannot express them; keep this lis
 
 | Token | Light | Dark | Used for |
 | --- | --- | --- | --- |
-| `surface-top` | `#FFFFFF` | `#25264F` | top stop of the card gradient (the "lit from above" look) |
-| `glass` | surface @ 88% | surface @ 86% | bottom nav, glass header |
+| `surface-top` | `#FFFFFF` | `#24242A` | top stop of the card gradient (the "lit from above" look) |
+| `glass` | surface @ 88% | `rgba(27,27,32,.86)` | bottom nav, glass header |
 | `scrim` | `rgba(21,17,58,.45)` | same | buttons and pills over photos |
 | `on-primary` | `#FFFFFF` | `#FFFFFF` | text/icons on gradients, scrim, accent |
 | `accent-bright` | `#FFA352` | `#FFA352` | orange text/icons sitting on the promo gradient |
@@ -54,7 +54,7 @@ Derived tokens (added because the table above cannot express them; keep this lis
 | `icon-from` / `icon-to` | `#8B6CFF` / `#5B34E6` | `#B7A4FF` / `#7C5CFF` | filled violet icon gradient |
 | `icon-health-from` / `icon-health-to` | `#FF7AA2` / `#F0364F` | same | filled health icon gradient |
 | `--cloud-light` / `-mid` / `-shade` | `#FFFFFF` / `#E4DAFD` / `#C6B4F7` | `#6F58EE` / `#3D2DA8` / `#1C1850` | hero cloud spheres |
-| `backdrop` | `#E4DDF9` | `#080919` | desktop gutter outside the 430px column |
+| `backdrop` | `#E4DDF9` | `#0D0E11` | desktop gutter outside the 430px column |
 | `tool` / `tool-active` / `on-tool` | neutral | neutral | dev panel only |
 
 ## 3. Gradients
@@ -67,6 +67,7 @@ The three brand gradients have a physical direction — they are **not** mirrore
 | `bg-gradient-promo` | `linear-gradient(135deg, #4828C4, #6E4BF5 55%, #823DDC)` |
 | `bg-gradient-brand` | `linear-gradient(160deg, #7C4DFF, #5B34E6 60%, #F08A5D)` — business logo |
 | `bg-gradient-card` | `surface-top` → `surface` (top 80%) |
+| `bg-gradient-button-primary` / `-soft` / `-accent` / `-promo` | restrained vertical button gradients built from the existing variant tokens |
 | `bg-gradient-card-health` | card gradient ending in a faint `danger-bg` tint — the health tile only |
 | `bg-gradient-page` | two soft violet radial glows over `bg` — never more than two; the first sits behind the hero illustration |
 | `bg-gradient-cloud` | shaded sphere for the hero clouds (highlight top-left, shade bottom-right) |
@@ -81,23 +82,26 @@ The three brand gradients have a physical direction — they are **not** mirrore
 | --- | --- | --- |
 | 0 — background | page, hero clouds | `bg` + `bg-gradient-page`; clouds are gradients masked into the page (`mask-cloud`) |
 | 1 — cards | cards, tiles, rows, chips, search, tabs | `bg-gradient-card` + 1px `border` + `shadow-card` |
-| 2 — floating | bottom nav, glass header, sticky CTA, active nav circle | `bg-glass` + `backdrop-blur-glass` + `shadow-float`; CTA `shadow-cta`; circle `shadow-raised` |
+| 2 — floating | bottom nav, glass header, sticky CTA, active nav circle | `bg-glass` + `backdrop-blur-glass` + `shadow-float`; shared buttons `button-3d`; circle `shadow-raised` |
 
 | Shadow | Light | Dark |
 | --- | --- | --- |
-| `shadow-card` | `0 1px 2px rgba(91,52,230,.06)`, `0 8px 24px rgba(91,52,230,.10)` | inset top highlight `rgba(255,255,255,.09)`, `0 10px 28px rgba(0,0,0,.35)`, violet tint `0 6px 20px rgba(91,52,230,.16)` |
-| `shadow-float` | `0 2px 6px rgba(91,52,230,.08)`, `0 14px 36px rgba(91,52,230,.20)` | inset top highlight `.12`, `0 14px 36px rgba(0,0,0,.5)`, violet tint `0 8px 26px rgba(91,52,230,.26)` |
-| `shadow-cta` | `0 8px 24px rgba(106,59,217,.40)` | same |
+| `shadow-card` | `0 1px 2px rgba(91,52,230,.06)`, `0 8px 24px rgba(91,52,230,.10)` | inset top highlight `rgba(255,255,255,.09)`, `0 10px 28px rgba(0,0,0,.35)`, faint violet tint `0 6px 20px rgba(91,52,230,.10)` |
+| `shadow-float` | `0 2px 6px rgba(91,52,230,.08)`, `0 14px 36px rgba(91,52,230,.20)` | inset top highlight `.12`, `0 14px 36px rgba(0,0,0,.5)`, faint violet tint `0 8px 26px rgba(91,52,230,.14)` |
+| `button-3d` | inset white top highlight `.35`, `0 3px 8px rgba(91,52,230,.16)`; pressed shadow is shorter | inset white top highlight `.14`, `0 3px 8px rgba(0,0,0,.32)`; pressed shadow is shorter |
+| `shadow-cta` | retained token for legacy/specific CTA use | same |
 | `shadow-raised` | `0 6px 14px rgba(91,52,230,.42)` | `0 6px 18px rgba(139,108,255,.5)` |
 
-In dark mode a surface is never a flat fill: lighter top stop, faint violet border, 1px top highlight,
-dark drop shadow plus a violet-tinted one.
+In dark mode a surface is never a flat fill: a neutral charcoal base, lighter top stop, faint violet
+border, 1px top highlight, dark drop shadow plus a restrained violet-tinted one. Primary/accent and
+status hues are preserved; the light palette is unchanged.
 
 Things over photos (heart, back, share, rating, image counter) use `bg-scrim`, no blur; the photo
 gets `bg-gradient-photo` / `bg-gradient-cover` underneath so they read the same on any picture.
 
-**Blur budget:** one `backdrop-filter` layer per screen — the bottom nav, or the glass header on the
-Business page. Glows, clouds and orbs are gradients, never `filter: blur`.
+**Blur budget:** glass is limited to the bottom nav, the shared page header, and open overlays;
+never add another blurred decoration. Business management intentionally combines its persistent
+bottom nav with the sticky page header. Glows, clouds and orbs are gradients, never `filter: blur`.
 
 ## 5. Shape, spacing, rhythm
 
@@ -121,11 +125,14 @@ Content that touches the edge (card photos) is clipped by the card itself.
 | 12 | `gap-3` | a section title (or tabs) and its content; grid cards |
 | 8 | `gap-2` | sibling rows and tiles |
 
-Page padding `px-4` (16). `SectionHeader` is exactly as tall as its title, so these gaps are real.
+Page padding `px-4` (16). Customer screens keep their local page padding; business management owns
+the same `px-4` and `pb-nav` clearance once in `BusinessManagementLayout`. `SectionHeader` is exactly
+as tall as its title, so these gaps are real.
 App column: `max-w-app` = 430px. Touch target ≥ 44px (visually smaller controls extend with `::after`).
 
-**Safe areas:** `pt-safe` and `pb-safe` add `env(safe-area-inset-*)` to a 12px base. Scrolling content
-ends with `pb-nav` or `pb-cta`, so the last item clears the floating bar and the home indicator.
+**Safe areas:** `pt-safe` and `pb-safe` add `env(safe-area-inset-*)` to a 12px base. Shared page
+headers own their top safe-area padding. Scrolling content ends with `pb-nav` or `pb-cta`, so the
+last item clears the floating bar and the home indicator.
 
 **Narrow screens:** `xs:` starts at 384px. Below it, optional chevrons are dropped and chip padding
 tightens so nothing truncates at 360px.
@@ -209,7 +216,7 @@ Calm and barely noticed. No bouncing lists, no long waits, no animation library.
 | Screen change, fallback | no View Transitions | new screen fades in (`animate-screen`) | slow |
 | Favourite | tap | filled orange heart fades and scales in, one pop to 1.25 | base, pop slow |
 | Tabs, bottom nav (`slide-indicator`) | tap | one indicator slides to the active item; nav icons crossfade and the active one lifts 2px | base |
-| Glass header | cover scrolled away | glass layer and title fade in, button circles fade out | base |
+| Glass header | page sentinel / cover scrolled away | sticky glass layer appears; cover title and button circles crossfade | base |
 | Cover parallax (`parallax`) | scroll | cover image lags, up to 80px over the cover height | scroll-driven, compositor |
 | Income count-up | first visit to Management | 0 → value, width reserved so nothing moves | draw, after 120ms |
 | Chart line (`chart-line`, `chart-reveal`) | first visit to Management | line draws left to right, then area and dots fade in | draw, then slow |
@@ -241,7 +248,8 @@ the count-up shows the final value, parallax and float are off. Everything still
 
 | Component | Notes |
 | --- | --- |
-| `Button` | variants `cta` (gradient, glow), `primary`, `soft`, `accent` (promo only), `promo` (upgrade banner). Sizes `sm` `md` `lg`. `block` = full width with content centred together; add `spread` to push icons to the edges. |
+| `Button` | variants `cta` (gradient), `primary`, `soft`, `accent` (promo only), `promo` (upgrade banner). Shared token gradients, top highlight and pressed depth via `button-3d`. Sizes `sm` `md` `lg`. `block` = full width with content centred together; add `spread` to push icons to the edges. |
+| `PageHeader` | one sticky mobile header with optional back/logo/actions and description. Uses an `IntersectionObserver` sentinel for the translucent glass state; `overlay` preserves the business-cover fixed header and scroll-revealed title. |
 | `IconButton` | 44px circle. `plain`, or `scrim` over photos; `onSurface` fades the scrim when the button sits on a glass bar. Optional `dot`. |
 | `FavoriteButton` | scrim button + heart; fills orange with one pop. Position it with a wrapper. |
 | `Card` | the level-1 surface. `radius` `md` or `lg`. |
@@ -326,7 +334,8 @@ Desktop-first: designed for ≥1280px, usable at 768px. Sidebar on the **right**
 data tables (`DataTable`, `Sidebar`, `PageHeader`). Same colour/radius/type tokens, but denser
 spacing (gaps down one step), **flat cards** (border, no illustration, no glass, no photo
 gradients), violet for actions only — no promo gradients or hero treatment. Mobile: admin stays
-desktop; no bottom nav.
+desktop; no bottom nav. The mobile UI lock does not restructure this layout or its routes; admin
+screens still use the shared button primitive without a separate admin layout treatment.
 
 ## 14. Conflicts with the provided `sarvaght-design-system.md`
 

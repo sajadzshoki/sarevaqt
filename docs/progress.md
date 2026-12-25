@@ -1,11 +1,21 @@
 # Progress
 
-**Phase:** 6(a) — the core admin panel is implemented and validated; awaiting review.
-Phase 5 and the pre-Phase-5 customer refinements remain complete. Phase 6(b) campaigns/packages,
-the real API-server contract, and Phase 7 notifications are separate work.
+**Phase:** 6(b) — campaigns/packages groundwork; the approved mobile UI lock is complete.
+Phase 5, Phase 6(a), and the pre-Phase-5 customer refinements remain complete. The real API-server
+contract and Phase 7 notifications are separate work; OQ-17 package contents remain undecided.
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Approved mobile UI lock: added restrained tokenized shared-button gradients,
+  highlights and pressed depth; neutral charcoal dark surfaces with faint violet tint; one shared
+  sticky/scroll-glass `PageHeader` across mobile auth, customer, business and staff screens; history-
+  aware Login/OTP/role Back with Home fallback and preserved booking drafts; and one persistent
+  business bottom nav plus shared `px-4` / `pb-nav` padding in `BusinessManagementLayout`. Admin
+  desktop structure and routes are unchanged. D53–D55 and the design-system tables record the lock.
+  Verification: TypeScript, full ESLint, both builds, `MOBILE_UI_OK`, `MOBILE_UI_EXTENDED_OK`, and
+  the existing Phase 6(a)/management browser regressions. Real API-server behavior remains
+  unverified. Phase 6(b) campaigns/packages starts as groundwork only; OQ-17 contents and price/
+  duration decisions remain open.
 - 2026-12-24 — Phase 6(a) admin core: added the desktop authenticated shell and combined OTP +
   password login; persistent business/user/location/category/booking/finance/policy management;
   platform and per-business commission/cancellation policies with new-booking snapshots; customer
@@ -15,7 +25,8 @@ the real API-server contract, and Phase 7 notifications are separate work.
   `PHASE6A_BROWSER_OK`, `PHASE6A_WRITES_AND_CUSTOMER_READS_OK`, `PHASE6A_DATA_STATES_OK`, and
   `MANAGEMENT_GUARD_OK`. Real API-server behavior remains unverified. The originally reported
   management-page error had no captured message; the authorization guard regression passes, but a
-  different reproduction would need its error details. Awaiting Phase 6(a) review; no 6(b) work started.
+  different reproduction would need its error details. Phase 6(a) remains implemented and pushed;
+  the subsequent approved mobile UI lock is recorded above.
 - 2026-12-24 — Phase 5(b) management workflows: added routed appointments, manual-customer and
   finance panels; status transitions with the user-confirmed D47 strictly-after-`startsAt` boundary;
   persistent phone/name customers; deposit payment/refunds and proportional commission ledger entries

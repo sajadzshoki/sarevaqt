@@ -2,9 +2,11 @@ import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/base/Button";
 import { Input } from "@/components/base/Input";
+import { PageHeader } from "@/components/base/PageHeader";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
 import { homeForRole, loginPath, safeReturnTo } from "@/lib/routes";
+import { useBackOrHome } from "@/lib/useBackOrHome";
 import { authService } from "@/services";
 
 export function OtpScreen() {
@@ -17,6 +19,7 @@ export function OtpScreen() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const goBack = useBackOrHome();
 
   if (!requestId || !phone) return <Navigate to={loginPath(returnTo)} replace />;
 
@@ -60,12 +63,12 @@ export function OtpScreen() {
 
   return (
     <section className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2 text-center">
-        <h1 className="text-title text-text">{t("auth.otpTitle")}</h1>
-        <p className="text-body text-text-muted">
-          {t("auth.otpSubtitle", { phone })}
-        </p>
-      </div>
+      <PageHeader
+        title={t("auth.otpTitle")}
+        description={t("auth.otpSubtitle", { phone })}
+        onBack={goBack}
+        titleClassName="text-center"
+      />
       <form className="flex flex-col gap-4" onSubmit={verify}>
         <Input
           label={t("auth.otpLabel")}

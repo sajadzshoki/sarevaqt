@@ -211,6 +211,28 @@ Each decision: date, decision, reason. Visual decisions live in
   enforce ownership, staff scope and persistence rather than relying on the mock. Notifications
   remain a separate Phase 7 event-driven design (D10/OQ-10). (D47/D48 and FIN-7.)
 
+## 2026-12-24 — approved mobile UI lock
+
+- **D53 — One shared mobile header and business shell.** `PageHeader` is the shared header for
+  mobile auth, customer, business and staff screens. Ordinary headers are sticky and fade in the
+  business-detail translucent blurred treatment after their sentinel leaves the viewport; the
+  business cover retains its fixed overlay treatment and cover sentinel. `BusinessManagementLayout`
+  owns the persistent business `BottomNav` and the customer-screen `px-4` / `pb-nav` clearance,
+  outside the keyed outlet, so every management panel keeps the same shell and actions can scroll
+  clear of the bar. The admin desktop layout and routes are not restructured. (User-approved UI pass.)
+- **D54 — Restrained shared button depth and neutral dark surfaces.** The shared `Button` uses
+  tokenized subtle gradients, a soft top highlight/shadow and the existing pressed transform with a
+  shorter pressed shadow in both themes. Light palette values remain unchanged. Dark `bg`, `surface`,
+  `surface-2`, `surface-top`, glass and backdrop tokens become neutral charcoal with only a faint
+  violet tint; primary, accent, status colors, contrast and card depth remain intact. The shared
+  primitive may style admin buttons, but admin desktop layout structure is unchanged. (User-approved
+  UI pass.)
+- **D55 — Auth Back preserves context.** Login Back returns to the previous in-app page when the
+  router history index is available and falls back to Home for a direct entry. OTP and role onboarding
+  use the same header and Back helper. Back navigation never clears the session-storage booking
+  draft; the existing safe return target and slot recheck remain unchanged. (CUS-24 / user-approved
+  UI pass.)
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - Hero follows the reference image (illustration physical right, headline left); the management

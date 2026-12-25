@@ -81,7 +81,7 @@ export function AppointmentsScreen() {
 
   return (
     <>
-      <main className="flex flex-col gap-4 px-4 pb-nav pt-safe">
+      <main className="flex flex-col gap-4 px-4 pb-nav">
         <PageHeader
           title={t("appointments.title")}
           description={t("appointments.description")}

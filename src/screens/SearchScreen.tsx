@@ -16,6 +16,7 @@ import { CategoryTile } from "@/components/base/CategoryTile";
 import { Chip } from "@/components/base/Chip";
 import { EmptyState } from "@/components/base/EmptyState";
 import { Logo } from "@/components/base/Logo";
+import { PageHeader } from "@/components/base/PageHeader";
 import { SearchField } from "@/components/base/SearchField";
 import { useFavorites } from "@/composables/favorites";
 import { useLocations } from "@/composables/useLocations";
@@ -100,24 +101,26 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
 
   return (
     <>
-      <main className="flex flex-col gap-5 px-4 pb-nav pt-safe">
-        <header className="flex items-center gap-3">
-          <Logo />
-          <label className="ms-auto flex min-h-11 items-center gap-1 rounded-full border border-border bg-gradient-card px-3 shadow-card">
-            <IconMapPin className="icon-sm text-primary" aria-hidden="true" />
-            <span className="sr-only">{t("search.cityLabel")}</span>
-            <select
-              aria-label={t("search.cityLabel")}
-              value={cityId}
-              onChange={(event) => update({ cityId: event.target.value, neighborhood: null })}
-              className="bg-transparent text-small text-text outline-none"
-            >
-              {cities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}
-              {!cities.some((city) => city.id === cityId) && <option value={cityId}>{cityId}</option>}
-            </select>
-            <IconChevronDown className="icon-sm" aria-hidden="true" />
-          </label>
-        </header>
+      <main className="flex flex-col gap-5 px-4 pb-nav">
+        <PageHeader
+          leading={<Logo />}
+          trailing={
+            <label className="flex min-h-11 items-center gap-1 rounded-full border border-border bg-gradient-card px-3 shadow-card">
+              <IconMapPin className="icon-sm text-primary" aria-hidden="true" />
+              <span className="sr-only">{t("search.cityLabel")}</span>
+              <select
+                aria-label={t("search.cityLabel")}
+                value={cityId}
+                onChange={(event) => update({ cityId: event.target.value, neighborhood: null })}
+                className="bg-transparent text-small text-text outline-none"
+              >
+                {cities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}
+                {!cities.some((city) => city.id === cityId) && <option value={cityId}>{cityId}</option>}
+              </select>
+              <IconChevronDown className="icon-sm" aria-hidden="true" />
+            </label>
+          }
+        />
 
         <section className="flex flex-col gap-3" aria-label={t("search.title")}>
           <h1 className="text-title text-text">{t("search.title")}</h1>

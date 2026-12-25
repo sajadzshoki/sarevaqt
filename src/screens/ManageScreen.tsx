@@ -1,6 +1,5 @@
 import {
   IconArrowLeft,
-  IconArrowRight,
   IconArrowUp,
   IconBell,
   IconBriefcaseFilled,
@@ -11,18 +10,11 @@ import {
   IconClock,
   IconCreditCardFilled,
   IconCrown,
-  IconHome,
-  IconHomeFilled,
-  IconSettings,
-  IconSettingsFilled,
   IconTrendingUp,
   IconUsers,
-  IconWallet,
   IconX,
 } from "@tabler/icons-react";
-import { useState } from "react";
 import { useNavigate } from "react-router";
-import { BottomNav, type NavItem } from "@/components/base/BottomNav";
 import { BrandMark } from "@/components/base/BrandMark";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
@@ -31,6 +23,7 @@ import { EmptyState } from "@/components/base/EmptyState";
 import { IconButton } from "@/components/base/IconButton";
 import { ListRow } from "@/components/base/ListRow";
 import { Photo } from "@/components/base/Photo";
+import { PageHeader } from "@/components/base/PageHeader";
 import { PromoBanner } from "@/components/base/PromoBanner";
 import { Rating } from "@/components/base/Rating";
 import { SectionHeader } from "@/components/base/SectionHeader";
@@ -53,46 +46,18 @@ import {
 import { mediaUrl } from "@/lib/media";
 import { useCountUp } from "@/lib/useCountUp";
 
-const navItems: NavItem[] = [
-  { id: "home", label: t("manage.nav.home"), icon: IconHome, activeIcon: IconHomeFilled },
-  { id: "appointments", label: t("manage.nav.appointments"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
-  { id: "customers", label: t("manage.nav.customers"), icon: IconUsers },
-  { id: "finance", label: t("manage.nav.finance"), icon: IconWallet },
-  { id: "settings", label: t("manage.nav.settings"), icon: IconSettings, activeIcon: IconSettingsFilled },
-];
-
 interface ManageScreenProps {
   /** First visit: the income counts up and the chart line draws, once. */
   entering: boolean;
 }
 
 export function ManageScreen({ entering }: ManageScreenProps) {
-  const [navId, setNavId] = useState("home");
   const navigate = useNavigate();
   const { session } = useSession();
   const { business, income, today, latestAppointments, serverTime, hasUnreadNotifications } =
     useDashboardData();
   const panelPath = (section: "settings" | "services" | "schedule" | "staff" | "appointments" | "customers" | "finance") =>
     `/business/${encodeURIComponent(business.id)}/manage/${section}`;
-  const changeNav = (id: string) => {
-    if (id === "home") {
-      setNavId(id);
-      return;
-    }
-    if (id === "schedule") {
-      navigate(panelPath("schedule"));
-      return;
-    }
-    if (id === "settings") {
-      navigate(panelPath("settings"));
-      return;
-    }
-    if (id === "appointments" || id === "customers" || id === "finance") {
-      navigate(panelPath(id));
-      return;
-    }
-    setNavId(id);
-  };
   const growth = formatPercent(income.growthPercent);
   const incomeAmount = formatNumber(income.amount);
   const countedAmount = useCountUp(income.amount, entering);
@@ -104,16 +69,16 @@ export function ManageScreen({ entering }: ManageScreenProps) {
 
   return (
     <>
-      <main className="flex flex-col gap-5 px-4 pb-nav pt-safe">
-        <header className="enter enter-0 flex items-center gap-1">
-          <IconButton label={t("common.back")} className="-ms-2.5">
-            <IconArrowRight className="icon-lg" aria-hidden="true" />
-          </IconButton>
-          <h1 className="flex-1 text-title text-text">{t("manage.title")}</h1>
-          <IconButton label={t("common.notifications")} dot={hasUnreadNotifications} className="-me-2.5">
-            <IconBell className="icon-lg" aria-hidden="true" />
-          </IconButton>
-        </header>
+      <main className="flex flex-col gap-5">
+        <PageHeader
+          title={t("manage.title")}
+          onBack={() => navigate("/")}
+          trailing={
+            <IconButton label={t("common.notifications")} dot={hasUnreadNotifications} className="-me-2.5">
+              <IconBell className="icon-lg" aria-hidden="true" />
+            </IconButton>
+          }
+        />
 
         <Card className="enter enter-1 relative flex min-h-40 overflow-hidden">
           <div className="relative z-10 flex w-3/5 flex-col items-start p-4">
@@ -253,16 +218,6 @@ export function ManageScreen({ entering }: ManageScreenProps) {
         </section>
       </main>
 
-      <BottomNav
-        label={t("manage.nav.label")}
-        items={session.role === "staff" ? [
-          navItems[0]!,
-          navItems[1]!,
-          { id: "schedule", label: t("manage.quick.schedule"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
-        ] : navItems}
-        value={navId}
-        onChange={changeNav}
-      />
     </>
   );
 }

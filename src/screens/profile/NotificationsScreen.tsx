@@ -12,7 +12,7 @@ export function NotificationsScreen() {
   const navigate = useNavigate();
   const home = useHomeData();
   return (
-    <main className="flex flex-col gap-4 p-4 pb-nav pt-safe">
+    <main className="flex flex-col gap-4 px-4 pb-nav">
       <PageHeader
         title={t("profile.notifications.title")}
         description={t("profile.notifications.description")}
