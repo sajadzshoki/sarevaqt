@@ -6,6 +6,11 @@ and appointments/reviews as four committed parts, then push Phase 4.
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Phase 4 (a) discovery/search: added a typed mock/API discovery service and URL-driven
+  city, neighborhood, text, category, online-booking and sort filters; added the customer search
+  screen and connected customer navigation. Rating/review-count sorting is the default; distance
+  sorting uses browser coordinates only. CUS-1 through CUS-5 are checked; CUS-21 remains open until
+  showcase review creation is complete. Browser verification: `PHASE4_DISCOVERY_OK`.
 - 2026-12-24 — Phase 4 question policy and payment correction recorded: questions are limited to
   money, refunds, permissions, user data/privacy, or costly-to-reverse changes; other defaults are
   recorded in decisions. The payment model is now only `none` or `deposit`: only the deposit is paid

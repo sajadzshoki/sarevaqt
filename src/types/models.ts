@@ -14,13 +14,33 @@ export interface Category {
 export type BusinessMode = "booking" | "showcase";
 export type OnboardingRole = "customer" | "business";
 
+export interface DiscoveryFilters {
+  cityId: string;
+  neighborhoodId?: string;
+  query?: string;
+  categoryId?: string;
+  onlineBooking?: boolean;
+  sort?: "rating" | "distance";
+  lat?: number;
+  lng?: number;
+}
+
+export interface DiscoveryResult {
+  categories: Category[];
+  neighborhoods: Neighborhood[];
+  businesses: BusinessSummary[];
+}
+
 export interface BusinessSummary {
   id: string;
   name: string;
   coverUrl: string;
   rating: number;
+  reviewCount?: number;
   distanceKm: number;
   isFavorite: boolean;
+  categoryId?: string;
+  neighborhoodId?: string;
   /** Older API payloads may omit mode; the UI treats them as booking. */
   mode?: BusinessMode;
   lat?: number;

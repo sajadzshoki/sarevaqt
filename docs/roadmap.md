@@ -35,7 +35,7 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 
 ## Phase 4 — customer
 
-- [ ] CUS-1, CUS-2, CUS-3, CUS-4, CUS-5
+- [x] CUS-1, CUS-2, CUS-3, CUS-4, CUS-5
 - [ ] CUS-6, CUS-7, CUS-8, CUS-9
 - [ ] CUS-10, CUS-11, CUS-12, CUS-13, CUS-14, CUS-15, CUS-16a, CUS-16b
 - [ ] CUS-17, CUS-18, CUS-20

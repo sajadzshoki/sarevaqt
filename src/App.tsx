@@ -23,6 +23,7 @@ import { useTheme } from "@/lib/useTheme";
 import { BusinessScreen } from "@/screens/BusinessScreen";
 import { HomeScreen } from "@/screens/HomeScreen";
 import { ManageScreen } from "@/screens/ManageScreen";
+import { SearchScreen } from "@/screens/SearchScreen";
 import { LoginScreen } from "@/screens/auth/LoginScreen";
 import { OtpScreen } from "@/screens/auth/OtpScreen";
 import { RoleScreen } from "@/screens/auth/RoleScreen";
@@ -37,9 +38,10 @@ import type { Screen } from "@/screens/types";
 const detailPath = "/business/aria-beauty";
 
 /** Position in this list decides whether a change reads as forward or back. */
-const pathOrder = (path: string) => (path === "/" ? 0 : path === "/business" ? 2 : 1);
+const pathOrder = (path: string) => (path === "/" ? 0 : path === "/search" ? 1 : path === "/business" ? 2 : 1);
 const screenPath: Record<Screen, string> = {
   home: "/",
+  search: "/search",
   business: detailPath,
   manage: "/business",
 };
@@ -161,11 +163,13 @@ function AppShell() {
   const screen: Screen =
     location.pathname === "/"
       ? "home"
-      : location.pathname === "/business"
-        ? "manage"
-        : location.pathname.startsWith("/business/")
-          ? "business"
-          : "home";
+      : location.pathname === "/search"
+        ? "search"
+        : location.pathname === "/business"
+          ? "manage"
+          : location.pathname.startsWith("/business/")
+            ? "business"
+            : "home";
 
   return (
     <>
@@ -184,6 +188,7 @@ function AppShell() {
               </Route>
               <Route element={<AppLayout />}>
                 <Route path="/" element={<HomeScreen onOpenBusiness={openBusiness} />} />
+                <Route path="/search" element={<SearchScreen onOpenBusiness={openBusiness} />} />
                 <Route
                   path="/business/:id"
                   element={<BusinessRoute onBack={() => navigate("/", true)} />}

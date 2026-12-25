@@ -2,25 +2,16 @@ import {
   IconArrowLeft,
   IconBarbellFilled,
   IconBell,
-  IconCalendarEvent,
-  IconCalendarEventFilled,
   IconCarFilled,
   IconChevronDown,
-  IconHeart,
   IconHeartFilled,
-  IconHome,
-  IconHomeFilled,
   IconLayoutGridFilled,
   IconMapPin,
   IconScissors,
-  IconSearch,
-  IconUser,
-  IconUserFilled,
   type Icon,
 } from "@tabler/icons-react";
-import { useState } from "react";
 import calendarIllustration from "@/assets/media/illustrations/calendar.webp";
-import { BottomNav, type NavItem } from "@/components/base/BottomNav";
+import { CustomerBottomNav } from "@/components/customer/CustomerBottomNav";
 import { BusinessCard } from "@/components/base/BusinessCard";
 import { Button } from "@/components/base/Button";
 import { CategoryTile } from "@/components/base/CategoryTile";
@@ -47,21 +38,11 @@ const categoryIcons: Record<CategoryIcon, Icon> = {
   car: IconCarFilled,
 };
 
-const navItems: NavItem[] = [
-  { id: "home", label: t("home.nav.home"), icon: IconHome, activeIcon: IconHomeFilled },
-  { id: "search", label: t("home.nav.search"), icon: IconSearch },
-  { id: "appointments", label: t("home.nav.appointments"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
-  { id: "favorites", label: t("home.nav.favorites"), icon: IconHeart, activeIcon: IconHeartFilled },
-  { id: "profile", label: t("home.nav.profile"), icon: IconUser, activeIcon: IconUserFilled },
-];
-
 interface HomeScreenProps {
   onOpenBusiness: (businessId: string) => void;
 }
 
 export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
-  // The nav changes its active item only; it opens no pages at this stage.
-  const [navId, setNavId] = useState("home");
   const { favorites, toggle } = useFavorites();
   const { city, categories, promotion, nearbyBusinesses, hasUnreadNotifications } = useHomeData();
   // The card photo grows into the cover only for businesses with a detail route.
@@ -175,7 +156,7 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
         </section>
       </main>
 
-      <BottomNav label={t("home.nav.label")} items={navItems} value={navId} onChange={setNavId} />
+      <CustomerBottomNav />
     </>
   );
 }

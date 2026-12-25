@@ -10,6 +10,7 @@ export type {
   BusinessModeService,
   BusinessService,
   DashboardService,
+  DiscoveryService,
   FavoritesService,
   HomeService,
   LocationService,

@@ -1,2 +1,2 @@
-/** The only three screens of this stage. */
-export type Screen = "home" | "business" | "manage";
+/** Product screens exposed by the development preview. */
+export type Screen = "home" | "search" | "business" | "manage";

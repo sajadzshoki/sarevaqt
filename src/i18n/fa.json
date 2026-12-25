@@ -51,6 +51,17 @@
       "profile": "پروفایل"
     }
   },
+  "search": {
+    "title": "جستجوی کسب‌وکارها",
+    "cityLabel": "انتخاب شهر",
+    "neighborhoodLabel": "محله",
+    "allNeighborhoods": "همه محله‌ها",
+    "onlineBooking": "رزرو آنلاین",
+    "distanceSort": "نزدیک‌ترین",
+    "results": "نتایج جستجو",
+    "empty": "کسب‌وکاری با این فیلترها پیدا نشد.",
+    "clear": "پاک کردن فیلترها"
+  },
   "business": {
     "imageCounter": "{current}/{total}",
     "open": "باز است",

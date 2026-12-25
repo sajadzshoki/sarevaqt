@@ -4,6 +4,8 @@ import type {
   BusinessModeStatus,
   City,
   DashboardData,
+  DiscoveryFilters,
+  DiscoveryResult,
   HomeData,
   Neighborhood,
   OnboardingRole,
@@ -17,6 +19,10 @@ export type MaybePromise<T> = T | Promise<T>;
 /** Typed service interfaces. Each domain has a `mock` and an `api` implementation. */
 export interface HomeService {
   getHome(cityId: string): MaybePromise<HomeData>;
+}
+
+export interface DiscoveryService {
+  search(filters: DiscoveryFilters): MaybePromise<DiscoveryResult>;
 }
 
 export interface BusinessService {

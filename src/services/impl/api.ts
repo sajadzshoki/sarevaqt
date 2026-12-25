@@ -2,6 +2,7 @@
 export { apiHomeService as homeService } from "../home/api";
 export { apiBusinessService as businessService } from "../business/api";
 export { apiDashboardService as dashboardService } from "../dashboard/api";
+export { apiDiscoveryService as discoveryService } from "../discovery/api";
 export { apiFavoritesService as favoritesService } from "../favorites/api";
 export { apiSessionService as sessionService } from "../session/api";
 export { apiLocationService as locationService } from "../locations/api";
