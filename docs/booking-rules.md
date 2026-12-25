@@ -18,7 +18,7 @@ checkout ───────────────────────�
 
 | From | To | Who | Notes |
 |---|---|---|---|
-| (new) | `confirmed` | system | immediately when the service has no online payment; after successful payment for deposit/full (CUS-15, D5). No business approval step. |
+| (new) | `confirmed` | system | immediately when the service has no online payment; after successful deposit payment (CUS-15, D5). No business approval step. |
 | `confirmed` | `in_progress` | business, staff (own) | service started (BIZ-12/13) |
 | `in_progress` | `completed` | business, staff (own) | service finished; unlocks the review (CUS-19) |
 | `confirmed`, `in_progress` | `cancelled` | customer (own), business, staff (own) | refunds per the cancellation policy below (CUS-20, D22) |
@@ -88,49 +88,47 @@ cancellation policy has a no-show refund percent.
 - Staff role sees only own bookings and own schedule (BIZ-10b); the business owner sees all.
 - Staff cannot widen slots beyond the business schedule rules.
 
-## Payment (D21 — per service, OQ-6 resolved)
+## Payment (D21/D37 — per service)
 
-Payment mode is set **per service** (BIZ-8): `none` (pay at the business), `deposit`, `full`.
+Payment mode is set **per service** (BIZ-8): `none` (no online payment; pay at the business) or
+`deposit` (an optional deposit, percent or fixed Toman, never above the service price). Only the
+deposit is charged online; the remainder is paid at the business.
 
-| Mode | Charged online at booking | Confirmation |
-|---|---|---|
-| `none` | nothing | immediately `confirmed` |
-| `deposit` | the deposit (percent of price or fixed Toman, within admin limits ADM-9) | `confirmed` after `succeeded` |
-| `full` | the full price | `confirmed` after `succeeded` |
+| Mode | Charged online at booking | Paid at the business | Confirmation |
+|---|---|---|---|
+| `none` | nothing | the service price | immediately `confirmed` |
+| `deposit` | the deposit (percent of price or fixed Toman, within admin limits ADM-9) | price minus deposit | `confirmed` after `succeeded` |
 
-- A `full` service may also define a **deposit amount** — it is the part of the payment held for
-  cancellation and used as the commission base. It is part of the price, never added on top
-  *(proposed OQ-13)*.
-- Deposit configuration (percent or fixed) must fall inside the admin-set limits (ADM-9).
+- Deposit configuration (percent or fixed) must fall inside the admin-set limits (ADM-9), and its
+  value must not exceed the service price.
 - `failed`/dismissed payment keeps the booking unconfirmed and retryable; the dev panel can
   simulate success/failure. Money: integer Toman everywhere.
 
-## Cancellation and refunds (D22 — admin-editable policy, ADM-7)
+## Cancellation and refunds (D22/D37 — admin-editable policy, ADM-7)
 
 Policy fields (stored per platform, snapshotted onto each booking — D27):
 
 | Field | Meaning | Seed |
 |---|---|---|
-| `freeWindowHours` | cancellation inside this window after booking = full refund | 6 |
+| `freeWindowHours` | cancellation inside this window refunds 100% of the deposit | 6 |
 | `depositRefundPercent` | % of the deposit refunded when cancelled after the free window | 0 |
 | `noShowRefundPercent` | % of the deposit refunded when marked `no_show` | 0 |
 
-Refund math:
+Refund math (only the deposit is included):
 
-- **Within the free window:** everything paid is refunded, 100% *(proposed OQ-15)*.
-- **After the free window / no-show:** the deposit is refunded per the policy percent; **anything
-  paid above the deposit is always refunded** (a `full` payment minus its deposit portion).
-- **Cancelled by the business:** 100% refund, always.
+- **Within the free window:** 100% of the deposit is refunded (OQ-15 resolved).
+- **After the free window / no-show:** the deposit is refunded per the policy percent.
+- **Cancelled by the business:** 100% of the deposit is refunded.
+- No amount outside the deposit is included in a refund calculation.
 - The refund amount and the retained amount are recorded in the ledger.
 
 ## Commission and revenue (D23/D24/D25 — OQ-9 resolved)
 
 - Showcase businesses have no commission (BIZ-18); the booking-mode rules below do not apply to them.
-- The platform takes a **commission percent of the deposit only** — never of the full price, never
-  of above-deposit money. No deposit ⇒ no commission.
+- The platform takes a **commission percent of the deposit only**. No deposit ⇒ no commission.
 - The rate is platform data: admin default (ADM-8) with an optional per-business override; the
   rate **used by each booking is snapshotted onto it** (D27).
-- **No commission on refunded money:** if part of the deposit is refunded, commission is reversed
+- **No commission on refunded deposit:** if part of the deposit is refunded, commission is reversed
   proportionally — net commission = rate × deposit the business keeps *(proposed OQ-14)*.
 - **Packages are separate and additive** (D24): they unlock pro features via one central
   entitlement check; they do not replace commission. Final package contents are undecided —

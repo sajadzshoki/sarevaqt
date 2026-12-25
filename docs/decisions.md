@@ -48,12 +48,12 @@ Each decision: date, decision, reason. Visual decisions live in
 - **D18 — Admin authentication: phone OTP plus a required password.** (OQ-7)
 - **D18b — Design conflicts: the current code wins** (confirms D2); accent-button contrast stays
   as approved and is revisited before release. (OQ-8)
-- **D21 — Payment is per service** (`none` / `deposit` / `full`); a deposit is optional, percent
-  or fixed, within admin-set limits; a full-payment service may also define a deposit, used as
-  the cancellation-held portion and the commission base. (OQ-6)
+- **D21 — Payment is per service** (`none` / `deposit`); a deposit is optional, percent or fixed,
+  within admin-set limits and never above the service price. Only the deposit is paid online; the
+  remainder is paid at the business. (OQ-6)
 - **D22 — Cancellation policy is admin-editable data** (free window hours, deposit refund % after
-  it, no-show refund %); seeds 6 hours / 0% / 0%. Anything paid above the deposit is always
-  refunded; a cancellation by the business refunds 100%. (OQ-5)
+  it, no-show refund %); seeds 6 hours / 0% / 0%. Refund calculations apply only to the deposit;
+  a cancellation by the business refunds 100% of the deposit. (OQ-5)
 - **D23 — Commission is a percent of the deposit only**, admin default with per-business
   override; no commission on refunded money; no deposit means no commission.
 - **D24 — Packages are separate and additive**: they unlock pro features (e.g. more than 4
@@ -90,6 +90,34 @@ Each decision: date, decision, reason. Visual decisions live in
   Booking entry requires an active service with `durationMinutes > 0` and an active valid schedule
   rule (`startMinute < endMinute`). Showcase requires `phone`; directions use `mapPin` when present,
   otherwise `addressText`, and are hidden only if both are missing.
+
+## 2026-12-24 — Phase 4 planning
+
+- **D32 — Question policy.** Stop and ask only about money, refunds, permissions, user data or
+  privacy, or changes that are costly to reverse. For everything else choose a sensible default,
+  record it here, and continue. Ask all phase questions once at the start and report them with a
+  recommendation. (User instruction.)
+- **D33 — Discovery defaults.** Search is scoped to the selected city, with optional neighborhood,
+  text/category and online-booking filters in the URL. “Best” uses rating then review count;
+  distance sorting is used only when browser coordinates are available. (Phase 4 (a).)
+- **D34 — Business-page defaults.** Extend the existing customer business page conditionally for
+  showcase mode; the approved booking-mode layout stays unchanged. Showcase uses the same UI kit
+  for contact/directions and an optional catalog with optional prices, with no booking/slot/payment
+  action. Reviews and bookmarks are shared. (Phase 4 (b).)
+- **D35 — Mock payment boundary.** Phase 4 simulates deposit payment success/failure locally; it
+  does not collect card details, contact a provider, or calculate ledger commission. Money remains
+  integer Toman and booking/payment records keep the service snapshot. OQ-14 is deferred to the
+  finance phase. (Phase 4 (c).)
+- **D36 — Appointment/review boundary.** Customers see only their own appointments and reviews;
+  booking-mode review requires one completed booking, while the existing manual-customer showcase
+  path uses `manual_customer`. Customer cancellation follows D22/D37; business no-show marking
+  remains later-phase work (OQ-12). (Phase 4 (d).)
+- **D37 — Payment and refund correction.** Each service has either no online payment or an optional
+  deposit (percent or fixed, never above the price). Only the deposit is paid online and the rest
+  is paid at the business. Cancellation and refund calculations apply only to
+  the deposit: 100% within the free window (OQ-15), the configured percentage afterward or for
+  no-show, and 100% for business cancellation. Commission remains a percent of the deposit only.
+  (User correction and OQ-15 answer.)
 
 ## Earlier (Stage 1–2, before this document existed)
 

@@ -13,8 +13,8 @@ visual source of truth: refactor them, never restyle them (decisions D1–D2).
 ## 2. Stack
 
 React 19, TypeScript (strict), Vite 7, Tailwind CSS 4, `@tabler/icons-react`,
-`@fontsource-variable/vazirmatn` (self-hosted). Decision D1: the existing stack stays; ask before
-replacing or adding a library (router, state, i18n, UI primitives — see open-questions.md).
+`@fontsource-variable/vazirmatn` (self-hosted). Decision D1: the existing stack stays; any exception
+follows the question policy in §17 (replacing a library may be costly to reverse).
 Kept portable: `src/styles/tokens.css`, `src/i18n/fa.json`, API-shaped data, one component per
 file with props only; all motion is CSS.
 
@@ -149,8 +149,9 @@ colour/all transitions (see `eslint.config.js`).
 
 1. Before any task read `AGENTS.md`, `docs/progress.md` and the docs related to the task.
 2. `features.md` is the scope; write changes there first, then build them.
-3. If a request or idea conflicts with the docs, stop and ask.
-4. Never invent product rules (cancellation, refunds, money, permissions) — `open-questions.md`.
+3. If a request or idea conflicts with the docs, follow the question policy in §17.
+4. Never invent product rules (cancellation, refunds, money, permissions): blocking questions go to
+   `open-questions.md`; other defaults are recorded in `decisions.md`.
 5. Done = working + all states + both themes + gates + roadmap/progress updated (§14).
 
 ## 16. Where the brief and the reference images disagree
@@ -162,3 +163,10 @@ colour/all transitions (see `eslint.config.js`).
   order the brief lists them, which mirrors the reference images for those three blocks.
 - Rating, review count, category and distance of «سالن زیبایی آریا» are the same on all three
   screens (`۴٫۹`, `۳۸۶`, «خدمات زیبایی و آرایشی», `۱٫۶ کیلومتر`).
+
+## 17. Questions and defaults
+
+Stop and ask only about money, refunds, permissions, user data or privacy, or changes that are
+costly to reverse. For everything else choose a sensible default, record it in
+[decisions.md](./decisions.md), and continue. Ask all questions once, at the start of a phase, and
+list them in your report with your recommendation.

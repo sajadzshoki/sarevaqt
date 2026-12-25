@@ -1,11 +1,16 @@
 # Progress
 
-**Phase:** 3 — auth and profile. Confirmed scope implemented 2026-12-24; **awaiting approval**.
-**Next:** Review the Phase 3 results. Full CUS-21 search/review creation and BIZ-17/18/20 remain in
-their later phases; the approved screens remain unchanged.
+**Phase:** 4 — customer. Phase 3 approved; Phase 4 implementation started 2026-12-24.
+**Next:** Implement discovery/search, the showcase-aware business page, booking/deposit-payment mock,
+and appointments/reviews as four committed parts, then push Phase 4.
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Phase 4 question policy and payment correction recorded: questions are limited to
+  money, refunds, permissions, user data/privacy, or costly-to-reverse changes; other defaults are
+  recorded in decisions. The payment model is now only `none` or `deposit`: only the deposit is paid
+  online, the remainder at the business, and cancellation/refunds apply only to the deposit. OQ-15
+  is resolved as 100% of the deposit inside the free window; OQ-14 remains deferred to finance.
 - 2026-12-24 — Phase 3 implementation completed within the confirmed scope: added auth/profile/
   settings routes and layouts; mock + API OTP, first-time password setup and password login; account
   role detection and new-account role/mode onboarding; device avatar preview/resize and persistence;

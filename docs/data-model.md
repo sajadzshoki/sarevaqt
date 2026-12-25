@@ -30,12 +30,12 @@ Notification: Event → Template → Recipients → Notification (delivery log)
 | **Province / City / Neighborhood** | `id`, `name`, `provinceId?`, `cityId?`, `active` (admin-managed, ADM-3) |
 | **PlatformPolicy** | `cancellationFreeHours` (seed 6), `depositRefundPercent` (0), `noShowRefundPercent` (0), `commissionRateDefault`, `depositMin`/`depositMax` (percent-or-fixed limits, ADM-7/8/9) — admin-editable data, never constants (D26) |
 | **Business** | `id`, `ownerId`, `name`, `categoryId`, `addressText`, `provinceId`, `cityId`, `neighborhoodId`, `mapPin`, `lat?`, `lng?`, `phone` (required for showcase), `gallery`, `rating`, `reviewCount`, `verified`, `status`, **`mode`** (`booking` \| `showcase`, BIZ-16), `commissionRateOverride?` (falls back to platform default in booking mode), `revenueModel` kept only as reporting metadata |
-| **Service** | `id`, `businessId`, `name`, `durationMinutes?` and `price?` (optional in showcase catalog; booking-mode validation in BIZ-19), `imageUrl?`, `active`, **`paymentMode`** (`none` \| `deposit` \| `full`, booking mode only), **`depositKind?`** (`percent` \| `fixed`), **`depositValue?`** — for `deposit` mode it is charged; for `full` mode it is the held portion used for cancellation + commission (D21) |
+| **Service** | `id`, `businessId`, `name`, `durationMinutes?` and `price?` (optional in showcase catalog; booking-mode validation in BIZ-19), `imageUrl?`, `active`, **`paymentMode`** (`none` \| `deposit`, booking mode only), **`depositKind?`** (`percent` \| `fixed`), **`depositValue?`** — optional deposit, never above `price`; only the deposit is charged online and the remainder is paid at the business (D21/D37) |
 | **BusinessCustomer** | `id`, `businessId`, `customerId?`, `phone` (required for manual addition), `createdAt` — BIZ-20; a manually added customer can review without a booking |
 | **Staff** | `id`, `businessId`, `userId?`, `name`, `permissions` (manage own bookings / view all), `active` |
 | **ScheduleRule** | `id`, `businessId`, `staffId?`, `weekday` (0=Saturday), `startMinute`, `endMinute`, `active` |
-| **Booking** | `id`, `businessId`, `customerId`, `serviceId`, `staffId?`, `startsAt`, `endsAt`, `status`, `source` (online \| manual), `depositAmount`, `paidTotal`, `createdAt`, **snapshots (D27)**: `cancellationPolicy` {`freeWindowHours`, `depositRefundPercent`, `noShowRefundPercent`}, `commissionRate`, `cancelledBy?` (customer \| business \| staff), `refundedAmount?` |
-| **Payment** | `id`, `bookingId`, `amount`, `depositPortion` (part of `amount` that counts as deposit), `kind` (deposit \| full), `status` (pending \| succeeded \| failed), `paidAt?` |
+| **Booking** | `id`, `businessId`, `customerId`, `serviceId`, `staffId?`, `startsAt`, `endsAt`, `status`, `source` (online \| manual), `servicePrice`, `depositAmount`, `paidTotal` (online deposit paid), `balanceDueAtBusiness`, `createdAt`, **snapshots (D27)**: `cancellationPolicy` {`freeWindowHours`, `depositRefundPercent`, `noShowRefundPercent`}, `commissionRate`, `cancelledBy?` (customer \| business \| staff), `refundedAmount?` (never above `depositAmount`) |
+| **Payment** | `id`, `bookingId`, `amount` (the online deposit), `kind` (`deposit`), `status` (pending \| succeeded \| failed), `paidAt?` |
 | **Review** | `id`, `businessId`, `customerId`, `bookingId?` (required for booking-mode reviews; optional for a manually added customer, BIZ-20), `source` (`booking` \| `manual_customer`), `rating` (1–5), `text`, `createdAt` |
 | **Campaign** | `id`, `title`, `limit` (N users), `usedCount`, `active` |
 | **Package / BusinessPackage** | `id`, `name`, `price`, `durationDays`, `limits` (e.g. `maxServices`), `featureFlags`; assignment `status` (active \| expired), `expiresAt`. Contents undecided — groundwork only (D24, PKG-1) |
@@ -63,7 +63,7 @@ Notification: Event → Template → Recipients → Notification (delivery log)
 |---|---|
 | `Role` | `guest`, `customer`, `business`, `staff`, `admin` |
 | `BookingStatus` | `confirmed`, `in_progress`, `completed`, `cancelled`, `no_show` (+ transient checkout state before confirmation — booking-rules.md) |
-| `PaymentMode` (per **service**) | `none`, `deposit`, `full` (CUS-16a/b/c, BIZ-8) |
+| `PaymentMode` (per **service**) | `none`, `deposit` (CUS-16a/b, BIZ-8) |
 | `DepositKind` | `percent`, `fixed` (within PlatformPolicy limits, ADM-9) |
 | `PaymentStatus` | `pending`, `succeeded`, `failed` |
 | `BookingSource` | `online`, `manual` (BIZ-14) |
@@ -97,7 +97,7 @@ GET  /businesses/:id/mode → BusinessModeStatus  # BIZ-16/19 guard status
 PATCH /businesses/:id/mode { mode } → BusinessModeStatus  # BIZ-16/19; mode-switch guards
 GET  /businesses/:id/slots?date&serviceId&staffId? → { slots: [{ startsAt, staffId? }] }
 POST /bookings { serviceId, staffId?, startsAt } → Booking            # auto-confirm (D5)
-POST /bookings/:id/pay { kind } → { payment, booking }                # deposit/full flow
+POST /bookings/:id/pay → { payment, booking }                # deposit flow; remainder at business
 GET  /bookings?mine|businessId&date → Booking[]
 PATCH /bookings/:id/status { status }                                 # transition rules: booking-rules.md
 POST /businesses/:id/customers { phone } → BusinessCustomer       # BIZ-20, later business flow

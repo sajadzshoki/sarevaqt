@@ -10,14 +10,10 @@ Anything with a **proposed default** is waiting for a yes/no before the phase th
 - **OQ-12 — Who marks `no_show`, and when.** *Proposed default:* business or staff marks it
   manually from the appointment row, allowed only after the free window has passed; status is
   terminal; refund per `noShowRefundPercent`.
-- **OQ-13 — Deposit inside `full` mode.** *Proposed default:* the deposit is part of the full
-  price (≤ price), never charged on top of it; it is the portion held on cancellation and used as
-  the commission base.
-- **OQ-14 — Commission timing in the ledger.** *Proposed default:* commission is written when the
-  payment succeeds and reversed proportionally to any deposit refund, so net commission = rate ×
-  deposit the business keeps. Matches "no commission on refunded money" (D23).
-- **OQ-15 — Free-window refund.** *Proposed default:* cancelling inside `freeWindowHours` refunds
-  100% of everything paid (deposit included), regardless of `depositRefundPercent`.
+- **OQ-14 — Commission timing in the ledger.** Deferred to the finance phase; not required for the
+  Phase 4 deposit mock. *Proposed default:* commission is written when the payment succeeds and
+  reversed proportionally to any deposit refund, so net commission = rate × deposit the business
+  keeps. Matches "no commission on refunded money" (D23).
 - **OQ-16 — Deep links under Capacitor (Phase 7).** *Proposed default:* keep `BrowserRouter`;
   if the Android webview does not serve `index.html` for subpaths, switch to `HashRouter` at the
   Android-readiness step.
@@ -27,6 +23,9 @@ Anything with a **proposed default** is waiting for a yes/no before the phase th
 
 ## Resolved (kept for the record)
 
+- **OQ-15** → cancelling inside `freeWindowHours` refunds 100% of the deposit; afterward or for
+  no-show the configured `depositRefundPercent` applies. Business cancellation refunds 100% of the
+  deposit. No amount outside the deposit is included (D22/D37).
 - **OQ-18** → manual phone-added customers can review without a booking (`manual_customer`, BIZ-20/D30).
 - **OQ-19** → future bookings are `confirmed`/`in_progress` with `endsAt` after `serverTime`, including
   manual bookings; `cancelled`/`no_show` excluded (D31).
@@ -39,7 +38,8 @@ Anything with a **proposed default** is waiting for a yes/no before the phase th
 - **OQ-1** → `react-router` v7 (D14). **OQ-2** → React context (D15). **OQ-3** → typed `t()`
   (D16). **OQ-4** → Radix UI with our tokens (D17).
 - **OQ-5** → cancellation rules defined, admin-editable, seeds 6h/0%/0% (D22, booking-rules.md).
-- **OQ-6** → payment per service, deposit percent/fixed within admin limits (D21).
+- **OQ-6** → payment per service: no online payment or an optional deposit, percent/fixed within
+  admin limits and never above the service price (D21/D37).
 - **OQ-7** → admin uses OTP plus a required password (D18).
 - **OQ-8** → keep the approved look; revisit contrast before release (D18b).
 - **OQ-9** → commission = % of deposit only, admin default + per-business override; packages
