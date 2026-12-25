@@ -484,6 +484,233 @@
   }
 }
 
+/* ---- Phase 2 UI kit: fields, popovers, overlays and feedback ---- */
+@utility ui-field {
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-image: var(--gradient-card);
+  box-shadow: var(--elevation-card);
+  color: var(--color-text);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  outline: none;
+  &::placeholder {
+    color: var(--color-text-muted);
+  }
+  &:focus {
+    border-color: var(--color-primary);
+  }
+  &:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+}
+
+@utility ui-popover-content {
+  z-index: 50;
+  min-width: var(--radix-popover-trigger-width);
+  max-block-size: 28rem;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-glass);
+  box-shadow: var(--elevation-float);
+  color: var(--color-text);
+  backdrop-filter: blur(var(--blur-glass));
+  &[data-state="open"] {
+    animation: fade-in var(--duration-base) var(--ease-out);
+  }
+  &[data-state="closed"] {
+    animation: fade-out var(--duration-fast) var(--ease-out);
+  }
+}
+
+@utility ui-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--color-scrim);
+  &[data-state="open"] {
+    animation: fade-in var(--duration-slow) var(--ease-out);
+  }
+  &[data-state="closed"] {
+    animation: fade-out var(--duration-slow) var(--ease-out);
+  }
+}
+
+@utility ui-sheet-content {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 50;
+  width: 100%;
+  max-width: var(--container-app);
+  max-block-size: 85dvh;
+  margin-inline: auto;
+  overflow-y: auto;
+  padding: 1rem;
+  padding-bottom: calc(1rem + var(--safe-bottom));
+  border: 1px solid var(--color-border);
+  border-bottom: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--color-glass);
+  box-shadow: var(--elevation-float);
+  color: var(--color-text);
+  backdrop-filter: blur(var(--blur-glass));
+  &[data-state="open"] {
+    animation: sheet-in var(--duration-slow) var(--ease-out);
+  }
+  &[data-state="closed"] {
+    animation: sheet-out var(--duration-slow) var(--ease-out);
+  }
+}
+
+@utility ui-dialog-content {
+  position: fixed;
+  inset-inline: 1rem;
+  top: 50%;
+  z-index: 50;
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+  transform: translateY(-50%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-glass);
+  box-shadow: var(--elevation-float);
+  color: var(--color-text);
+  backdrop-filter: blur(var(--blur-glass));
+  &[data-state="open"] {
+    animation: dialog-in var(--duration-slow) var(--ease-out);
+  }
+  &[data-state="closed"] {
+    animation: dialog-out var(--duration-slow) var(--ease-out);
+  }
+}
+
+@utility ui-toast-viewport {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  width: 100%;
+  max-width: var(--container-app);
+  margin-inline: auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  padding-bottom: calc(1rem + var(--safe-bottom));
+  pointer-events: none;
+  list-style: none;
+}
+
+@utility ui-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-glass);
+  box-shadow: var(--elevation-float);
+  color: var(--color-text);
+  backdrop-filter: blur(var(--blur-glass));
+  --toast-tone: var(--color-info);
+  &[data-tone="success"] {
+    --toast-tone: var(--color-success);
+  }
+  &[data-tone="danger"] {
+    --toast-tone: var(--color-danger);
+  }
+  &[data-state="open"] {
+    animation: toast-in var(--duration-slow) var(--ease-out);
+  }
+  &[data-state="closed"] {
+    animation: toast-out var(--duration-base) var(--ease-out);
+  }
+}
+
+@utility ui-toast-accent {
+  color: var(--toast-tone);
+}
+
+@utility skeleton-pulse {
+  animation: skeleton-pulse var(--duration-slow) ease-in-out infinite alternate;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes sheet-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-50% + var(--enter-rise)));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+}
+@keyframes dialog-out {
+  from {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(calc(-50% + var(--enter-rise)));
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--enter-rise));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(var(--enter-rise));
+  }
+}
+@keyframes skeleton-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
 /* ---- View Transitions: screen changes and theme switch ---- */
 @utility vt-cover {
   view-transition-name: business-cover;
@@ -495,7 +722,7 @@
   view-transition-name: business-header;
 }
 @utility vt-tool {
-  view-transition-name: preview-control;
+  view-transition-name: dev-panel;
 }
 
 ::view-transition-group(*),

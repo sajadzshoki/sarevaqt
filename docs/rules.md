@@ -1,57 +1,45 @@
 # سر وقت (Sar Vaght) — project rules
 
-Read this before touching code. Visual and motion decisions live in [design-system.md](./design-system.md).
+Read this before touching code. Visual and motion decisions live in [design-system.md](./design-system.md),
+the scope in [features.md](./features.md), phase status in [progress.md](./progress.md).
 
-## 1. Scope of this stage
+## 1. Scope
 
-Only three screens exist: **Home** (customer), **Business Page** (customer), **Business Management** (business).
-No other screen, sheet, modal or flow — not even an empty page. The goal is look and feel.
-
-Working interactions (everything else is visual only and leads nowhere):
-
-| Interaction | Result |
-| --- | --- |
-| «سالن زیبایی آریا» card on Home | opens Business Page; the card photo grows into the cover |
-| Back button on Business Page | returns to Home at the scroll position you left |
-| Preview control (floating, not part of the app) | switches screen, toggles light/dark |
-| Heart buttons | toggle their own filled state (shared between Home and Business Page) |
-| Business tabs, bottom-nav items | the active item changes and the indicator slides; content stays, no page opens |
-| Any button | press feedback only |
+The scope is [features.md](features.md) — not a fixed number of screens. Features are built phase
+by phase per [roadmap.md](roadmap.md); a new or changed feature is written into features.md first.
+The three finished screens (Home, Business Page, Business Management) are approved and are the
+visual source of truth: refactor them, never restyle them (decisions D1–D2).
 
 ## 2. Stack
 
-The brief specifies Nuxt 4 + Vue 3. The build environment for this stage only produces a
-React + Vite single-file bundle, so the work is implemented with:
-
-- React 19, TypeScript (strict), Vite 7, Tailwind CSS 4
-- `@tabler/icons-react`, `@fontsource-variable/vazirmatn` (self-hosted, bundled)
-
-Everything that is not framework syntax is kept portable so a move to Nuxt is mechanical:
-`src/styles/tokens.css` (plain CSS variables, keyframes and Tailwind 4 `@theme`/`@utility`),
-`src/i18n/fa.json` (flat enough for `@nuxtjs/i18n`), `src/data/*.json`, and one component per file with props only.
-All motion is CSS; the three small hooks in `src/lib` map directly to Vue composables.
+React 19, TypeScript (strict), Vite 7, Tailwind CSS 4, `@tabler/icons-react`,
+`@fontsource-variable/vazirmatn` (self-hosted). Decision D1: the existing stack stays; ask before
+replacing or adding a library (router, state, i18n, UI primitives — see open-questions.md).
+Kept portable: `src/styles/tokens.css`, `src/i18n/fa.json`, API-shaped data, one component per
+file with props only; all motion is CSS.
 
 ## 3. Structure
 
 ```
 src/
-  styles/tokens.css      all design tokens (light + dark), keyframes and the custom utilities
+  styles/tokens.css      all design tokens (light + dark), keyframes, custom utilities
   i18n/fa.json           every UI string;  i18n/index.ts exports t(key, params)
-  data/*.json            API-shaped payloads;  data/index.ts types and exports them
-  assets/media/**        images, addressed by the API-style path in the JSON
-  lib/                   format.ts (digits, money, Jalali), media.ts, chart.ts
-                         motion.ts (view transitions), useTheme, useCountUp, useScrolledPast
-  components/base/       reusable components (see design-system.md §9)
-  components/preview/    the floating preview control (not part of the app design)
-  screens/               HomeScreen, BusinessScreen, ManageScreen
-  App.tsx                shell: theme, current screen, first-visit tracking, favourites
+  assets/media/**        images, addressed by the API-style path in the data
+  lib/                   format.ts (digits, money, Jalali), media, chart, motion, hooks
+  components/base/       shared components and UI-kit primitives (design-system.md §9, §11–§12)
+  components/dev/        lazy dev panel and `/dev/ui` gallery (never in API production)
+  components/<feature>/  feature components
+  screens/ (→ pages/)    route screens; pages only compose
+  App.tsx                shell
+Phase 1 adds: layouts/ (app, auth, admin), services/<domain>/ (+ mock|api), mocks/,
+composables/, middleware/ (route guards), types/
 ```
 
 ## 4. Language and direction
 
 - Persian only, `lang="fa" dir="rtl"`.
 - **No string literals in components.** UI copy comes from `t('…')`; content (names, services,
-  categories, campaign text) comes from the data JSON.
+  categories, campaign text) comes from the data layer.
 - Logical utilities only: `ms- me- ps- pe- start- end- text-start text-end border-s rounded-s-…`.
   Never `ml- mr- pl- pr- left- right-`.
 - Transforms that follow the reading direction multiply by `--dir` (1 in LTR, −1 in RTL).
@@ -62,47 +50,68 @@ src/
 
 - Tailwind utilities that resolve to tokens. No hex, rgb, px, or arbitrary values (`[...]`) in
   components. If a value is missing, add a token in `tokens.css` and document it.
-- Spacing and sizes use the 4px scale (`p-4` = 16px). One rhythm: 20 between sections, 12 between a
-  title and its content, 8 between sibling rows and tiles.
+- Tokens are two layers (raw palette → semantic); dark under `[data-theme="dark"]`; system
+  preference by default and persisted; Tailwind maps to the variables (Phase 1 adds the raw layer).
+- Spacing and sizes use the 4px scale (`p-4` = 16px). One rhythm: 20 between sections, 12 between
+  a title and its content, 8 between sibling rows and tiles.
 - Radius: `rounded-sm|md|lg|xl|full` only, nested (inner = outer − padding).
 - Shadows: `shadow-card|float|cta|raised` only. Three depth levels: background, cards, floating.
-- Type: `text-hero|title|section|body|small|figure` only (each carries size, line-height, weight).
-- Icons: `icon-sm|md|lg|xl` only (size and stroke together).
-- Theme is switched with `data-theme="dark"` on `<html>`; components never branch on theme, tokens do.
+- Type: `text-hero|title|section|body|small|figure` only. Icons: `icon-sm|md|lg|xl` only.
+- Theme switches on `<html data-theme="dark">`; components never branch on theme, tokens do.
 - Minimum touch target 44px for anything pressable.
-- Mobile-first. App column `max-w-app` (430px), centred on desktop. Must hold from 360px to 430px.
+- Mobile-first. App column `max-w-app` (430px). Must hold from 360px to 430px.
 - Scrolling content ends with `pb-nav` or `pb-cta`; bars use `pb-safe` / `pt-safe`.
 
 ## 6. Components
 
 - One component per file, typed props, no global state, no context unless two screens need it.
-- Compose from the base components before writing new markup.
-- Photos go through `Photo` (fixed box, placeholder, fade-in). Never a bare `<img>` for content photos.
-- No abstractions for things that are used once. No overengineering.
+- Compose from `components/base` before writing new markup; repeated markup becomes a component.
+- Photos go through `Photo` (fixed box, placeholder, fade-in). Never a bare `<img>` for content.
+- New components that are not in the design system must match the existing ones and be added to
+  design-system.md.
+- No abstractions for things that are used once. No god components. No speculative abstractions.
 
-## 7. Data
+## 7. Data layer
 
-- JSON files are shaped like the future API responses (ids, enums, ISO dates, numbers as numbers,
-  money in Toman as integers, media as server paths). They are imported directly.
-- Enums (`status`, amenity keys, category icon keys) are mapped to labels/icons in the UI.
-- Media paths are resolved with `mediaUrl()`; swapping it for a CDN base later is a one-line change.
+- Pages and components use composables; composables use typed service interfaces
+  (`services/<domain>`). Each service has a `mock` and an `api` implementation selected by mode.
+- **UI never imports JSON and never calls `fetch` directly.** Screens call composables; the old
+  `src/data` imports are removed. Dev-only fixtures live behind the lazy dev-panel composable.
+- Mock data: realistic Persian JSON shaped like the future API, stable ids, ISO 8601 dates
+  relative to today, edge cases included. Mock writes persist in localStorage and can be reset.
+- Enums (`status`, amenity keys, category icon keys) map to labels/icons in the UI.
+- Media paths resolve through `mediaUrl()`; a CDN base later is a one-line change.
 
-## 8. Formatting
+## 8. Modes
+
+Runtime config, never by editing code: `dev` (mock + dev panel), `dev:api` (api + panel),
+`build:preview` (mock + panel, for a real phone), `build` (api, panel off). In `build`, mocks,
+the dev panel/gallery and their dev-only messages must not be in the bundle — verify by inspecting
+`dist/`. The API-production transform uses a base-only `fa.json` module; other modes keep all messages.
+
+## 9. Dev panel
+
+The dev panel is a collapsible edge drawer, visually separate from the app and lazy loaded —
+role and test user, theme, selected city, data scenario (normal/empty/error/slow), reset mock
+data, jump to any route, simulate booking notification, payment success/failure, custom "now".
+It is excluded from `build`; add to it when a flow is tedious to reach.
+
+## 10. Formatting
 
 All through `src/lib/format.ts`, never by hand:
 
 - Persian digits everywhere (`۰۱۲۳۴۵۶۷۸۹`), thousands separator `٬`, decimal separator `٫`, percent `٪`.
-- Money: `۱٬۲۵۰٬۰۰۰ تومان`.
-- Dates are Jalali (`۱۹ آذر`), times 24h (`۱۰:۳۰`), time zone `Asia/Tehran`.
+- Money: `۱٬۲۵۰٬۰۰۰ تومان` (integer Toman).
+- Dates are Jalali (`۱۹ آذر`), times 24h (`۱۰:۳۰`), time zone `Asia/Tehran`, week starts Saturday.
 - "Today" is decided against `serverTime` from the payload, not the device clock.
 
-## 9. Icons
+## 11. Icons
 
 - Tabler icons only, used with restraint. Outline by default.
 - Filled + gradient only for category tiles and quick-access tiles (health is pink-red).
 - The only custom SVG is the «سر وقت» logo mark.
 
-## 10. Motion and accessibility
+## 12. Motion and accessibility
 
 Full detail in design-system.md §8. The hard rules:
 
@@ -110,27 +119,41 @@ Full detail in design-system.md §8. The hard rules:
 - Animate transform and opacity only (exceptions: chart line, theme colours).
   Use `transition-motion`, `pressable`, `enter enter-N`, `slide-indicator` — not `transition-all`.
 - Entrance, count-up and chart play on a screen's first visit only.
-- One looping animation in the app (the calendar). Do not add another.
-- One blurred layer per screen; never animate blur. No scroll listeners.
-- Everything is switched off by `prefers-reduced-motion`, and the UI must still work.
-- Icon-only buttons need an `aria-label`. Decorative images get `alt=""`.
-- Visible focus ring on keyboard focus.
+- One looping animation in the app (the calendar). One blurred layer per screen; never animate blur.
+- Everything switched off by `prefers-reduced-motion`; the UI must still work.
+- Icon-only buttons need an `aria-label`. Decorative images get `alt=""`. Visible focus ring.
 
-## 11. Quality gates
+## 13. State
 
-No tests in this stage. These must pass before a change is done:
+Pinia-equivalent state only for truly shared state: session, role, selected city. Filters, tabs
+and pagination live in the URL; the rest is local component state.
+
+## 14. Quality gates
+
+A task is done only when: it works, all states exist (skeleton, empty, error, no-results — both
+themes), typecheck and lint pass, the build passes, roadmap and progress are updated, and any
+change to shared code has been compared with `docs/reference/baseline/`.
 
 ```
 npx tsc --noEmit      # typecheck
 npx eslint .          # lint
 npm run build         # production build
+npx vitest run        # booking logic and money tests (from Phase 4 on)
 ```
 
-ESLint also enforces five of the rules above inside `src/App.tsx`, `src/components` and
-`src/screens`: no Persian literals, no physical `ml- mr- pl- pr- left- right-` classes, no arbitrary
-Tailwind values, no raw colours, no colour/all transitions (see `eslint.config.js`).
+ESLint enforces inside `src/App.tsx`, `src/components` and `src/screens`: no Persian literals, no
+physical `ml- mr- pl- pr- left- right-` classes, no arbitrary Tailwind values, no raw colours, no
+colour/all transitions (see `eslint.config.js`).
 
-## 12. Where the brief and the reference images disagree
+## 15. Anti-drift
+
+1. Before any task read `AGENTS.md`, `docs/progress.md` and the docs related to the task.
+2. `features.md` is the scope; write changes there first, then build them.
+3. If a request or idea conflicts with the docs, stop and ask.
+4. Never invent product rules (cancellation, refunds, money, permissions) — `open-questions.md`.
+5. Done = working + all states + both themes + gates + roadmap/progress updated (§14).
+
+## 16. Where the brief and the reference images disagree
 
 - Name is «سر وقت» everywhere (images say «نوبتی»).
 - Copy, numbers and item order follow the brief.

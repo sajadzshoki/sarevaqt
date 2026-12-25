@@ -19,18 +19,23 @@ import {
   type Icon,
 } from "@tabler/icons-react";
 import { useState } from "react";
+import { AmenityTile } from "@/components/base/AmenityTile";
 import { BrandMark } from "@/components/base/BrandMark";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { Chip } from "@/components/base/Chip";
+import { EmptyState } from "@/components/base/EmptyState";
 import { FavoriteButton } from "@/components/base/FavoriteButton";
 import { IconButton } from "@/components/base/IconButton";
 import { ListRow } from "@/components/base/ListRow";
 import { Photo } from "@/components/base/Photo";
+import { PricePill } from "@/components/base/PricePill";
 import { Rating } from "@/components/base/Rating";
 import { Tabs, type TabItem } from "@/components/base/Tabs";
 import { Thumb } from "@/components/base/Thumb";
-import { business, type AmenityKey } from "@/data";
+import { useFavorites } from "@/composables/favorites";
+import { useBusinessDetail } from "@/composables/useBusinessDetail";
+import type { AmenityKey } from "@/types/models";
 import { t } from "@/i18n";
 import { formatDecimal, formatNumber } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
@@ -46,17 +51,32 @@ const amenityIcons: Record<AmenityKey, Icon> = {
 };
 
 interface BusinessScreenProps {
-  favorite: boolean;
-  onToggleFavorite: () => void;
+  id: string;
   onBack: () => void;
 }
 
-export function BusinessScreen({ favorite, onToggleFavorite, onBack }: BusinessScreenProps) {
+export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
+  const business = useBusinessDetail(id);
+  const { favorites, toggle } = useFavorites();
   // Tabs change the active state only; the content below stays on services at this stage.
   const [tab, setTab] = useState("services");
   // Once the panel reaches the header, the header turns to glass and shows the name.
   const [sentinelRef, scrolled] = useScrolledPast<HTMLSpanElement>();
 
+  if (!business) {
+    return (
+      <main className="flex min-h-dvh flex-col items-center justify-center px-4 pb-nav pt-safe">
+        <Card className="p-4 text-center">
+          <p className="text-body text-text-muted">{t("business.notFound")}</p>
+          <Button variant="soft" className="mt-3" onClick={onBack}>
+            {t("common.back")}
+          </Button>
+        </Card>
+      </main>
+    );
+  }
+
+  const favorite = favorites.has(id);
   const tabs: TabItem[] = [
     { id: "services", label: t("business.tabs.services") },
     { id: "reviews", label: t("business.tabs.reviews", { count: formatNumber(business.reviewCount) }) },
@@ -92,7 +112,7 @@ export function BusinessScreen({ favorite, onToggleFavorite, onBack }: BusinessS
               </span>
             </p>
             <div className="flex gap-2">
-              <FavoriteButton active={favorite} onToggle={onToggleFavorite} onSurface={scrolled} />
+              <FavoriteButton active={favorite} onToggle={() => toggle(id)} onSurface={scrolled} />
               <IconButton variant="scrim" onSurface={scrolled} label={t("common.share")}>
                 <IconShare className="icon-lg" aria-hidden="true" />
               </IconButton>
@@ -161,33 +181,37 @@ export function BusinessScreen({ favorite, onToggleFavorite, onBack }: BusinessS
         <section className="enter enter-3 flex flex-col gap-3">
           <Tabs label={t("business.tabs.label")} items={tabs} value={tab} onChange={setTab} />
           <div className="flex flex-col gap-2">
-            <ul className="flex flex-col gap-2">
-              {business.services.map((service) => (
-                <li key={service.id}>
-                  <ListRow
-                    leading={<Thumb src={mediaUrl(service.imageUrl)} />}
-                    title={service.name}
-                    subtitle={
-                      <>
-                        <IconClock className="icon-sm" aria-hidden="true" />
-                        {t("common.minutes", { count: formatNumber(service.durationMinutes) })}
-                      </>
-                    }
-                    trailing={
-                      <>
-                        <IconChevronLeft className="icon-md text-text-muted" aria-hidden="true" />
-                        <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-2 px-3 py-1.5 text-small font-bold text-on-soft">
-                          {t("common.price", { amount: formatNumber(service.price) })}
-                        </span>
-                      </>
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-            <Button variant="soft" block iconEnd={<IconChevronDown className="icon-md" aria-hidden="true" />}>
-              {t("business.allServices", { count: formatNumber(business.serviceCount) })}
-            </Button>
+            {business.services.length > 0 ? (
+              <>
+                <ul className="flex flex-col gap-2">
+                  {business.services.map((service) => (
+                    <li key={service.id}>
+                      <ListRow
+                        leading={<Thumb src={mediaUrl(service.imageUrl)} />}
+                        title={service.name}
+                        subtitle={
+                          <>
+                            <IconClock className="icon-sm" aria-hidden="true" />
+                            {t("common.minutes", { count: formatNumber(service.durationMinutes) })}
+                          </>
+                        }
+                        trailing={
+                          <>
+                            <IconChevronLeft className="icon-md text-text-muted" aria-hidden="true" />
+                            <PricePill amount={service.price} />
+                          </>
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+                <Button variant="soft" block iconEnd={<IconChevronDown className="icon-md" aria-hidden="true" />}>
+                  {t("business.allServices", { count: formatNumber(business.serviceCount) })}
+                </Button>
+              </>
+            ) : (
+              <EmptyState message={t("business.emptyServices")} />
+            )}
           </div>
         </section>
 
@@ -196,26 +220,24 @@ export function BusinessScreen({ favorite, onToggleFavorite, onBack }: BusinessS
             <IconInfoCircle className="icon-md text-primary" aria-hidden="true" />
             {t("business.about")}
           </h2>
-          <p className="mt-1 text-pretty text-body text-text-muted">{business.about}</p>
+          {business.about ? (
+            <p className="mt-1 text-pretty text-body text-text-muted">{business.about}</p>
+          ) : (
+            <EmptyState message={t("business.emptyAbout")} />
+          )}
         </Card>
 
-        <ul aria-label={t("business.amenitiesTitle")} className="enter enter-5 grid grid-cols-5 gap-2">
-          {business.amenities.map((key) => {
-            const AmenityIcon = amenityIcons[key];
-            return (
-              <li
-                key={key}
-                className="flex flex-col items-center gap-1 rounded-md border border-border bg-gradient-card px-0.5 py-2.5 text-center shadow-card"
-              >
-                <AmenityIcon className="icon-lg text-primary" aria-hidden="true" />
-                {/* Below xs a long label wraps; every label then centres in the same two-line space. */}
-                <span className="flex min-h-10 items-center text-small text-text xs:min-h-0">
-                  {t(`business.amenities.${key}`)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+        {business.amenities.length > 0 ? (
+          <ul aria-label={t("business.amenitiesTitle")} className="enter enter-5 grid grid-cols-5 gap-2">
+            {business.amenities.map((key) => (
+              <AmenityTile key={key} icon={amenityIcons[key]} label={t(`business.amenities.${key}`)} />
+            ))}
+          </ul>
+        ) : (
+          <div className="enter enter-5">
+            <EmptyState message={t("business.emptyAmenities")} />
+          </div>
+        )}
       </main>
 
       <div className="enter enter-6 pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-app bg-gradient-fade px-4 pb-safe pt-8">

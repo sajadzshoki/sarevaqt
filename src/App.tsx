@@ -1,87 +1,240 @@
-import { useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router";
+import { AppErrorBoundary } from "@/components/base/AppErrorBoundary";
+import { ErrorState } from "@/components/base/ErrorState";
 import { IconGradients } from "@/components/base/IconGradients";
-import { PreviewControl } from "@/components/preview/PreviewControl";
-import { business, home } from "@/data";
+import { Skeleton } from "@/components/base/Skeleton";
+import { t } from "@/i18n";
+import { FavoritesProvider } from "@/composables/favorites";
+import { SessionProvider } from "@/composables/session";
+import { AppLayout } from "@/layouts/AppLayout";
+import { AuthLayout } from "@/layouts/AuthLayout";
+import { ProtectedLayout } from "@/layouts/ProtectedLayout";
 import { runTransition, supportsViewTransitions } from "@/lib/motion";
 import { useTheme } from "@/lib/useTheme";
 import { BusinessScreen } from "@/screens/BusinessScreen";
 import { HomeScreen } from "@/screens/HomeScreen";
 import { ManageScreen } from "@/screens/ManageScreen";
+import { LoginScreen } from "@/screens/auth/LoginScreen";
+import { OtpScreen } from "@/screens/auth/OtpScreen";
+import { RoleScreen } from "@/screens/auth/RoleScreen";
+import { FavoritesScreen } from "@/screens/profile/FavoritesScreen";
+import { LocationScreen } from "@/screens/profile/LocationScreen";
+import { ProfileScreen } from "@/screens/profile/ProfileScreen";
+import { ReviewsScreen } from "@/screens/profile/ReviewsScreen";
+import { SettingsScreen } from "@/screens/profile/SettingsScreen";
 import type { Screen } from "@/screens/types";
 
-// Position in this list decides whether a change reads as forward or back.
-const screenOrder: Screen[] = ["home", "business", "manage"];
-const initialFavorites = home.nearbyBusinesses.filter((item) => item.isFavorite).map((item) => item.id);
+// The detail business page has its own route; only the seeded salon has one.
+const detailPath = "/business/aria-beauty";
+
+/** Position in this list decides whether a change reads as forward or back. */
+const pathOrder = (path: string) => (path === "/" ? 0 : path === "/business" ? 2 : 1);
+const screenPath: Record<Screen, string> = {
+  home: "/",
+  business: detailPath,
+  manage: "/business",
+};
+
+// The dev-only control is lazy and is eliminated from the API production build.
+const DevPanel =
+  import.meta.env.MODE === "api"
+    ? null
+    : lazy(() =>
+        import("@/components/dev/DevPanel").then((module) => ({
+          default: module.DevPanel,
+        })),
+      );
+
+// The UI catalogue is a development tool, not a product screen or an API-build route.
+const UiGallery =
+  import.meta.env.MODE === "api"
+    ? null
+    : lazy(() =>
+        import("@/components/dev/UiGallery").then((module) => ({
+          default: module.UiGallery,
+        })),
+      );
+
+const routeLoading = (
+  <AppLayout>
+    <main
+      aria-busy="true"
+      aria-label={t("common.loading")}
+      className="flex flex-col gap-5 px-4 pb-nav pt-safe"
+    >
+      <Skeleton className="h-40 w-full rounded-lg" />
+      <Skeleton className="h-24 w-full rounded-lg" />
+      <Skeleton className="h-24 w-full rounded-lg" />
+    </main>
+  </AppLayout>
+);
+
+const routeError = (
+  <AppLayout>
+    <main className="flex min-h-dvh items-center px-4 pb-nav pt-safe">
+      <ErrorState
+        message={t("common.error")}
+        retryLabel={t("common.retry")}
+        onRetry={() => window.location.reload()}
+      />
+    </main>
+  </AppLayout>
+);
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>("home");
-  // Screens that have been left once: their entrance (stagger, count-up, chart) does not replay.
-  const [seen, setSeen] = useState<ReadonlySet<Screen>>(() => new Set());
-  const [theme, toggleTheme] = useTheme();
-  const [favorites, setFavorites] = useState<ReadonlySet<string>>(() => new Set(initialFavorites));
-  const homeScroll = useRef(0);
+  return (
+    <BrowserRouter>
+      <IconGradients />
+      <AppErrorBoundary fallback={routeError}>
+        <Suspense fallback={routeLoading}>
+          <SessionProvider>
+            <FavoritesProvider>
+              <AppShell />
+            </FavoritesProvider>
+          </SessionProvider>
+        </Suspense>
+      </AppErrorBoundary>
+    </BrowserRouter>
+  );
+}
 
-  const navigate = (next: Screen, restoreHomeScroll = false) => {
-    if (next === screen) return;
-    if (screen === "home") homeScroll.current = window.scrollY;
-    const kind = screenOrder.indexOf(next) > screenOrder.indexOf(screen) ? "forward" : "back";
+function AppShell() {
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+  // Routes that have been left once: their entrance (stagger, count-up, chart) does not replay.
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
+  const [theme, toggleTheme] = useTheme();
+  const homeScroll = useRef(0);
+  // Set when a navigation scrolls inside its transition, so the popstate effect stands down.
+  const scrolledByUs = useRef(false);
+  const lastPath = useRef(location.pathname);
+
+  const navigate = (to: string, restoreHomeScroll = false) => {
+    if (to === location.pathname) return;
+    if (location.pathname === "/") homeScroll.current = window.scrollY;
+    const kind = pathOrder(to) > pathOrder(location.pathname) ? "forward" : "back";
     runTransition(
       kind,
       () => {
-        setSeen((current) => new Set(current).add(screen));
-        setScreen(next);
+        setSeen((current) => new Set(current).add(location.pathname));
+        routerNavigate(to);
       },
       // Back returns to where the card was, so the cover photo can land on it.
-      () => window.scrollTo(0, restoreHomeScroll ? homeScroll.current : 0),
+      () => {
+        scrolledByUs.current = true;
+        window.scrollTo(0, restoreHomeScroll ? homeScroll.current : 0);
+      },
     );
   };
 
-  const toggleFavorite = (businessId: string) => {
-    setFavorites((current) => {
-      const next = new Set(current);
-      if (!next.delete(businessId)) next.add(businessId);
-      return next;
-    });
-  };
+  // Browser back/forward (popstate) never passes through runTransition: restore the
+  // Home scroll when coming back from the detail page, otherwise start at the top.
+  useEffect(() => {
+    const previous = lastPath.current;
+    lastPath.current = location.pathname;
+    if (previous === location.pathname) return;
+    if (scrolledByUs.current) {
+      scrolledByUs.current = false;
+      return;
+    }
+    window.scrollTo(0, location.pathname === "/" && previous === detailPath ? homeScroll.current : 0);
+  }, [location]);
 
-  // Only «سالن زیبایی آریا» has a page at this stage; other cards lead nowhere.
+  // Only the seeded cards with `hasDetail` call this; other cards stay inert.
   const openBusiness = (businessId: string) => {
-    if (businessId === business.id) navigate("business");
+    navigate(`/business/${businessId}`);
   };
 
-  const entering = !seen.has(screen);
+  const isUiGallery = location.pathname === "/dev/ui";
+  const entering = !seen.has(location.pathname);
   // Browsers without View Transitions get a plain fade when the screen changes.
   const fallbackFade = !supportsViewTransitions && seen.size > 0;
+  const screen: Screen =
+    location.pathname === "/"
+      ? "home"
+      : location.pathname === "/business"
+        ? "manage"
+        : location.pathname.startsWith("/business/")
+          ? "business"
+          : "home";
 
   return (
     <>
-      <IconGradients />
-      <div className="relative mx-auto min-h-dvh w-full max-w-app overflow-x-clip bg-bg bg-gradient-page text-text">
-        <div key={screen} data-enter={entering} className={fallbackFade ? "animate-screen" : undefined}>
-          {screen === "home" && (
-            <HomeScreen
-              favorites={favorites}
-              onToggleFavorite={toggleFavorite}
-              onOpenBusiness={openBusiness}
-              detailBusinessId={business.id}
-            />
-          )}
-          {screen === "business" && (
-            <BusinessScreen
-              favorite={favorites.has(business.id)}
-              onToggleFavorite={() => toggleFavorite(business.id)}
-              onBack={() => navigate("home", true)}
-            />
-          )}
-          {screen === "manage" && <ManageScreen entering={entering} />}
-        </div>
+      <div
+        key={location.pathname}
+        data-enter={entering}
+        className={fallbackFade ? "animate-screen" : undefined}
+      >
+        <AppErrorBoundary fallback={routeError}>
+          <Suspense fallback={routeLoading}>
+            <Routes>
+              <Route element={<AuthLayout />}>
+                <Route path="/auth/login" element={<LoginScreen />} />
+                <Route path="/auth/otp" element={<OtpScreen />} />
+                <Route path="/auth/role" element={<RoleScreen />} />
+              </Route>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<HomeScreen onOpenBusiness={openBusiness} />} />
+                <Route
+                  path="/business/:id"
+                  element={<BusinessRoute onBack={() => navigate("/", true)} />}
+                />
+                <Route path="/business" element={<ManageScreen entering={entering} />} />
+                <Route element={<ProtectedLayout />}>
+                  <Route path="/profile" element={<ProfileScreen />} />
+                  <Route path="/profile/favorites" element={<FavoritesScreen />} />
+                  <Route path="/profile/reviews" element={<ReviewsScreen />} />
+                  <Route path="/profile/location" element={<LocationScreen />} />
+                  <Route
+                    path="/settings"
+                    element={<SettingsScreen theme={theme} onToggleTheme={toggleTheme} />}
+                  />
+                </Route>
+                <Route
+                  path="/dev/ui"
+                  element={
+                    UiGallery ? (
+                      <UiGallery
+                        theme={theme}
+                        onToggleTheme={toggleTheme}
+                        onBack={() => navigate("/")}
+                      />
+                    ) : (
+                      <Navigate to="/" replace />
+                    )
+                  }
+                />
+              </Route>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </AppErrorBoundary>
       </div>
-      <PreviewControl
-        screen={screen}
-        onScreenChange={(next) => navigate(next)}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-      />
+      {DevPanel && !isUiGallery && (
+        <Suspense fallback={null}>
+          <DevPanel
+            screen={screen}
+            onScreenChange={(next) => navigate(screenPath[next])}
+            onNavigate={navigate}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+          />
+        </Suspense>
+      )}
     </>
   );
+}
+
+function BusinessRoute({ onBack }: { onBack: () => void }) {
+  const { id = "" } = useParams();
+  return <BusinessScreen id={id} onBack={onBack} />;
 }

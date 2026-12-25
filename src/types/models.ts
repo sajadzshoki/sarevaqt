@@ -1,0 +1,192 @@
+/**
+ * Entity types shared by services, composables and the UI.
+ * Shaped like the future API responses; see docs/data-model.md.
+ */
+
+export type CategoryIcon = "grid" | "barbell" | "scissors" | "heart" | "car";
+
+export interface Category {
+  id: string;
+  name: string;
+  icon: CategoryIcon;
+}
+
+export type BusinessMode = "booking" | "showcase";
+export type OnboardingRole = "customer" | "business";
+
+export interface BusinessSummary {
+  id: string;
+  name: string;
+  coverUrl: string;
+  rating: number;
+  distanceKm: number;
+  isFavorite: boolean;
+  /** Older API payloads may omit mode; the UI treats them as booking. */
+  mode?: BusinessMode;
+  lat?: number;
+  lng?: number;
+  /** Present when a detail page exists for this business. */
+  hasDetail?: boolean;
+}
+
+export interface HomeData {
+  city: { id: string; name: string };
+  hasUnreadNotifications: boolean;
+  categories: Category[];
+  promotion: { id: string; discountPercent: number; subtitle: string; imageUrl: string };
+  nearbyBusinesses: BusinessSummary[];
+}
+
+export type AmenityKey = "online_booking" | "card_payment" | "refreshments" | "wifi" | "parking";
+
+export interface Service {
+  id: string;
+  name: string;
+  durationMinutes: number;
+  /** Toman */
+  price: number;
+  imageUrl: string;
+  /** Booking entry considers only active services (BIZ-19). */
+  active?: boolean;
+}
+
+export interface ScheduleRule {
+  id: string;
+  businessId?: string;
+  staffId?: string;
+  /** 0=Saturday, matching the product convention. */
+  weekday: number;
+  startMinute: number;
+  endMinute: number;
+  active: boolean;
+}
+
+export interface ModeBooking {
+  id: string;
+  businessId?: string;
+  customerId?: string;
+  serviceId?: string;
+  startsAt: string;
+  endsAt: string;
+  status: "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show";
+  source: "online" | "manual";
+}
+
+export interface BusinessDetail {
+  id: string;
+  name: string;
+  category: string;
+  isVerified: boolean;
+  rating: number;
+  reviewCount: number;
+  address: string;
+  distanceKm: number;
+  isOpen: boolean;
+  gallery: { coverUrl: string; count: number };
+  about: string;
+  serviceCount: number;
+  services: Service[];
+  amenities: AmenityKey[];
+  mode?: BusinessMode;
+  phone?: string;
+  /** Future showcase/contact fields; address remains the approved screen's field. */
+  addressText?: string;
+  mapPin?: string;
+  lat?: number;
+  lng?: number;
+  scheduleRules?: ScheduleRule[];
+  bookings?: ModeBooking[];
+}
+
+export interface BusinessModeStatus {
+  businessId: string;
+  mode: BusinessMode;
+  hasQualifiedService: boolean;
+  hasWorkingSchedule: boolean;
+  futureBookings: number;
+  canSwitchToBooking: boolean;
+  canSwitchToShowcase: boolean;
+}
+
+export type BusinessStatus = "active" | "inactive";
+export type AppointmentStatus = "in_progress" | "confirmed" | "cancelled";
+
+export interface Appointment {
+  id: string;
+  customer: { name: string; avatarUrl: string };
+  serviceName: string;
+  /** ISO 8601 */
+  startsAt: string;
+  status: AppointmentStatus;
+}
+
+export interface DashboardData {
+  /** ISO 8601; "today" is decided against this, not the device clock. */
+  serverTime: string;
+  hasUnreadNotifications: boolean;
+  business: {
+    id: string;
+    name: string;
+    category: string;
+    status: BusinessStatus;
+    rating: number;
+    reviewCount: number;
+    coverUrl: string;
+  };
+  /** Toman */
+  income: { amount: number; growthPercent: number; monthlySeries: number[] };
+  today: { total: number; pending: number; completed: number; cancelled: number };
+  latestAppointments: Appointment[];
+}
+
+export interface ProfileReview {
+  id: string;
+  businessId: string;
+  businessName: string;
+  businessCoverUrl: string;
+  rating: number;
+  text: string;
+  createdAt: string;
+  bookingId?: string;
+  source: "booking" | "manual_customer";
+}
+
+export type Role = "guest" | "customer" | "business" | "staff" | "admin";
+
+export interface Session {
+  role: Role;
+  userId: string | null;
+  cityId: string;
+  neighborhoodId: string | null;
+  phone?: string;
+  name?: string;
+  avatarUrl?: string | null;
+  addressText?: string;
+  lat?: number | null;
+  lng?: number | null;
+  passwordSet?: boolean;
+  businessId?: string | null;
+  businessMode?: BusinessMode | null;
+}
+
+export interface City {
+  id: string;
+  name: string;
+}
+
+export interface Neighborhood {
+  id: string;
+  name: string;
+  cityId: string;
+}
+
+/** Developer-only fixture used by the lazy dev panel to switch test sessions. */
+export interface TestUser {
+  id: string;
+  name: string;
+  role: Role;
+  cityId: string;
+  phone?: string;
+  businessId?: string | null;
+  businessMode?: BusinessMode | null;
+}

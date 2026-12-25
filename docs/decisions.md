@@ -1,0 +1,101 @@
+# Decisions
+
+Each decision: date, decision, reason. Visual decisions live in
+[design-system.md](design-system.md); product rules live in [booking-rules.md](booking-rules.md).
+
+## 2026-12-24
+
+- **D1 — Keep the existing stack: React 19, Vite 7, TypeScript strict, Tailwind CSS 4, Tabler
+  icons, Vazirmatn.** The project prompt names Nuxt 4 + Vue 3, but the working instruction for this
+  repository is to keep the existing stack and packages and to ask before replacing a library. The
+  approved UI is React; replacing the framework would mean rewriting working screens. Assets stay
+  framework-neutral (tokens.css, fa.json, API-shaped data).
+- **D2 — The current UI is the visual source of truth**, above `sarvaght-design-system.md` and the
+  mockups. `docs/design-system.md` describes what the code does; conflicts are listed (design-system
+  §13), the look is not changed to match a document.
+- **D3 — Baselines are taken with emulated reduced motion, the dev panel hidden, DPR 2, full page,
+  390px.** Deterministic shots (entrance, count-up, chart, float all at final state) so later
+  comparisons are stable; the dev-only control is not part of the app design. The screenshot script
+  pins the mock clock to the seeded date; the app itself uses real/scenario time.
+- **D4 — Tooling-only repo changes in Phase 0:** `.gitignore` (node_modules, dist) and
+  `server.allowedHosts` in `vite.config.ts` (preview proxy). Not product code.
+- **D5 — Bookings confirm automatically** (after successful payment when payment is required);
+  no business approval step. (Product prompt.)
+- **D6 — Business and staff create bookings manually** (phone or walk-in) under the same overlap
+  rules as online bookings. (Product prompt.)
+- **D7 — Admin lives in this project** with a desktop layout. (Product prompt.)
+- **D8 — Location hierarchy is Province → City → Neighborhood**, managed by admin, required for
+  every business, separate from free-text address and map pin; users see businesses of their
+  selected city. (Product prompt.)
+- **D9 — The revenue model (commission or package) is configurable, never hardcoded**; the data
+  structure must support both from day one. (Product prompt.)
+- **D10 — Notifications are central and event-driven:** event definition → message template →
+  recipients; adding a notification is a definition, not a rewrite. (Product prompt.)
+- **D11 — In mock mode OTP is a fixed test code shown in the dev panel.** (Product prompt.)
+- **D12 — Conventions:** timezone Asia/Tehran, Jalali display, week starts Saturday, money is an
+  integer in Toman, "today" comes from payload `serverTime`. (Product prompt + existing rules.)
+- **D13 — Modes are runtime-configured:** `dev` (mock+panel), `dev:api` (api+panel),
+  `build:preview` (mock+panel), `build` (api, no mocks, no panel in the bundle). (Product prompt.)
+
+## 2026-12-24 — answers to the Step 0 questions
+
+- **D14 — Router: `react-router` v7.** (OQ-1)
+- **D15 — Shared state: React context** for session, role and selected city; no state library
+  unless one becomes necessary. (OQ-2)
+- **D16 — i18n stays the typed `t()` over `fa.json`.** (OQ-3)
+- **D17 — UI primitives (Phase 2): Radix UI, styled with our tokens**; Reka UI in the prompt was
+  the Vue equivalent. (OQ-4)
+- **D18 — Admin authentication: phone OTP plus a required password.** (OQ-7)
+- **D18b — Design conflicts: the current code wins** (confirms D2); accent-button contrast stays
+  as approved and is revisited before release. (OQ-8)
+- **D21 — Payment is per service** (`none` / `deposit` / `full`); a deposit is optional, percent
+  or fixed, within admin-set limits; a full-payment service may also define a deposit, used as
+  the cancellation-held portion and the commission base. (OQ-6)
+- **D22 — Cancellation policy is admin-editable data** (free window hours, deposit refund % after
+  it, no-show refund %); seeds 6 hours / 0% / 0%. Anything paid above the deposit is always
+  refunded; a cancellation by the business refunds 100%. (OQ-5)
+- **D23 — Commission is a percent of the deposit only**, admin default with per-business
+  override; no commission on refunded money; no deposit means no commission.
+- **D24 — Packages are separate and additive**: they unlock pro features (e.g. more than 4
+  services) through one central entitlement check; admin-defined name, price, duration, limits,
+  feature flags; final contents undecided — groundwork only. (OQ-9)
+- **D25 — A ledger is planned**: online payment, commission, business share, refunds, package
+  sales, settlement status (FIN-7).
+- **D26 — Policies, limits and percentages are admin-editable data, never constants in code.**
+- **D27 — Each booking snapshots the cancellation policy and commission rate it was made under.**
+
+## 2026-12-24 — Business mode rule
+
+- **D28 — Every business has a `booking` or `showcase` mode.** Mode is chosen during onboarding and
+  can be changed later in settings. Showcase is presentation-only: no booking button, call and
+  directions instead, and an optional service catalog with optional prices. Its business panel hides
+  schedule, appointments, booking finance and deposit settings. Customers can search, bookmark and
+  review it like other businesses; lists identify online-booking availability and provide a filter.
+  Showcase has no commission and is free for now; package limits may apply later. Switching to
+  booking requires at least one service with a duration and a working schedule; switching to
+  showcase is blocked while future bookings exist. Booking-mode payment and commission rules remain
+  unchanged. The review path and precise switch-guard/contact details are recorded in D30 and D31.
+- **D29 — Phase 3 scope and input flows.** Use mock auth with role detection; explicitly choose a
+  role only for a new account. Include business-mode selection/settings, switch guards and the
+  online-booking filter in new Phase 3 screens only. Avatar is a device image upload with preview
+  and resize (no URL field). Location is manual with required city and optional neighborhood, plus
+  optional browser geolocation for distance sorting; denial must not block the app. No map picker.
+  Password setup and password login are included; forgot/reset is out of scope.
+- **D30 — Manual customer reviews.** An online business can manually add a customer by phone; that
+  customer can then review without a booking using `source: manual_customer`. This is the showcase
+  review path. The customer-management flow is BIZ-20 in the later business phase; the Phase 3
+  profile screen only lists the signed-in customer's reviews.
+- **D31 — Mode-switch and showcase contact rules.** Future bookings are `confirmed` or `in_progress`
+  with `endsAt` after `serverTime`, including manual bookings, excluding `cancelled`/`no_show`.
+  Booking entry requires an active service with `durationMinutes > 0` and an active valid schedule
+  rule (`startMinute < endMinute`). Showcase requires `phone`; directions use `mapPin` when present,
+  otherwise `addressText`, and are hidden only if both are missing.
+
+## Earlier (Stage 1–2, before this document existed)
+
+- Hero follows the reference image (illustration physical right, headline left); the management
+  business card, income card and today's stats keep the reference's right-to-left order; the name is
+  «سر وقت» everywhere. Reason: reference wins where the brief and the images disagree; recorded in
+  rules.md §12.
+- Known trade-offs kept as-is for now (accent-button contrast, View Transitions/scroll-driven
+  fallbacks). See design-system.md §10 and open-questions.md.

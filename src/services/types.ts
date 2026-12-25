@@ -1,0 +1,80 @@
+import type {
+  BusinessDetail,
+  BusinessMode,
+  BusinessModeStatus,
+  City,
+  DashboardData,
+  HomeData,
+  Neighborhood,
+  OnboardingRole,
+  ProfileReview,
+  Session,
+} from "@/types/models";
+
+/** Mock services may answer synchronously; API services return promises. */
+export type MaybePromise<T> = T | Promise<T>;
+
+/** Typed service interfaces. Each domain has a `mock` and an `api` implementation. */
+export interface HomeService {
+  getHome(cityId: string): MaybePromise<HomeData>;
+}
+
+export interface BusinessService {
+  /** `null` when no detail page exists for the id. */
+  getBusinessDetail(id: string): MaybePromise<BusinessDetail | null>;
+}
+
+export interface DashboardService {
+  getDashboard(): MaybePromise<DashboardData>;
+}
+
+export interface FavoritesService {
+  list(): MaybePromise<string[]>;
+  toggle(businessId: string): MaybePromise<string[]>;
+}
+
+export interface SessionService {
+  get(): MaybePromise<Session>;
+  update(patch: Partial<Session>): MaybePromise<Session>;
+  /** Replace all account fields after login, so a previous account cannot leak through. */
+  replace(session: Session): MaybePromise<Session>;
+}
+
+export interface LocationService {
+  listCities(): MaybePromise<City[]>;
+  listNeighborhoods(cityId: string): MaybePromise<Neighborhood[]>;
+}
+
+export interface OtpRequest {
+  requestId: string;
+  expiresIn: number;
+  /** Mock only; the real API does not return a code. */
+  demoCode?: string;
+}
+
+export interface AuthResult {
+  session: Session;
+  isNewUser: boolean;
+}
+
+export interface AuthService {
+  requestOtp(phone: string): MaybePromise<OtpRequest>;
+  verifyOtp(requestId: string, code: string): MaybePromise<AuthResult>;
+  loginWithPassword(phone: string, password: string): MaybePromise<AuthResult>;
+  completeOnboarding(
+    phone: string,
+    role: OnboardingRole,
+    businessMode?: BusinessMode,
+  ): MaybePromise<AuthResult>;
+  setPassword(phone: string, password: string): MaybePromise<void>;
+  logout(): MaybePromise<void>;
+}
+
+export interface ReviewService {
+  listMine(): MaybePromise<ProfileReview[]>;
+}
+
+export interface BusinessModeService {
+  getStatus(businessId: string): MaybePromise<BusinessModeStatus>;
+  updateMode(businessId: string, mode: BusinessMode): MaybePromise<BusinessModeStatus>;
+}

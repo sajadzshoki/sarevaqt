@@ -46,7 +46,7 @@ export function Button({
     <button
       type="button"
       className={cn(
-        "pressable relative inline-flex items-center justify-center whitespace-nowrap rounded-full",
+        "pressable relative inline-flex items-center justify-center whitespace-nowrap rounded-full disabled:cursor-not-allowed disabled:opacity-60",
         variantClass[variant],
         sizeClass[size],
         block && "w-full",

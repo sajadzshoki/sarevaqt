@@ -1,0 +1,152 @@
+import {
+  findMockAccountByPhone,
+  saveMockAccount,
+  type MockAccount,
+} from "@/mocks/authAccounts";
+import { readBusinessMode, writeBusinessMode } from "@/mocks/modeStore";
+import { readJson, writeJson } from "@/mocks/store";
+import { readScenario, scenarioDelay } from "@/mocks/scenario";
+import { isValidPhone, normalizePhone } from "@/lib/phone";
+import { invalidateHomeCache } from "@/lib/homeCache";
+import type { BusinessMode, OnboardingRole, Session } from "@/types/models";
+import type { AuthResult, AuthService, MaybePromise, OtpRequest } from "../types";
+import { guestSession } from "../session/defaults";
+
+const OTP_CODE = "1234";
+const OTP_TTL_MS = 5 * 60 * 1000;
+
+interface OtpRecord {
+  requestId: string;
+  phone: string;
+  code: string;
+  expiresAt: number;
+}
+
+function withScenario<T>(load: () => T): MaybePromise<T> {
+  if (readScenario() === "error") return Promise.reject(new Error("scenario: error"));
+  if (readScenario() === "slow") return scenarioDelay().then(load);
+  return load();
+}
+
+function sessionFor(account: MockAccount): Session {
+  return {
+    role: account.role,
+    userId: account.id,
+    cityId: account.cityId,
+    neighborhoodId: account.neighborhoodId ?? null,
+    phone: account.phone,
+    name: account.name,
+    avatarUrl: account.avatarUrl ?? null,
+    addressText: account.addressText ?? "",
+    lat: account.lat ?? null,
+    lng: account.lng ?? null,
+    passwordSet: Boolean(account.password),
+    businessId: account.businessId ?? null,
+    businessMode: account.businessId
+      ? readBusinessMode(account.businessId, account.businessMode ?? "booking")
+      : null,
+  };
+}
+
+function result(account: MockAccount, isNewUser = false): AuthResult {
+  return { session: sessionFor(account), isNewUser };
+}
+
+function requireAccount(phone: string): MockAccount {
+  if (!isValidPhone(phone)) throw new Error("auth: invalid_phone");
+  const account = findMockAccountByPhone(phone);
+  if (!account) throw new Error("auth: account_not_found");
+  return account;
+}
+
+export const mockAuthService: AuthService = {
+  requestOtp(phone: string): MaybePromise<OtpRequest> {
+    return withScenario(() => {
+      const normalized = normalizePhone(phone);
+      if (!isValidPhone(normalized)) throw new Error("auth: invalid_phone");
+      const requestId = `otp-${Date.now()}`;
+      writeJson("otpRequest", {
+        requestId,
+        phone: normalized,
+        code: OTP_CODE,
+        expiresAt: Date.now() + OTP_TTL_MS,
+      });
+      return { requestId, expiresIn: OTP_TTL_MS / 1000, demoCode: OTP_CODE };
+    });
+  },
+
+  verifyOtp(requestId: string, code: string): MaybePromise<AuthResult> {
+    return withScenario(() => {
+      const request = readJson<OtpRecord | null>("otpRequest", null);
+      if (
+        !request ||
+        request.requestId !== requestId ||
+        request.code !== code.trim() ||
+        request.expiresAt <= Date.now()
+      ) {
+        throw new Error("auth: invalid_otp");
+      }
+      writeJson("otpRequest", null);
+      const account = findMockAccountByPhone(request.phone);
+      if (account) return result(account);
+      return {
+        session: guestSession({ phone: request.phone }),
+        isNewUser: true,
+      };
+    });
+  },
+
+  loginWithPassword(phone: string, password: string): MaybePromise<AuthResult> {
+    return withScenario(() => {
+      const account = requireAccount(phone);
+      if (!account.password || account.password !== password) {
+        throw new Error("auth: invalid_credentials");
+      }
+      return result(account);
+    });
+  },
+
+  completeOnboarding(
+    phone: string,
+    role: OnboardingRole,
+    businessMode?: BusinessMode,
+  ): MaybePromise<AuthResult> {
+    return withScenario(() => {
+      const normalized = normalizePhone(phone);
+      if (!isValidPhone(normalized)) throw new Error("auth: invalid_phone");
+      const existing = findMockAccountByPhone(normalized);
+      if (existing) return result(existing);
+      const account: MockAccount = {
+        id: `user-${Date.now()}`,
+        phone: normalized,
+        role,
+        name: "",
+        cityId: "tehran",
+        // Phase 3 exercises mode settings with the seeded business; BIZ-1 creation is later.
+        businessId: role === "business" ? "aria-beauty" : null,
+        businessMode: role === "business" ? (businessMode ?? "booking") : null,
+      };
+      saveMockAccount(account);
+      if (role === "business" && account.businessId) {
+        writeBusinessMode(account.businessId, account.businessMode ?? "booking");
+        invalidateHomeCache();
+      }
+      return result(account);
+    });
+  },
+
+  setPassword(phone: string, password: string): MaybePromise<void> {
+    return withScenario(() => {
+      if (!password) throw new Error("auth: invalid_password");
+      const account = requireAccount(phone);
+      if (account.password) throw new Error("auth: password_exists");
+      saveMockAccount({ ...account, password });
+    });
+  },
+
+  logout(): MaybePromise<void> {
+    return withScenario(() => {
+      writeJson("otpRequest", null);
+    });
+  },
+};

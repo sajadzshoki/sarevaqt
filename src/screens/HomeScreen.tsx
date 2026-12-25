@@ -26,12 +26,15 @@ import { Button } from "@/components/base/Button";
 import { CategoryTile } from "@/components/base/CategoryTile";
 import { Chip } from "@/components/base/Chip";
 import { CloudBackdrop } from "@/components/base/CloudBackdrop";
+import { EmptyState } from "@/components/base/EmptyState";
 import { IconButton } from "@/components/base/IconButton";
 import { Logo } from "@/components/base/Logo";
 import { PromoBanner } from "@/components/base/PromoBanner";
 import { SearchField } from "@/components/base/SearchField";
 import { SectionHeader } from "@/components/base/SectionHeader";
-import { home, type CategoryIcon } from "@/data";
+import { useFavorites } from "@/composables/favorites";
+import { useHomeData } from "@/composables/useHomeData";
+import type { CategoryIcon } from "@/types/models";
 import { t } from "@/i18n";
 import { formatDecimal, formatPercent } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
@@ -53,17 +56,16 @@ const navItems: NavItem[] = [
 ];
 
 interface HomeScreenProps {
-  favorites: ReadonlySet<string>;
-  onToggleFavorite: (businessId: string) => void;
   onOpenBusiness: (businessId: string) => void;
-  /** The one business that has a page at this stage: its card photo grows into the cover. */
-  detailBusinessId: string;
 }
 
-export function HomeScreen({ favorites, onToggleFavorite, onOpenBusiness, detailBusinessId }: HomeScreenProps) {
+export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
   // The nav changes its active item only; it opens no pages at this stage.
   const [navId, setNavId] = useState("home");
-  const { city, categories, promotion, nearbyBusinesses, hasUnreadNotifications } = home;
+  const { favorites, toggle } = useFavorites();
+  const { city, categories, promotion, nearbyBusinesses, hasUnreadNotifications } = useHomeData();
+  // The card photo grows into the cover only for businesses with a detail route.
+  const detailBusinessId = nearbyBusinesses.find((item) => item.hasDetail)?.id;
 
   return (
     <>
@@ -112,17 +114,23 @@ export function HomeScreen({ favorites, onToggleFavorite, onOpenBusiness, detail
           <SearchField placeholder={t("home.searchPlaceholder")} />
         </div>
 
-        <ul aria-label={t("home.categories")} className="enter enter-3 grid grid-cols-5 gap-2">
-          {categories.map((category) => (
-            <li key={category.id}>
-              <CategoryTile
-                icon={categoryIcons[category.icon]}
-                label={category.name}
-                tone={category.icon === "heart" ? "health" : "violet"}
-              />
-            </li>
-          ))}
-        </ul>
+        {categories.length > 0 ? (
+          <ul aria-label={t("home.categories")} className="enter enter-3 grid grid-cols-5 gap-2">
+            {categories.map((category) => (
+              <li key={category.id}>
+                <CategoryTile
+                  icon={categoryIcons[category.icon]}
+                  label={category.name}
+                  tone={category.icon === "heart" ? "health" : "violet"}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="enter enter-3">
+            <EmptyState message={t("home.emptyCategories")} />
+          </div>
+        )}
 
         <div className="enter enter-4">
           <PromoBanner
@@ -141,23 +149,29 @@ export function HomeScreen({ favorites, onToggleFavorite, onOpenBusiness, detail
 
         <section className="enter enter-5 flex flex-col gap-3">
           <SectionHeader title={t("home.nearby")} icon={IconMapPin} actionLabel={t("common.viewAll")} />
-          <ul className="grid grid-cols-2 gap-3">
-            {nearbyBusinesses.map((item) => (
-              <li key={item.id}>
-                <BusinessCard
-                  name={item.name}
-                  imageUrl={mediaUrl(item.coverUrl)}
-                  rating={formatDecimal(item.rating)}
-                  ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
-                  distance={t("common.distance", { value: formatDecimal(item.distanceKm) })}
-                  favorite={favorites.has(item.id)}
-                  onToggleFavorite={() => onToggleFavorite(item.id)}
-                  onOpen={() => onOpenBusiness(item.id)}
-                  sharedCover={item.id === detailBusinessId}
-                />
-              </li>
-            ))}
-          </ul>
+          {nearbyBusinesses.length > 0 ? (
+            <ul className="grid grid-cols-2 gap-3">
+              {nearbyBusinesses.map((item) => (
+                <li key={item.id}>
+                  <BusinessCard
+                    name={item.name}
+                    imageUrl={mediaUrl(item.coverUrl)}
+                    rating={formatDecimal(item.rating)}
+                    ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
+                    distance={t("common.distance", { value: formatDecimal(item.distanceKm) })}
+                    favorite={favorites.has(item.id)}
+                    onToggleFavorite={() => toggle(item.id)}
+                    onOpen={() => {
+                      if (item.hasDetail) onOpenBusiness(item.id);
+                    }}
+                    sharedCover={item.id === detailBusinessId}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState message={t("home.emptyNearby")} />
+          )}
         </section>
       </main>
 

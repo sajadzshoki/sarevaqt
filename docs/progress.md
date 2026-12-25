@@ -1,0 +1,72 @@
+# Progress
+
+**Phase:** 3 — auth and profile. Confirmed scope implemented 2026-12-24; **awaiting approval**.
+**Next:** Review the Phase 3 results. Full CUS-21 search/review creation and BIZ-17/18/20 remain in
+their later phases; the approved screens remain unchanged.
+
+## Changes (newest on top)
+
+- 2026-12-24 — Phase 3 implementation completed within the confirmed scope: added auth/profile/
+  settings routes and layouts; mock + API OTP, first-time password setup and password login; account
+  role detection and new-account role/mode onboarding; device avatar preview/resize and persistence;
+  favorites/reviews, required city/optional neighborhood, optional geolocation and distance sorting;
+  business-mode settings, exact switch guards, and the new-screen online-booking filter. Password
+  forgot/reset/change flows are not included. Loading, empty and error states are covered.
+  Verification passed: `npx tsc --noEmit && npx eslint .`, `npm run build:preview`, `npm run build`,
+  Phase 3 browser smoke/edge/responsive suites, and controlled API-production smoke
+  (`PHASE3_SMOKE_OK`, `PHASE3_EDGE_OK`, `PHASE3_RESPONSIVE_OK`, `PHASE3_API_PRODUCTION_OK`).
+  API artifact: `/tmp/sarevaqt-api-phase3.html`; mock artifact: `/tmp/sarevaqt-preview-phase3.html`.
+  Approved screen source files were not changed; repeat visual captures showed only the known
+  ≤0.0063% raster-noise floor. Full CUS-21 discovery/review creation remains later-phase work and
+  is intentionally not checked off in the roadmap.
+- 2026-12-24 — Phase 3 scope confirmed: mock auth with role detection; device avatar upload with
+  preview/resize; manual location with optional geolocation; password setup/login only; mode
+  settings/switch guards and online-booking filter in new screens only. Recorded D29–D31 and resolved
+  OQ-18..22. Implementation has started; no approved screen restyle is intended.
+- 2026-12-24 — Phase 2 approved. Documented the new `booking`/`showcase` business-mode rule in
+  features, data model, booking rules, roadmap and decisions; tracked review/switch/contact/scope
+  questions as OQ-18..22. Phase 3 is planning only; no Phase 3 code has been written.
+- 2026-12-24 — Phase 2 UI kit: added `Input`, searchable `Select` (Radix popover), Jalali
+  `DatePicker`, `TimeSlotGrid`, `BottomSheet`, `Dialog`, `Toast`/`ToastProvider`, `NoResults`, and
+  the pulsing `Skeleton` variant. Added the lazy dev-only `/dev/ui` gallery covering the visual §9
+  primitives, data states, forms, overlays and feedback in both themes, including disabled and
+  bounded-date examples. Verified interactions at 360/390/430px, Jalali month boundaries, toast and
+  overlay dismissal, and production gallery/dev-message exclusion; mock preview retains the gallery.
+  The final six-screen baseline comparison matched exactly in both themes.
+
+- 2026-12-24 — Step 1.5: dev panel — lazy `DevPanel` replaces the screen switcher; roles/test
+  users, city, theme, scenarios, reset, route jump, custom Tehran "now" and persisted mock
+  simulations. Added basic loading/empty/error states after scenario testing; normal baseline
+  remains within the proven edge-noise floor; gates green.
+- 2026-12-24 — Step 1.4: modes — `dev`, `dev:api`, `build:preview`, `build` scripts and Vite
+  mock/API alias. Verified `dev:api` calls `/api/*`; `build:preview` contains mocks/panel, while
+  `build` contains neither; baseline remains within the proven edge-noise floor.
+- 2026-12-24 — Step 1.3: data layer — JSON/types moved to `mocks/` + `types/`, typed mock/API
+  services, React resources/providers/composables, relative mock dates and localStorage writes.
+  Screens no longer import `@/data`; baseline with the pinned visual clock differs only by the
+  proven ≤~102px edge antialiasing noise.
+
+- 2026-12-24 — Step 1.2: shared components — `AmenityTile` (renders the `li` itself so tiles keep
+  equal height; first extraction broke it, caught by the baseline, fixed), `PricePill`; added to
+  design-system §9. Verified: current code reproduces the baseline exactly (within the proven
+  raster noise: ≤250px edge AA + a bimodal 126k gradient-dither pattern on business-dark, both
+  reproduced between identical-code runs).
+
+- 2026-12-24 — Step 1.1: layouts + routing — react-router v7, `AppLayout`, URL-driven screens
+  (`/`, `/business/:id`, `/business`), view transitions + scroll restore kept, popstate handled;
+  gates green; baseline compare within the proven raster noise floor (≤0.012% edge AA).
+
+- 2026-12-24 — Phase 0 report delivered: audit, refactor plan, design-system conflicts, open
+  questions; awaiting approval.
+- 2026-12-24 — Docs set created/updated: features (IDs), roadmap, decisions, open-questions,
+  architecture, data-model, booking-rules; rules.md unscoped from "three screens" and direct JSON
+  imports; design-system.md merged states/forms/admin rules + conflict list; AGENTS/CLAUDE updated;
+  root `progress.md` moved here.
+- 2026-12-24 — Visual baseline: 3 screens × 2 themes at 390px → `docs/reference/baseline/`
+  (+ deterministic `take-baseline.mjs`); gates re-verified: tsc, eslint, build all pass.
+- 2026-12-24 — Housekeeping: `.gitignore` added (node_modules, dist); `vite.config.ts`
+  `server.allowedHosts` so the preview proxy can reach the dev server.
+- Stage 2 (earlier) — polish and motion pass done: hero/depth/nav/promo/radius/motion tokens,
+  verified headless at 360+430px both themes; known trade-offs moved to open-questions.md.
+- Stage 1 (earlier) — look and feel of the three approved screens done: tokens, i18n, API-shaped
+  data, formatters, base components, Home/Business/Manage, screen switcher (now the dev panel).

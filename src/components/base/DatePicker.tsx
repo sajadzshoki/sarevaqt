@@ -1,0 +1,185 @@
+import * as Popover from "@radix-ui/react-popover";
+import { IconCalendar, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import { useId, useState } from "react";
+import { IconButton } from "@/components/base/IconButton";
+import { t, type MessageKey } from "@/i18n";
+import { formatNumber } from "@/lib/format";
+import {
+  formatJalaliFullDate,
+  formatJalaliMonth,
+  getJalaliMonthGrid,
+  isSameDay,
+  shiftJalaliMonth,
+  tehranDay,
+  toJalali,
+  toTehranNoon,
+} from "@/lib/jalali";
+import { cn } from "@/utils/cn";
+
+const weekdayKeys: MessageKey[] = [
+  "ui.weekdays.saturday",
+  "ui.weekdays.sunday",
+  "ui.weekdays.monday",
+  "ui.weekdays.tuesday",
+  "ui.weekdays.wednesday",
+  "ui.weekdays.thursday",
+  "ui.weekdays.friday",
+];
+
+interface DatePickerProps {
+  id?: string;
+  label: string;
+  value: Date | null;
+  onChange: (date: Date | null) => void;
+  placeholder?: string;
+  helperText?: string;
+  error?: string;
+  disabled?: boolean;
+  clearable?: boolean;
+  minDate?: Date;
+  maxDate?: Date;
+}
+
+/** Jalali month picker with Saturday-first weeks and Tehran date semantics. */
+export function DatePicker({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder = t("ui.datePicker.placeholder"),
+  helperText,
+  error,
+  disabled = false,
+  clearable = false,
+  minDate,
+  maxDate,
+}: DatePickerProps) {
+  const [open, setOpen] = useState(false);
+  const [visibleMonth, setVisibleMonth] = useState<Date>(() => value ?? new Date());
+  const generatedId = useId();
+  const triggerId = id ?? `${generatedId}-trigger`;
+  const descriptionId = `${generatedId}-description`;
+  const grid = getJalaliMonthGrid(visibleMonth);
+  const minTime = minDate ? tehranDay(minDate).getTime() : null;
+  const maxTime = maxDate ? tehranDay(maxDate).getTime() : null;
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (nextOpen && value) setVisibleMonth(value);
+  };
+
+  const selectDay = (day: Date) => {
+    const time = day.getTime();
+    if ((minTime !== null && time < minTime) || (maxTime !== null && time > maxTime)) return;
+    const selected = toTehranNoon(day);
+    onChange(selected);
+    setVisibleMonth(selected);
+    setOpen(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={triggerId} className="text-small text-text-muted">
+        {label}
+      </label>
+      <Popover.Root open={open} onOpenChange={handleOpenChange}>
+        <Popover.Trigger asChild>
+          <button
+            id={triggerId}
+            type="button"
+            disabled={disabled}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error || helperText ? descriptionId : undefined}
+            className="ui-field flex w-full items-center gap-2 text-start"
+          >
+            <IconCalendar className="icon-md shrink-0 text-primary" aria-hidden="true" />
+            <span className={cn("min-w-0 flex-1 truncate", !value && "text-text-muted")}>
+              {value ? formatJalaliFullDate(value) : placeholder}
+            </span>
+          </button>
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content className="ui-popover-content p-3" align="start" sideOffset={4}>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <IconButton
+                label={t("ui.datePicker.previousMonth")}
+                size="sm"
+                onClick={() => setVisibleMonth(shiftJalaliMonth(visibleMonth, -1))}
+              >
+                <IconChevronRight className="icon-md" aria-hidden="true" />
+              </IconButton>
+              <p aria-live="polite" className="text-body font-bold text-text">
+                {formatJalaliMonth(visibleMonth)}
+              </p>
+              <IconButton
+                label={t("ui.datePicker.nextMonth")}
+                size="sm"
+                onClick={() => setVisibleMonth(shiftJalaliMonth(visibleMonth, 1))}
+              >
+                <IconChevronLeft className="icon-md" aria-hidden="true" />
+              </IconButton>
+            </div>
+            <div role="group" aria-label={t("ui.datePicker.calendar")} className="grid grid-cols-7 gap-1">
+              {weekdayKeys.map((key) => (
+                <span key={key} className="flex min-h-8 items-center justify-center text-small text-text-muted">
+                  {t(key)}
+                </span>
+              ))}
+              {grid.days.map((day, index) => {
+                if (!day) return <span key={`empty-${index}`} aria-hidden="true" className="min-h-11" />;
+                const selected = value ? isSameDay(day, value) : false;
+                const today = isSameDay(day, new Date());
+                const time = day.getTime();
+                const dayDisabled =
+                  (minTime !== null && time < minTime) || (maxTime !== null && time > maxTime);
+                return (
+                  <button
+                    key={day.toISOString()}
+                    type="button"
+                    aria-pressed={selected}
+                    aria-current={today ? "date" : undefined}
+                    disabled={dayDisabled}
+                    onClick={() => selectDay(day)}
+                    className={cn(
+                      "pressable flex min-h-11 items-center justify-center rounded-md text-small transition-motion",
+                      dayDisabled
+                        ? "bg-surface-2 text-text-muted opacity-60"
+                        : selected
+                          ? "bg-primary font-bold text-on-primary"
+                          : "text-text",
+                      !dayDisabled && !selected && today && "border border-primary",
+                    )}
+                  >
+                    {formatNumber(toJalali(day).day)}
+                  </button>
+                );
+              })}
+            </div>
+            {clearable && value ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(null);
+                  setOpen(false);
+                }}
+                className="pressable mt-2 min-h-11 w-full rounded-md text-small text-primary"
+              >
+                {t("ui.datePicker.clear")}
+              </button>
+            ) : null}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+      {error || helperText ? (
+        <p
+          id={descriptionId}
+          className={cn("text-small", error ? "text-danger" : "text-text-muted")}
+        >
+          {error ?? helperText}
+        </p>
+      ) : null}
+    </div>
+  );
+}

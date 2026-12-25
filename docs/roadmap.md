@@ -1,0 +1,67 @@
+# Roadmap
+
+Phases stop after each one: report, wait for approval. One checkbox per feature ID from
+[features.md](features.md). A box is ticked only when the feature works, has all states, is checked
+in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
+[progress.md](progress.md) is updated.
+
+## Phase 0 — audit and docs
+
+- [x] Codebase audit, documentation set, visual baseline — 2026-12-24
+
+## Phase 1 — foundation (no feature IDs; no visual change)
+
+- [x] Layouts and routing (app shell + current routes; role guards arrive with auth)
+- [x] Shared components (extract repeated markup, no look change)
+- [x] Data layer (services: mock + api, composables, no direct JSON in UI)
+- [x] Modes (`dev`, `dev:api`, `build:preview`, `build`; mocks and dev panel out of `build`)
+- [x] Preview control → dev panel (roles, city, scenarios, reset, route jump, simulations)
+
+## Phase 2 — UI kit (no feature IDs)
+
+- [x] Primitives incl. the missing design-system pieces: states (Skeleton, EmptyState, ErrorState,
+      NoResults), forms (Input, Select, DatePicker, TimeSlotGrid, BottomSheet, Dialog, Toast)
+- [x] Dev-only `/dev/ui` gallery (mock/dev modes; both themes and all component states)
+
+## Phase 3 — auth and profile
+
+- [x] AUTH-1, AUTH-2, AUTH-3, AUTH-4, AUTH-5
+- [x] PROF-1, PROF-2, PROF-3, PROF-4, PROF-5, PROF-6, PROF-7
+- [x] BIZ-16, BIZ-19 — mode selection/settings and switch guards in new Phase 3 screens only;
+  approved screens stay unchanged
+- [ ] CUS-21 — the Phase 3 online-booking filter and list labels are implemented in the new
+  favorites screen; full search/review discovery and manual-customer review creation remain in
+  the later customer/business phases
+
+## Phase 4 — customer
+
+- [ ] CUS-1, CUS-2, CUS-3, CUS-4, CUS-5
+- [ ] CUS-6, CUS-7, CUS-8, CUS-9
+- [ ] CUS-10, CUS-11, CUS-12, CUS-13, CUS-14, CUS-15, CUS-16a, CUS-16b, CUS-16c
+- [ ] CUS-17, CUS-18, CUS-20
+- [ ] CUS-19
+
+## Phase 5 — business and staff
+
+- [ ] BIZ-1, BIZ-2, BIZ-3
+- [ ] BIZ-4, BIZ-5, BIZ-6
+- [ ] BIZ-7, BIZ-7b
+- [ ] BIZ-8
+- [ ] BIZ-9, BIZ-10, BIZ-10b
+- [ ] BIZ-11, BIZ-12, BIZ-13, BIZ-14, BIZ-15
+- [ ] BIZ-17, BIZ-18, BIZ-20 (showcase presentation/panel and manual customer reviews)
+- [ ] FIN-1, FIN-2, FIN-3
+
+## Phase 6 — admin
+
+- [ ] ADM-1, ADM-2, ADM-3, ADM-4, ADM-5, ADM-6
+- [ ] ADM-7, ADM-8, ADM-9
+- [ ] FIN-4, FIN-5, FIN-6, FIN-7
+- [ ] CMP-1, CMP-2, CMP-3, CMP-4
+- [ ] PKG-1, PKG-2, PKG-3, PKG-4
+
+## Phase 7 — notifications, polish, Android, API contract
+
+- [ ] NOT-1, NOT-2, NOT-3
+- [ ] REL-1, REL-2
+- [ ] Full state review, physical-device check, backend API contract

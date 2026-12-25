@@ -26,6 +26,7 @@ import { BrandMark } from "@/components/base/BrandMark";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { CategoryTile } from "@/components/base/CategoryTile";
+import { EmptyState } from "@/components/base/EmptyState";
 import { IconButton } from "@/components/base/IconButton";
 import { ListRow } from "@/components/base/ListRow";
 import { Photo } from "@/components/base/Photo";
@@ -36,7 +37,8 @@ import { Sparkline } from "@/components/base/Sparkline";
 import { StatTile } from "@/components/base/StatTile";
 import { StatusBadge, type StatusTone } from "@/components/base/StatusBadge";
 import { Thumb } from "@/components/base/Thumb";
-import { dashboard, type AppointmentStatus } from "@/data";
+import { useDashboardData } from "@/composables/useDashboardData";
+import type { AppointmentStatus } from "@/types/models";
 import { t } from "@/i18n";
 import {
   formatDecimal,
@@ -71,7 +73,8 @@ interface ManageScreenProps {
 export function ManageScreen({ entering }: ManageScreenProps) {
   // The nav changes its active item only; it opens no pages at this stage.
   const [navId, setNavId] = useState("home");
-  const { business, income, today, latestAppointments, serverTime, hasUnreadNotifications } = dashboard;
+  const { business, income, today, latestAppointments, serverTime, hasUnreadNotifications } =
+    useDashboardData();
   const growth = formatPercent(income.growthPercent);
   const incomeAmount = formatNumber(income.amount);
   const countedAmount = useCountUp(income.amount, entering);
@@ -138,11 +141,15 @@ export function ManageScreen({ entering }: ManageScreenProps) {
               <span className="text-body font-bold">{t("common.currency")}</span>
             </p>
           </div>
-          <Sparkline
-            series={income.monthlySeries}
-            label={t("manage.income.chart")}
-            className="h-auto min-w-0 flex-1"
-          />
+          {income.monthlySeries.length > 0 ? (
+            <Sparkline
+              series={income.monthlySeries}
+              label={t("manage.income.chart")}
+              className="h-auto min-w-0 flex-1"
+            />
+          ) : (
+            <EmptyState message={t("manage.emptyChart")} />
+          )}
         </Card>
 
         <ul aria-label={t("manage.quick.label")} className="enter enter-3 grid grid-cols-4 gap-2">
@@ -186,31 +193,35 @@ export function ManageScreen({ entering }: ManageScreenProps) {
 
         <section className="enter enter-6 flex flex-col gap-3">
           <SectionHeader title={t("manage.latest")} icon={IconClock} actionLabel={t("common.viewAll")} />
-          <ul className="flex flex-col gap-2">
-            {latestAppointments.map((appointment) => (
-              <li key={appointment.id}>
-                <ListRow
-                  leading={<Thumb src={mediaUrl(appointment.customer.avatarUrl)} size="sm" />}
-                  title={appointment.customer.name}
-                  subtitle={appointment.serviceName}
-                  trailing={
-                    <>
-                      <div className="shrink-0">
-                        <p className="text-body font-bold text-text">{formatTime(appointment.startsAt)}</p>
-                        <p className="whitespace-nowrap text-small text-text-muted">
-                          {dateLabel(appointment.startsAt)}
-                        </p>
-                      </div>
-                      <StatusBadge tone={appointmentTone[appointment.status]}>
-                        {t(`manage.appointmentStatus.${appointment.status}`)}
-                      </StatusBadge>
-                      <IconChevronLeft className="icon-sm hidden text-text-muted xs:block" aria-hidden="true" />
-                    </>
-                  }
-                />
-              </li>
-            ))}
-          </ul>
+          {latestAppointments.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {latestAppointments.map((appointment) => (
+                <li key={appointment.id}>
+                  <ListRow
+                    leading={<Thumb src={mediaUrl(appointment.customer.avatarUrl)} size="sm" />}
+                    title={appointment.customer.name}
+                    subtitle={appointment.serviceName}
+                    trailing={
+                      <>
+                        <div className="shrink-0">
+                          <p className="text-body font-bold text-text">{formatTime(appointment.startsAt)}</p>
+                          <p className="whitespace-nowrap text-small text-text-muted">
+                            {dateLabel(appointment.startsAt)}
+                          </p>
+                        </div>
+                        <StatusBadge tone={appointmentTone[appointment.status]}>
+                          {t(`manage.appointmentStatus.${appointment.status}`)}
+                        </StatusBadge>
+                        <IconChevronLeft className="icon-sm hidden text-text-muted xs:block" aria-hidden="true" />
+                      </>
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState message={t("manage.emptyAppointments")} />
+          )}
         </section>
       </main>
 
