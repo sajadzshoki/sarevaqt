@@ -234,6 +234,8 @@ export interface FinanceData {
   period: FinancePeriod;
   /** Positive online deposits received. */
   onlinePayments: number;
+  /** Positive package-sale reporting total (absolute value), separate from booking commission. */
+  packageSales: number;
   /** Gross commission before proportional reversals. */
   grossCommission: number;
   /** Positive commission returned because deposit was refunded. */
@@ -416,6 +418,65 @@ export interface Neighborhood {
   active?: boolean;
 }
 
+export interface Campaign {
+  id: string;
+  title: string;
+  /** Maximum number of eligible customers who can redeem. */
+  limit: number;
+  usedCount: number;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface CampaignRedemption {
+  id: string;
+  campaignId: string;
+  customerId: string;
+  createdAt: string;
+}
+
+/** Admin-defined structural limits; no package-specific preset is assumed. */
+export interface PackageLimits {
+  maxServices?: number;
+  [key: string]: number | boolean | string | undefined;
+}
+
+export interface PackageDefinition {
+  id: string;
+  name: string;
+  /** Integer Toman, entered by the admin. */
+  price: number;
+  durationDays: number;
+  limits: PackageLimits;
+  /** Admin-defined feature keys; contents remain OQ-17. */
+  featureFlags: string[];
+  active: boolean;
+  createdAt: string;
+}
+
+export type BusinessPackageStatus = "active" | "expired";
+
+export interface BusinessPackage {
+  id: string;
+  businessId: string;
+  packageId: string;
+  /** Display/finance snapshots retained when the admin later edits the definition. */
+  packageName?: string;
+  packagePrice?: number;
+  /** Optional retry key used to make repeated assignment requests idempotent. */
+  saleKey?: string;
+  status: BusinessPackageStatus;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface Entitlements {
+  businessId: string;
+  features: string[];
+  limits: PackageLimits;
+  assignments: BusinessPackage[];
+}
+
 export interface AdminUser {
   id: string;
   name: string;
@@ -424,6 +485,7 @@ export interface AdminUser {
   cityId: string;
   businessId?: string | null;
   active?: boolean;
+  createdAt?: string;
 }
 
 /** Developer-only fixture used by the lazy dev panel to switch test sessions. */

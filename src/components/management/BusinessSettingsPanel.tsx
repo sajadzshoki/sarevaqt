@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { Input } from "@/components/base/Input";
@@ -11,6 +12,7 @@ import type { BusinessDetail } from "@/types/models";
 
 function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved: (detail: BusinessDetail) => void }) {
   const { session } = useSession();
+  const navigate = useNavigate();
   const isAdmin = session.role === "admin";
   const bookingMode = (business.mode ?? "booking") === "booking";
   const [name, setName] = useState(business.name);
@@ -80,6 +82,9 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
         <Button onClick={save} disabled={saving}>{saving ? t("common.loading") : t("common.save")}</Button>
       </Card>
       <BusinessModeSettings businessId={business.id} />
+      <Button variant="soft" onClick={() => navigate(`/business/${encodeURIComponent(business.id)}/manage/packages`)}>
+        {t("manage.panel.packagesTitle")}
+      </Button>
     </div>
   );
 }

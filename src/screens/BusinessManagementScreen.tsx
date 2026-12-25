@@ -3,12 +3,13 @@ import { useSession } from "@/composables/session";
 import { BusinessAppointmentsPanel } from "@/components/management/BusinessAppointmentsPanel";
 import { BusinessCustomersPanel } from "@/components/management/BusinessCustomersPanel";
 import { BusinessFinancePanel } from "@/components/management/BusinessFinancePanel";
+import { BusinessPackagesPanel } from "@/components/management/BusinessPackagesPanel";
 import { BusinessSchedulePanel } from "@/components/management/BusinessSchedulePanel";
 import { BusinessServicesPanel } from "@/components/management/BusinessServicesPanel";
 import { BusinessSettingsPanel } from "@/components/management/BusinessSettingsPanel";
 import { BusinessStaffPanel } from "@/components/management/BusinessStaffPanel";
 
-const sections = ["settings", "services", "schedule", "staff", "appointments", "customers", "finance"] as const;
+const sections = ["settings", "services", "schedule", "staff", "appointments", "customers", "finance", "packages"] as const;
 type ManagementSection = (typeof sections)[number];
 
 function isSection(value: string): value is ManagementSection {
@@ -33,5 +34,6 @@ export function BusinessManagementScreen() {
   if (section === "appointments") return <BusinessAppointmentsPanel businessId={id} onBack={onBack} />;
   if (section === "customers") return <BusinessCustomersPanel businessId={id} onBack={onBack} />;
   if (section === "finance") return <BusinessFinancePanel businessId={id} onBack={onBack} />;
+  if (section === "packages") return <BusinessPackagesPanel businessId={id} onBack={onBack} />;
   return <BusinessStaffPanel businessId={id} onBack={onBack} />;
 }

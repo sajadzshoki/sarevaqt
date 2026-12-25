@@ -1,6 +1,7 @@
 import usersJson from "./users.json";
 import { readJson, writeJson } from "./store";
 import { normalizePhone } from "@/lib/phone";
+import { scenarioNow } from "./scenario";
 import type { BusinessMode, Role, Session } from "@/types/models";
 
 export interface MockAccount {
@@ -18,6 +19,8 @@ export interface MockAccount {
   lat?: number | null;
   lng?: number | null;
   active?: boolean;
+  /** Account creation time used by first-N campaign eligibility. */
+  createdAt?: string;
 }
 
 const seedAccounts = usersJson as MockAccount[];
@@ -27,10 +30,28 @@ function savedAccounts(): MockAccount[] {
   return Array.isArray(saved) ? saved : [];
 }
 
+/**
+ * Backfill legacy saved accounts after the seeded cohort, preserving their
+ * relative order. The fixed fallback is deterministic and never moves a new
+ * saved account ahead of the seeded customers.
+ */
+function withLegacyCreationTime(account: MockAccount, index: number): MockAccount {
+  if (account.createdAt) return account;
+  return {
+    ...account,
+    createdAt: new Date(Date.UTC(2025, 0, 6, 0, 0, index)).toISOString(),
+  };
+}
+
 export function listMockAccounts(): MockAccount[] {
   const byId = new Map<string, MockAccount>();
-  for (const account of [...seedAccounts, ...savedAccounts()]) byId.set(account.id, account);
-  return [...byId.values()];
+  for (const account of [...seedAccounts, ...savedAccounts()]) {
+    const previous = byId.get(account.id);
+    byId.set(account.id, account.createdAt || !previous?.createdAt
+      ? account
+      : { ...account, createdAt: previous.createdAt });
+  }
+  return [...byId.values()].map(withLegacyCreationTime);
 }
 
 export function findMockAccountByPhone(phone: string): MockAccount | undefined {
@@ -43,7 +64,11 @@ export function saveMockAccount(account: MockAccount): void {
   const existing = listMockAccounts().find(
     (item) => item.id === account.id || (account.phone && item.phone === account.phone),
   );
-  const next = { ...existing, ...account };
+  const next = {
+    ...existing,
+    ...account,
+    createdAt: account.createdAt ?? existing?.createdAt ?? scenarioNow().toISOString(),
+  };
   const index = saved.findIndex((item) => item.id === next.id || item.phone === next.phone);
   if (index >= 0) saved[index] = next;
   else saved.push(next);

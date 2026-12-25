@@ -11,8 +11,9 @@ Anything with a **proposed default** is waiting for a yes/no before the phase th
   if the Android webview does not serve `index.html` for subpaths, switch to `HashRouter` at the
   Android-readiness step.
 - **OQ-17 — Package contents (PKG).** Which features a package unlocks and its price/duration
-  matrix are undecided; only the structure (name, price, duration, limits, feature flags) and the
-  central entitlement check are built (D24).
+  matrix are undecided. The generic admin-defined structure (name, price, duration, limits, feature
+  flags), assignment/status UI and central entitlement check are implemented; no contents are seeded
+  (D56/D59).
 
 ## Resolved (kept for the record)
 

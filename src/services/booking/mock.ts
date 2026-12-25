@@ -23,6 +23,7 @@ import {
 import type { Booking, BusinessDetail, Payment, Session, Service } from "@/types/models";
 import type { BookingService, CreateBookingInput, SlotRequest } from "../types";
 import { guestSession } from "../session/defaults";
+import { assertBookingServiceLimit, bookingServiceLimitAllowed } from "../packages/mockShared";
 
 function context(
   businessId: string,
@@ -65,7 +66,7 @@ export const mockBookingService: BookingService = {
     await scenarioDelay();
     if (readScenario() === "empty") return [];
     const value = context(request.businessId, [request.serviceId]);
-    if (!value) return [];
+    if (!value || !bookingServiceLimitAllowed(request.businessId, 1)) return [];
     if (request.staffId && !value.business.staff?.some((staff) => staff.id === request.staffId && staff.active)) return [];
     const bookings = [...(value.business.bookings ?? []), ...readBookings()];
     return calculateSlots({
@@ -82,7 +83,10 @@ export const mockBookingService: BookingService = {
     assertScenario();
     await scenarioDelay();
     const value = context(request.businessId, request.serviceIds);
-    if (!value || readScenario() === "empty") return emptyAvailability(value?.business);
+    if (!value || readScenario() === "empty"
+      || !bookingServiceLimitAllowed(request.businessId, request.serviceIds.length)) {
+      return emptyAvailability(value?.business);
+    }
     return calculateAvailability({
       business: value.business,
       services: value.services,
@@ -104,6 +108,7 @@ export const mockBookingService: BookingService = {
     const value = context(input.businessId, serviceIds);
     if (!value || (value.business.mode ?? "booking") === "showcase") throw new Error("booking:not_available");
     const { business, services } = value;
+    assertBookingServiceLimit(input.businessId, services.length);
     if (services.some((service) => !isBookableService(service))) throw new Error("booking:not_available");
     if (services.some((service) => !validateDepositConfiguration(service, readPolicy()))) {
       throw new Error("booking:invalid_deposit");

@@ -40,6 +40,7 @@ import { LocationScreen } from "@/screens/profile/LocationScreen";
 import { ProfileScreen } from "@/screens/profile/ProfileScreen";
 import { NotificationsScreen } from "@/screens/profile/NotificationsScreen";
 import { ReviewsScreen } from "@/screens/profile/ReviewsScreen";
+import { OffersScreen } from "@/screens/profile/OffersScreen";
 import { SettingsScreen } from "@/screens/profile/SettingsScreen";
 import type { Screen } from "@/screens/types";
 
@@ -214,6 +215,7 @@ function AppShell() {
                 <Route path="/profile/notifications" element={<NotificationsScreen />} />
                 <Route path="/profile/favorites" element={<FavoritesScreen />} />
                 <Route path="/profile/reviews" element={<ReviewsScreen />} />
+                <Route path="/profile/offers" element={<OffersScreen />} />
                 <Route path="/profile/location" element={<LocationScreen />} />
                 <Route
                   path="/settings"

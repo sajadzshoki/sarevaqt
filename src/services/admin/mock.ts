@@ -5,8 +5,7 @@ import { readAdminCategories, readAdminLocations, readAdminUsers, writeAdminCate
 import { writeBusinessDetail } from "@/mocks/businessStore";
 import { ensureLedgerForBookings } from "@/mocks/ledgerStore";
 import { readPolicy, writePolicy } from "@/mocks/policyStore";
-import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
-import { readJson } from "@/mocks/store";
+import { readScenario, scenarioNow } from "@/mocks/scenario";
 import { commissionRateForBusiness } from "@/lib/booking";
 import { summarizeLedger as summarizeLedgerEntries } from "@/lib/ledger";
 import { invalidateBusinessCache } from "@/lib/businessCache";
@@ -32,29 +31,13 @@ import type {
   AdminUserUpdate,
   MaybePromise,
 } from "../types";
-import { guestSession } from "../session/defaults";
 import { mockBusinessManagementService } from "../management/mock";
+import { adminReady, currentSession, requireAdmin } from "./shared";
 
 const icons: CategoryIcon[] = ["grid", "barbell", "scissors", "heart", "car"];
 const roles: Role[] = ["customer", "business", "staff", "admin"];
 
-function currentSession() {
-  return readJson("session", guestSession());
-}
-
-function requireAdmin(): void {
-  const session = currentSession();
-  if (session.role !== "admin" || !session.userId || session.adminAuthenticated !== true) {
-    throw new Error("admin:forbidden");
-  }
-}
-
-function ready<T>(load: () => T): MaybePromise<T> {
-  requireAdmin();
-  if (readScenario() === "error") return Promise.reject(new Error("scenario: error"));
-  if (readScenario() === "slow") return scenarioDelay().then(load);
-  return load();
-}
+const ready = adminReady;
 
 function invalid(message = "admin:invalid"): never {
   throw new Error(message);
@@ -95,6 +78,7 @@ function userPayload(account: ReturnType<typeof listMockAccounts>[number]): Admi
     cityId: account.cityId,
     businessId: account.businessId ?? null,
     active: account.active !== false,
+    createdAt: account.createdAt,
   };
 }
 

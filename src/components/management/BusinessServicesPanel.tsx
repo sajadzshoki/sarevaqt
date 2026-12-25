@@ -12,7 +12,7 @@ import { businessManagementService } from "@/services";
 import { formatNumber } from "@/lib/format";
 import type { BusinessDetail, DepositKind, PaymentMode, Service } from "@/types/models";
 
-function ServicesForm({ business, onSaved }: { business: BusinessDetail; onSaved: (detail: BusinessDetail) => void }) {
+function ServicesForm({ business, onSaved, readOnly = false }: { business: BusinessDetail; onSaved: (detail: BusinessDetail) => void; readOnly?: boolean }) {
   const showcase = (business.mode ?? "booking") === "showcase";
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -94,6 +94,22 @@ function ServicesForm({ business, onSaved }: { business: BusinessDetail; onSaved
     }
   };
 
+  if (readOnly) {
+    return (
+      <ul className="flex flex-col gap-2" aria-label={t("manage.panel.servicesTitle")}>
+        {business.services.map((service) => (
+          <li key={service.id}>
+            <ListRow
+              title={service.name}
+              subtitle={`${t("common.minutes", { count: formatNumber(service.durationMinutes ?? 0) })} · ${t("common.price", { amount: formatNumber(service.price ?? 0) })}`}
+              leading={<StatusBadge tone={service.active === false ? "danger" : "success"}>{t(service.active === false ? "manage.panel.inactive" : "manage.panel.active")}</StatusBadge>}
+            />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <Card className="flex flex-col gap-3 p-4">
@@ -160,12 +176,12 @@ function ServicesForm({ business, onSaved }: { business: BusinessDetail; onSaved
 
 export function BusinessServicesPanel({ businessId, onBack }: { businessId: string; onBack: () => void }) {
   const { session } = useSession();
-  if (session.role !== "business" && session.role !== "admin") {
+  if (session.role !== "business" && session.role !== "admin" && session.role !== "staff") {
     return <p role="alert" className="text-small text-danger">{t("manage.panel.forbidden")}</p>;
   }
   return (
     <ManagementPanel businessId={businessId} title={t("manage.panel.servicesTitle")} description={t("manage.panel.servicesDescription")} onBack={onBack}>
-      {(business, onSaved) => <ServicesForm business={business} onSaved={onSaved} />}
+      {(business, onSaved) => <ServicesForm business={business} onSaved={onSaved} readOnly={session.role === "staff"} />}
     </ManagementPanel>
   );
 }

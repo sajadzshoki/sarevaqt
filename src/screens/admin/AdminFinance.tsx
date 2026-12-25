@@ -25,6 +25,7 @@ export function AdminFinance() {
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
               {[
                 [t("admin.finance.onlinePayments"), data.total.onlinePayments],
+                [t("admin.finance.packageSales"), data.total.packageSales ?? 0],
                 [t("admin.finance.commission"), data.total.commission],
                 [t("admin.finance.refunds"), data.total.refunds],
                 [t("admin.finance.businessShare"), data.total.businessShare],
@@ -35,11 +36,12 @@ export function AdminFinance() {
                 </div>
               ))}
             </div>
-            <AdminTable headers={[t("admin.common.business"), t("admin.finance.onlinePayments"), t("admin.finance.commission"), t("admin.finance.refunds"), t("admin.finance.businessShare")]}>
+            <AdminTable headers={[t("admin.common.business"), t("admin.finance.onlinePayments"), t("admin.finance.packageSales"), t("admin.finance.commission"), t("admin.finance.refunds"), t("admin.finance.businessShare")]}>
               {data.rows.map((row) => (
                 <tr key={row.businessId}>
                   <AdminCell>{row.businessName}</AdminCell>
                   <AdminCell>{formatNumber(row.finance.onlinePayments)}</AdminCell>
+                  <AdminCell>{formatNumber(row.finance.packageSales ?? 0)}</AdminCell>
                   <AdminCell>{formatNumber(row.finance.commission)}</AdminCell>
                   <AdminCell>{formatNumber(row.finance.refunds)}</AdminCell>
                   <AdminCell>{formatNumber(row.finance.businessShare)}</AdminCell>

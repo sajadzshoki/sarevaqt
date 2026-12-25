@@ -70,6 +70,7 @@ export function summarizeLedger(
   let grossCommission = 0;
   let commissionReversed = 0;
   let refunds = 0;
+  let packageSales = 0;
   let businessShare = 0;
   for (const item of visible) {
     if (item.status !== "settled") continue;
@@ -77,6 +78,7 @@ export function summarizeLedger(
     if (item.type === "commission") grossCommission += Math.max(0, -item.amount);
     if (item.type === "commission_reversal") commissionReversed += Math.max(0, item.amount);
     if (item.type === "refund") refunds += Math.max(0, -item.amount);
+    if (item.type === "package_sale") packageSales += Math.abs(item.amount);
     if (item.type === "business_share") businessShare += item.amount;
   }
   return {
@@ -87,6 +89,7 @@ export function summarizeLedger(
     commissionReversed,
     commission: Math.max(0, grossCommission - commissionReversed),
     refunds,
+    packageSales,
     businessShare,
     entries: [...visible].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   };

@@ -56,7 +56,7 @@ export function ManageScreen({ entering }: ManageScreenProps) {
   const { session } = useSession();
   const { business, income, today, latestAppointments, serverTime, hasUnreadNotifications } =
     useDashboardData();
-  const panelPath = (section: "settings" | "services" | "schedule" | "staff" | "appointments" | "customers" | "finance") =>
+  const panelPath = (section: "settings" | "services" | "schedule" | "staff" | "appointments" | "customers" | "finance" | "packages") =>
     `/business/${encodeURIComponent(business.id)}/manage/${section}`;
   const growth = formatPercent(income.growthPercent);
   const incomeAmount = formatNumber(income.amount);
@@ -166,19 +166,21 @@ export function ManageScreen({ entering }: ManageScreenProps) {
           </div>
         </section>
 
-        <div className="enter enter-5">
-          <PromoBanner
-            layout="inline"
-            title={t("manage.upgrade.title")}
-            subtitle={t("manage.upgrade.subtitle")}
-            icon={<IconCrown className="icon-lg text-accent-bright" aria-hidden="true" />}
-            action={
-              <Button variant="promo" size="sm" iconEnd={<IconArrowLeft className="icon-sm" aria-hidden="true" />}>
-                {t("manage.upgrade.action")}
-              </Button>
-            }
-          />
-        </div>
+        {session.role !== "staff" ? (
+          <div className="enter enter-5">
+            <PromoBanner
+              layout="inline"
+              title={t("manage.upgrade.title")}
+              subtitle={t("manage.upgrade.subtitle")}
+              icon={<IconCrown className="icon-lg text-accent-bright" aria-hidden="true" />}
+              action={
+                <Button variant="promo" size="sm" onClick={() => navigate(panelPath("packages"))} iconEnd={<IconArrowLeft className="icon-sm" aria-hidden="true" />}>
+                  {t("manage.upgrade.action")}
+                </Button>
+              }
+            />
+          </div>
+        ) : null}
 
         <section className="enter enter-6 flex flex-col gap-3">
           <SectionHeader title={t("manage.latest")} icon={IconClock} actionLabel={t("common.viewAll")} onAction={() => navigate(panelPath("appointments"))} />

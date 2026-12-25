@@ -5,7 +5,7 @@ import {
 } from "@/mocks/authAccounts";
 import { readBusinessMode, writeBusinessMode } from "@/mocks/modeStore";
 import { readJson, writeJson } from "@/mocks/store";
-import { readScenario, scenarioDelay } from "@/mocks/scenario";
+import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { invalidateHomeCache } from "@/lib/homeCache";
 import type { BusinessMode, OnboardingRole, Session } from "@/types/models";
@@ -147,6 +147,7 @@ export const mockAuthService: AuthService = {
         // Phase 3 exercises mode settings with the seeded business; BIZ-1 creation is later.
         businessId: role === "business" ? "aria-beauty" : null,
         businessMode: role === "business" ? (businessMode ?? "booking") : null,
+        createdAt: scenarioNow().toISOString(),
       };
       saveMockAccount(account);
       if (role === "business" && account.businessId) {

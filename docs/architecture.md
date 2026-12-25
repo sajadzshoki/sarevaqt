@@ -42,10 +42,10 @@ Pages and components never import JSON or call `fetch`; they call composables, c
 | Role | Routes | Guard |
 |---|---|---|
 | guest | `/`, `/search`, `/business/:id`, `/auth/*` | none |
-| customer | above + `/appointments`, `/favorites`, `/profile` | auth |
-| business owner | `/business/*` management (services, schedule, staff, today, finance) | auth + role |
-| staff | limited `/business/:id/manage/schedule` (own schedule); later own-appointment views | auth + role=staff + own staff record |
-| admin | `/admin/*` (desktop layout) | auth + role=admin |
+| customer | above + `/appointments`, `/favorites`, `/profile`, `/profile/offers` | auth + customer for campaign redemption |
+| business owner | `/business/*` management (services, schedule, staff, today, finance, packages) | auth + role/ownership |
+| staff | limited `/business/:id/manage/schedule` (own schedule), own appointments and read-only service catalog | auth + role=staff + own staff record |
+| admin | `/admin/*` (desktop layout), including campaigns/packages | OTP + password + `adminAuthenticated` |
 
 Filters, tabs and pagination live in the URL; Pinia-equivalent state is only session, role and
 selected city (D12, rules.md §13).

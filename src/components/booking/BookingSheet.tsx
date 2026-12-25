@@ -185,6 +185,7 @@ export function BookingSheet({
     } catch (reason) {
       const code = reason instanceof Error ? reason.message : "";
       if (code === "booking:authentication_required") onRequireLogin();
+      else if (code === "booking:entitlement_limit") setError(t("booking.entitlementLimit"));
       else setError(t("booking.error"));
     } finally {
       setSubmitting(false);

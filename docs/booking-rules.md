@@ -177,8 +177,11 @@ Refund math (only the aggregate booking deposit is included):
   rate × deposit the business keeps (D48). The mock payment, cancellation and management-status
   paths append these entries to persistent local storage; the API contract returns the cancellation
   ledger and the API server must persist the same events. No provider is contacted.
-- **Packages are separate and additive** (D24): they unlock pro features via one central
-  entitlement check; they do not replace commission. Final package contents are undecided —
-  groundwork only (PKG-1..4).
+- **Packages are separate and additive** (D24/D56/D59): they unlock admin-defined features via one
+  central entitlement check; they do not replace commission. No package contents are seeded. The
+  generic `maxServices` limit is enforced for online and manual booking creation and availability;
+  a missing numeric limit is unrestricted. Final package contents and the price/duration matrix
+  remain OQ-17.
 - Everything lands in the **ledger** (FIN-7): online payment, commission (+ reversals), business
-  share, refunds, package sales, settlement status.
+  share, refunds, package sales, settlement status. A package purchase is a negative business
+  ledger amount; `FinanceData.packageSales` reports its positive absolute total (D58).

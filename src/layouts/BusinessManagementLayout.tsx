@@ -3,6 +3,7 @@ import {
   IconCalendarEventFilled,
   IconHome,
   IconHomeFilled,
+  IconPackage,
   IconSettings,
   IconSettingsFilled,
   IconUsers,
@@ -19,10 +20,11 @@ const navItems: NavItem[] = [
   { id: "appointments", label: t("manage.nav.appointments"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
   { id: "customers", label: t("manage.nav.customers"), icon: IconUsers },
   { id: "finance", label: t("manage.nav.finance"), icon: IconWallet },
+  { id: "packages", label: t("manage.nav.packages"), icon: IconPackage },
   { id: "settings", label: t("manage.nav.settings"), icon: IconSettings, activeIcon: IconSettingsFilled },
 ];
 
-const panelSections = new Set(["settings", "services", "schedule", "staff", "appointments", "customers", "finance"]);
+const panelSections = new Set(["settings", "services", "schedule", "staff", "appointments", "customers", "finance", "packages"]);
 
 /**
  * Business management is a protected role boundary. The navigation and page

@@ -41,6 +41,7 @@ import type {
   StaffInput,
 } from "../types";
 import { guestSession } from "../session/defaults";
+import { assertBookingServiceLimit } from "../packages/mockShared";
 
 function currentSession() {
   return readJson("session", guestSession());
@@ -372,6 +373,7 @@ export const mockBusinessManagementService: BusinessManagementService = {
       throw new Error("booking:not_available");
     }
     const { business, services } = selection;
+    assertBookingServiceLimit(businessId, services.length);
     if (services.some((service) => !isBookableService(service))) throw new Error("booking:not_available");
     if (services.some((service) => !validateDepositConfiguration(service, readPolicy()))) {
       throw new Error("booking:invalid_deposit");

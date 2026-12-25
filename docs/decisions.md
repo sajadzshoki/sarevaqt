@@ -233,6 +233,38 @@ Each decision: date, decision, reason. Visual decisions live in
   draft; the existing safe return target and slot recheck remain unchanged. (CUS-24 / user-approved
   UI pass.)
 
+## 2026-12-24 — Phase 6(b) campaigns and packages
+
+- **D56 — Structure-only package catalog.** Package definitions start empty; there are no seeded
+  package contents, prices, durations, feature presets or assignment fixtures. An admin enters the
+  name, integer Toman price, duration, generic limits (including optional JSON limits) and feature
+  flags. Final package contents and the price/duration matrix remain OQ-17. Deactivating a
+  definition prevents new sales; an existing assignment remains valid until its expiry.
+- **D57 — First-N campaigns and manual recording.** The eligible cohort is active customer accounts
+  sorted by `createdAt` ascending, with account id as a deterministic tie-breaker. Seed accounts have
+  fixed timestamps; legacy saved accounts receive a stable fallback after the seed cohort, and new
+  accounts use scenario/server time. A customer can redeem only for their own account. An admin must
+  explicitly select an eligible customer for manual recording. Each customer can redeem once per
+  campaign, `usedCount` is unique customers, and `remaining` is capped at zero. Repeating a redemption
+  is a safe no-op.
+- **D58 — Idempotent package sale and finance.** Assignment accepts an optional `idempotencyKey`;
+  the mock also treats an existing active assignment for the same business/package as a retry for
+  older clients. A new sale is possible after expiry. Assignment and `package_sale` ledger writes use
+  stable ids and append-only idempotent storage, with name/price snapshots on the assignment. The
+  business ledger amount is `-price` (the business pays), while `FinanceData.packageSales` is the
+  positive absolute reporting total. Package sales remain separate from booking commission.
+- **D59 — Central entitlement enforcement.** `buildEntitlements` is the single view of active
+  assignments: numeric limits use the highest value, boolean flags are additive, and string metadata
+  follows assignment creation order. A missing numeric limit is unrestricted. The generic
+  `maxServices` limit is checked for online and manual booking creation and suppresses availability
+  for an excessive service sequence. The API server must perform the same central check rather than
+  relying on the mock or hidden controls.
+- **D60 — Phase 6(b) routes and UI boundary.** Admin destinations are `/admin/campaigns` and
+  `/admin/packages`; customer offers are `/profile/offers`; business package status is
+  `/business/:id/manage/packages`. These are additive destinations using the existing shells and
+  tokens. The approved mobile layout is not restructured; staff retain own-only navigation and get
+  read-only service catalog access rather than service-editing permission.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - Hero follows the reference image (illustration physical right, headline left); the management

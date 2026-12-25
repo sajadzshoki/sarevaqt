@@ -4,6 +4,7 @@ import {
   IconCalendarEvent,
   IconChevronLeft,
   IconEdit,
+  IconGift,
   IconHeart,
   IconHeadset,
   IconInfoCircle,
@@ -166,6 +167,7 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
           {linkRow("/appointments", IconCalendarEvent, t("profile.activity.appointments"), appointmentCount)}
           {linkRow("/profile/favorites", IconHeart, t("profile.activity.favorites"), favoriteCount)}
           {linkRow("/profile/reviews", IconStar, t("profile.activity.reviews"), reviewCount)}
+          {session.role === "customer" ? linkRow("/profile/offers", IconGift, t("offers.title"), t("offers.description")) : null}
         </ProfileSection>
 
         <ProfileSection title={t("profile.account.title")}>

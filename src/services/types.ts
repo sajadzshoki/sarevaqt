@@ -16,6 +16,11 @@ import type {
   BookingSlot,
   CancellationResult,
   PaymentResult,
+  Campaign,
+  PackageDefinition,
+  PackageLimits,
+  BusinessPackage,
+  Entitlements,
   BusinessModeStatus,
   City,
   DashboardData,
@@ -252,6 +257,60 @@ export interface AdminService {
   getFinance(period?: FinancePeriod): MaybePromise<AdminFinanceOverview>;
   getPolicy(): MaybePromise<PlatformPolicy>;
   updatePolicy(patch: Partial<PlatformPolicy>): MaybePromise<PlatformPolicy>;
+}
+
+export interface CampaignInput {
+  id?: string;
+  title: string;
+  limit: number;
+  active?: boolean;
+}
+
+export interface CampaignOffer extends Campaign {
+  /** Whether this customer is in the campaign's first-N eligible cohort. */
+  eligible: boolean;
+  /** Whether this customer has already redeemed. */
+  redeemed: boolean;
+  remaining: number;
+  canRedeem: boolean;
+}
+
+export interface CampaignService {
+  /** Admin-only campaign management list. */
+  list(): MaybePromise<Campaign[]>;
+  /** Active offers for the signed-in customer, including eligibility state. */
+  listAvailable(): MaybePromise<CampaignOffer[]>;
+  save(input: CampaignInput): MaybePromise<Campaign[]>;
+  /** Customer self-redemption; admin may record for a specific eligible customer. */
+  redeem(campaignId: string, customerId?: string): MaybePromise<Campaign>;
+}
+
+export interface PackageInput {
+  id?: string;
+  name: string;
+  price: number;
+  durationDays: number;
+  limits: PackageLimits;
+  featureFlags: string[];
+  active?: boolean;
+}
+
+export interface AssignPackageInput {
+  businessId: string;
+  packageId: string;
+  /** Optional client retry key; the server must also make assignment/sale idempotent. */
+  idempotencyKey?: string;
+}
+
+export interface PackageService {
+  list(): MaybePromise<PackageDefinition[]>;
+  save(input: PackageInput): MaybePromise<PackageDefinition[]>;
+  listAssignments(): MaybePromise<BusinessPackage[]>;
+  /** Member/admin assignment history, including expired assignments for status display. */
+  getAssignments(businessId: string): MaybePromise<BusinessPackage[]>;
+  /** Admin-confirmed sale/assignment; the mock records a settled package_sale ledger entry. */
+  assign(input: AssignPackageInput): MaybePromise<BusinessPackage>;
+  getEntitlements(businessId: string): MaybePromise<Entitlements>;
 }
 
 export interface AuthService {

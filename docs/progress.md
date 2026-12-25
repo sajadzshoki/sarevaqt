@@ -1,11 +1,24 @@
 # Progress
 
-**Phase:** 6(b) — campaigns/packages groundwork; the approved mobile UI lock is complete.
+**Phase:** 6(b) — campaigns/packages complete; the approved mobile UI lock is preserved.
 Phase 5, Phase 6(a), and the pre-Phase-5 customer refinements remain complete. The real API-server
-contract and Phase 7 notifications are separate work; OQ-17 package contents remain undecided.
+contract and Phase 7 notifications are separate work; OQ-17 final package contents and the
+price/duration matrix remain undecided.
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Phase 6(b) campaigns/packages: added persistent admin campaign and generic package
+  management with navigation; deterministic first-N customer eligibility, customer self-redemption
+  and explicit admin manual recording; idempotent package assignment/sales with signed business
+  ledger entries and positive package-sale reporting totals; central entitlement resolution and
+  online/manual booking `maxServices` enforcement; deterministic account timestamps; customer offer,
+  business package-status and finance displays; loading/empty/error/slow states and both themes.
+  D56–D60 and the data-model/booking-rule contracts are recorded. No package contents are seeded;
+  OQ-17 remains open. Verification: TypeScript, full ESLint, 12 Vitest files / 50 tests, both
+  production and preview builds, `PHASE6B_BROWSER_OK`, `PHASE6B_STATES_AND_DARK_OK`,
+  `MOBILE_UI_OK`, `MOBILE_UI_EXTENDED_OK`, `PHASE6A_BROWSER_OK`, and `MANAGEMENT_GUARD_OK`.
+  Real API-server behavior remains unverified and must enforce the same authorization,
+  idempotency, ledger and entitlement contracts.
 - 2026-12-24 — Approved mobile UI lock: added restrained tokenized shared-button gradients,
   highlights and pressed depth; neutral charcoal dark surfaces with faint violet tint; one shared
   sticky/scroll-glass `PageHeader` across mobile auth, customer, business and staff screens; history-
@@ -14,8 +27,8 @@ contract and Phase 7 notifications are separate work; OQ-17 package contents rem
   desktop structure and routes are unchanged. D53–D55 and the design-system tables record the lock.
   Verification: TypeScript, full ESLint, both builds, `MOBILE_UI_OK`, `MOBILE_UI_EXTENDED_OK`, and
   the existing Phase 6(a)/management browser regressions. Real API-server behavior remains
-  unverified. Phase 6(b) campaigns/packages starts as groundwork only; OQ-17 contents and price/
-  duration decisions remain open.
+  unverified. The subsequent Phase 6(b) implementation is recorded above; OQ-17 final contents and
+  price/duration decisions remain open.
 - 2026-12-24 — Phase 6(a) admin core: added the desktop authenticated shell and combined OTP +
   password login; persistent business/user/location/category/booking/finance/policy management;
   platform and per-business commission/cancellation policies with new-booking snapshots; customer

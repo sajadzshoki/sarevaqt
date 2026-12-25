@@ -27,7 +27,7 @@ Notification: Event → Template → Recipients → Notification (delivery log)
 
 | Entity | Key fields |
 |---|---|
-| **User** | `id`, `phone`, `role` (customer/business/staff/admin), `name`, `avatarUrl?`, `cityId` (required), `neighborhoodId?`, `addressText?`, `lat?`, `lng?`, `passwordSet?`, `businessId?`, `businessMode?`, `favoriteBusinessIds` |
+| **User** | `id`, `phone`, `role` (customer/business/staff/admin), `name`, `avatarUrl?`, `cityId` (required), `neighborhoodId?`, `addressText?`, `lat?`, `lng?`, `passwordSet?`, `businessId?`, `businessMode?`, `favoriteBusinessIds`, **`createdAt`** (deterministic first-N ordering; legacy accounts are backfilled) |
 | **Province / City / Neighborhood** | `id`, `name`, `provinceId?`, `cityId?`, `active` (admin-managed, ADM-3) |
 | **PlatformPolicy** | `cancellationFreeHours` (seed 6), `depositRefundPercent` (0), `noShowRefundPercent` (0), `commissionRateDefault`, `depositMin`/`depositMax` (percent-or-fixed limits, ADM-7/8/9) — admin-editable data, never constants (D26) |
 | **Business** | `id`, `ownerId`, `name`, `categoryId`, `addressText`, `provinceId`, `cityId`, `neighborhoodId`, `mapPin`, `lat?`, `lng?`, `phone` (required for showcase), `gallery`, `rating`, `reviewCount`, `verified`, `status`, **`mode`** (`booking` \| `showcase`, BIZ-16), **`bookingHorizonDays?`** (default 30; editable in Phase 5, BIZ-7/CUS-23), `commissionRateOverride?` (falls back to platform default in booking mode), `revenueModel` kept only as reporting metadata |
@@ -39,9 +39,12 @@ Notification: Event → Template → Recipients → Notification (delivery log)
 | **Booking** | `id`, `businessId`, `customerId`, `serviceIds` (ordered), `items` (one snapshot per item), `staffId?`, `businessName`, `businessCoverUrl` (customer-list snapshots), `startsAt`, `endsAt`, `status`, `source` (online \| manual), **`totalDurationMinutes`**, **`totalPrice`**, **`depositAmount`** (aggregate online deposit), `paidTotal` (online deposit paid), **`balanceDueAtBusiness`** (aggregate remainder), `createdAt`, **snapshots (D27)**: `cancellationPolicy` {`freeWindowHours`, `depositRefundPercent`, `noShowRefundPercent`}, `commissionRate`, `cancelledBy?` (customer \| business \| staff), `refundedAmount?` (never above aggregate `depositAmount`). Legacy `serviceId`, `serviceName`, `serviceSnapshot`, `servicePrice` fields remain on old records and identify the first item; new records also retain them for compatibility |
 | **Payment** | `id`, `bookingId`, `amount` (the single aggregate online deposit), `kind` (`deposit`), `status` (pending \| succeeded \| failed), `paidAt?` |
 | **Review** | `id`, `businessId`, `customerId`, `customerName`, `customerAvatarUrl?`, `bookingId?` (required for booking-mode reviews; optional for a manually added customer, BIZ-20), `source` (`booking` \| `manual_customer`), `rating` (1–5), `text`, `createdAt` |
-| **Campaign** | `id`, `title`, `limit` (N users), `usedCount`, `active` |
-| **Package / BusinessPackage** | `id`, `name`, `price`, `durationDays`, `limits` (e.g. `maxServices`), `featureFlags`; assignment `status` (active \| expired), `expiresAt`. Contents undecided — groundwork only (D24, PKG-1) |
-| **LedgerEntry** | `id`, `bookingId?`, `businessId`, `packageId?`, `type` (see enums), `amount` (signed Toman), `status` (`pending` \| `settled`), `createdAt` — the FIN-7 ledger: online payment, commission, business share, refunds, package sales, settlement status |
+| **Campaign** | `id`, `title`, `limit` (N users), `usedCount` (unique redeemed customers), `active`, `createdAt` |
+| **CampaignRedemption / CampaignOffer** | redemption `id`, `campaignId`, `customerId`, `createdAt`; offer adds `eligible`, `redeemed`, `remaining`, `canRedeem` (D57) |
+| **Package / BusinessPackage** | definition `id`, `name`, `price`, `durationDays`, generic `limits` (e.g. `maxServices`), `featureFlags`, `active`, `createdAt`; assignment adds `businessId`, `packageId`, `packageName?`/`packagePrice?` snapshots, optional `saleKey`, `status` (active \| expired), `expiresAt`, `createdAt`. No definitions are seeded; final contents remain OQ-17 (D56) |
+| **Entitlements** | `businessId`, active `assignments`, additive `features`, merged `limits`; built by the central entitlement helper (D59) |
+| **FinanceData** | booking totals plus **`packageSales`** (positive absolute package-sale reporting total), `entries` (signed ledger rows) |
+| **LedgerEntry** | `id`, `bookingId?`, `businessId`, `packageId?`, `type` (see enums), `amount` (signed Toman from the business perspective; package purchase is negative), `status` (`pending` \| `settled`), `createdAt` — the FIN-7 ledger: online payment, commission, business share, refunds, package sales, settlement status |
 | **Notification** | `id`, `event`, `templateId`, `recipients[]`, `payload`, `readAt?`, `createdAt` |
 
 ### Business-mode fields
@@ -64,6 +67,21 @@ Notification: Event → Template → Recipients → Notification (delivery log)
 - `Review.bookingId` is required for booking-mode reviews. A business can manually add a customer by
   phone (BIZ-20); that customer can review with `source: manual_customer` and no booking. Phase 5(b)
   implements the owner/admin customer-management routes; the Phase 3 profile list remains read-only.
+
+### Campaign and entitlement rules
+
+- `firstNCustomerIds` considers active customer accounts only and sorts by `createdAt`, then `id`.
+  Seed timestamps are fixed; legacy saved accounts are backfilled deterministically after the seed
+  cohort. The cohort and remaining capacity are evaluated by the service, not by the browser.
+- `CampaignOffer.remaining = max(0, limit - usedCount)`. `canRedeem` additionally requires cohort
+  membership, no previous redemption, and an active campaign. Admin manual recording requires a
+  `customerId`; customer self-redemption ignores any attempt to act for another account.
+- `buildEntitlements` includes only assignments whose `status` is `active` and whose `expiresAt` is
+  after scenario/server time. Numeric limits merge by maximum, boolean flags by logical OR, and
+  string metadata by assignment creation order. A missing numeric limit is unrestricted.
+- `maxServices` applies to the number of distinct services in an online or manual booking sequence.
+  Availability returns no slots for an excessive sequence; creation rejects it with
+  `booking:entitlement_limit`. Other admin-defined limits/flags remain data for future rules (OQ-17).
 
 ## Enums
 
@@ -129,7 +147,16 @@ POST /bookings/:id/no-show                                       # dedicated alt
 GET  /locations/provinces|cities|neighborhoods
 GET  /admin/policy ; PATCH /admin/policy                         # ADM-7/8/9, admin-editable data
 GET  /ledger?businessId|period → LedgerEntry[]                   # FIN-7, settlement status
-GET  /entitlements?businessId → { features[] }                   # one central check (PKG-4)
+GET  /admin/campaigns → Campaign[]                               # CMP-1..4, dedicated admin auth
+POST /admin/campaigns { id?, title, limit, active? } → Campaign[]
+GET  /campaigns/offers → CampaignOffer[]                         # signed-in customer only
+POST /campaigns/:id/redemptions { customerId? } → Campaign       # self, or admin manual record
+GET  /admin/packages → PackageDefinition[]                       # PKG-1, no seeded contents
+POST /admin/packages { id?, name, price, durationDays, limits, featureFlags, active? }
+GET  /admin/packages/assignments → BusinessPackage[]              # admin assignment history
+POST /admin/packages/assignments { businessId, packageId, idempotencyKey? } → BusinessPackage
+GET  /businesses/:id/packages/assignments → BusinessPackage[]    # member/admin status, incl. expired
+GET  /entitlements?businessId → { businessId, features[], limits, assignments[] } # PKG-4 central check
 # business panel, admin, finance, campaigns, packages, notifications: same style
 ```
 

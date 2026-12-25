@@ -60,8 +60,8 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 - [ ] ADM-1, ADM-2, ADM-3, ADM-4, ADM-5, ADM-6
 - [ ] ADM-7, ADM-8, ADM-9
 - [ ] FIN-4, FIN-5, FIN-6, FIN-7
-- [ ] CMP-1, CMP-2, CMP-3, CMP-4
-- [ ] PKG-1, PKG-2, PKG-3, PKG-4
+- [x] CMP-1, CMP-2, CMP-3, CMP-4
+- [x] PKG-1, PKG-2, PKG-3, PKG-4
 
 ## Phase 7 — notifications, polish, Android, API contract
 

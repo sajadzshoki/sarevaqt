@@ -1,6 +1,8 @@
 import {
   IconCalendarEvent,
   IconCategory,
+  IconGift,
+  IconPackage,
   IconLayoutDashboard,
   IconBuildingStore,
   IconMapPin,
@@ -27,6 +29,8 @@ const items: { to: string; label: MessageKey; icon: Icon }[] = [
   { to: "/admin/categories", label: "admin.nav.categories", icon: IconCategory },
   { to: "/admin/bookings", label: "admin.nav.bookings", icon: IconCalendarEvent },
   { to: "/admin/finance", label: "admin.nav.finance", icon: IconWallet },
+  { to: "/admin/campaigns", label: "admin.nav.campaigns", icon: IconGift },
+  { to: "/admin/packages", label: "admin.nav.packages", icon: IconPackage },
   { to: "/admin/policy", label: "admin.nav.policy", icon: IconSettings },
 ];
 

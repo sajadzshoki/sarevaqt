@@ -74,9 +74,12 @@ function ManualBookingForm({
       setCustomerPhone("");
       onCreated();
     } catch (reason) {
-      setError(reason instanceof Error && reason.message === "booking:slot_unavailable"
+      const code = reason instanceof Error ? reason.message : "";
+      setError(code === "booking:slot_unavailable"
         ? t("manage.panel.slotUnavailable")
-        : t("appointments.actionError"));
+        : code === "booking:entitlement_limit"
+          ? t("manage.panel.entitlementLimit")
+          : t("appointments.actionError"));
     } finally {
       setSaving(false);
     }

@@ -66,5 +66,6 @@ export function readAdminUsers(): AdminUser[] {
     cityId: account.cityId,
     businessId: account.businessId ?? null,
     active: account.active !== false,
+    createdAt: account.createdAt,
   }));
 }
