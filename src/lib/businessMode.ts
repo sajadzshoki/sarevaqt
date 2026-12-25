@@ -19,7 +19,7 @@ export function getBusinessModeStatus(
   serverTime: Date | string,
 ): BusinessModeStatus {
   const hasQualifiedService = detail.services.some(
-    (service) => service.active === true && service.durationMinutes > 0,
+    (service) => service.active === true && (service.durationMinutes ?? 0) > 0,
   );
   const hasWorkingSchedule = (detail.scheduleRules ?? []).some(
     (rule) => rule.active && rule.startMinute < rule.endMinute,

@@ -59,15 +59,42 @@ export interface HomeData {
 
 export type AmenityKey = "online_booking" | "card_payment" | "refreshments" | "wifi" | "parking";
 
+export type PaymentMode = "none" | "deposit";
+export type DepositKind = "percent" | "fixed";
+
 export interface Service {
   id: string;
   name: string;
-  durationMinutes: number;
-  /** Toman */
-  price: number;
-  imageUrl: string;
+  /** Optional in the showcase catalog; required for booking entry. */
+  durationMinutes?: number;
+  /** Integer Toman; optional in the showcase catalog. */
+  price?: number;
+  imageUrl?: string;
+  paymentMode?: PaymentMode;
+  depositKind?: DepositKind;
+  /** Percent or fixed Toman; never greater than the service price. */
+  depositValue?: number;
   /** Booking entry considers only active services (BIZ-19). */
   active?: boolean;
+}
+
+export interface CancellationPolicy {
+  freeWindowHours: number;
+  depositRefundPercent: number;
+  noShowRefundPercent: number;
+}
+
+export interface BusinessReview {
+  id: string;
+  businessId: string;
+  customerId?: string;
+  customerName: string;
+  customerAvatarUrl?: string;
+  bookingId?: string;
+  source: "booking" | "manual_customer";
+  rating: number;
+  text: string;
+  createdAt: string;
 }
 
 export interface ScheduleRule {
@@ -116,6 +143,18 @@ export interface BusinessDetail {
   lng?: number;
   scheduleRules?: ScheduleRule[];
   bookings?: ModeBooking[];
+  reviews?: BusinessReview[];
+  staff?: Staff[];
+  serverTime?: string;
+  cancellationPolicy?: CancellationPolicy;
+  commissionRate?: number;
+}
+
+export interface Staff {
+  id: string;
+  businessId: string;
+  name: string;
+  active: boolean;
 }
 
 export interface BusinessModeStatus {

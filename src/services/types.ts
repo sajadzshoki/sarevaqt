@@ -1,6 +1,7 @@
 import type {
   BusinessDetail,
   BusinessMode,
+  BusinessReview,
   BusinessModeStatus,
   City,
   DashboardData,
@@ -78,6 +79,7 @@ export interface AuthService {
 
 export interface ReviewService {
   listMine(): MaybePromise<ProfileReview[]>;
+  listForBusiness(businessId: string): MaybePromise<BusinessReview[]>;
 }
 
 export interface BusinessModeService {

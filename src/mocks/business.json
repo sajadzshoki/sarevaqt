@@ -21,6 +21,9 @@
       "durationMinutes": 90,
       "price": 1250000,
       "imageUrl": "/media/services/makeup.jpg",
+      "paymentMode": "deposit",
+      "depositKind": "percent",
+      "depositValue": 20,
       "active": true
     },
     {
@@ -29,6 +32,7 @@
       "durationMinutes": 45,
       "price": 650000,
       "imageUrl": "/media/services/nails.jpg",
+      "paymentMode": "none",
       "active": true
     },
     {
@@ -37,12 +41,17 @@
       "durationMinutes": 60,
       "price": 900000,
       "imageUrl": "/media/services/hair.jpg",
+      "paymentMode": "deposit",
+      "depositKind": "fixed",
+      "depositValue": 100000,
       "active": true
     }
   ],
   "amenities": ["online_booking", "card_payment", "refreshments", "wifi", "parking"],
   "mode": "booking",
   "phone": "02188776655",
+  "addressText": "تهران، میدان انقلاب",
+  "mapPin": "تهران، میدان انقلاب، سالن زیبایی آریا",
   "lat": 35.7001,
   "lng": 51.4001,
   "scheduleRules": [

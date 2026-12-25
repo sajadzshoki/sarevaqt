@@ -1,12 +1,14 @@
 import reviewsJson from "@/mocks/reviews.json";
+import businessReviewsJson from "@/mocks/business-reviews.json";
 import { readJson } from "@/mocks/store";
 import { readScenario, scenarioDelay } from "@/mocks/scenario";
-import type { ProfileReview, Session } from "@/types/models";
+import type { BusinessReview, ProfileReview, Session } from "@/types/models";
 import type { MaybePromise, ReviewService } from "../types";
 import { guestSession } from "../session/defaults";
 
 type StoredReview = ProfileReview & { customerId: string };
 const reviews = reviewsJson as StoredReview[];
+const businessReviews = businessReviewsJson as BusinessReview[];
 
 function payload(): ProfileReview[] {
   const session = readJson<Session>("session", guestSession());
@@ -31,5 +33,13 @@ export const mockReviewService: ReviewService = {
     if (readScenario() === "error") return Promise.reject(new Error("scenario: error"));
     if (readScenario() === "slow") return scenarioDelay().then(payload);
     return payload();
+  },
+  listForBusiness(businessId: string): MaybePromise<BusinessReview[]> {
+    if (readScenario() === "error") return Promise.reject(new Error("scenario: error"));
+    const load = () => readScenario() === "empty"
+      ? []
+      : businessReviews.filter((review) => review.businessId === businessId);
+    if (readScenario() === "slow") return scenarioDelay().then(load);
+    return load();
   },
 };

@@ -36,7 +36,7 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 ## Phase 4 — customer
 
 - [x] CUS-1, CUS-2, CUS-3, CUS-4, CUS-5
-- [ ] CUS-6, CUS-7, CUS-8, CUS-9
+- [x] CUS-6, CUS-7, CUS-8, CUS-9
 - [ ] CUS-10, CUS-11, CUS-12, CUS-13, CUS-14, CUS-15, CUS-16a, CUS-16b
 - [ ] CUS-17, CUS-18, CUS-20
 - [ ] CUS-19
@@ -49,7 +49,8 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 - [ ] BIZ-8
 - [ ] BIZ-9, BIZ-10, BIZ-10b
 - [ ] BIZ-11, BIZ-12, BIZ-13, BIZ-14, BIZ-15
-- [ ] BIZ-17, BIZ-18, BIZ-20 (showcase presentation/panel and manual customer reviews)
+- [x] BIZ-17 — customer showcase presentation; the later business panel work remains separate
+- [ ] BIZ-18, BIZ-20 (showcase panel and manual customer reviews)
 - [ ] FIN-1, FIN-2, FIN-3
 
 ## Phase 6 — admin

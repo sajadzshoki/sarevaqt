@@ -49,6 +49,16 @@ export function formatJalaliDayMonth(iso: string): string {
   return jalaliDayMonthFormat.format(new Date(iso));
 }
 
+/** ISO → ۸ آذر ۱۴۰۴ */
+export function formatJalaliDate(iso: string): string {
+  return new Intl.DateTimeFormat(`${LOCALE}-u-ca-persian`, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: TIME_ZONE,
+  }).format(new Date(iso));
+}
+
 /** Same calendar day in Tehran. */
 export function isSameDay(isoA: string, isoB: string): boolean {
   return dayKeyFormat.format(new Date(isoA)) === dayKeyFormat.format(new Date(isoB));

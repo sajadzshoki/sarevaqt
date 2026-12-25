@@ -3,9 +3,7 @@ import {
   IconArrowRight,
   IconCalendarCheck,
   IconCalendarEvent,
-  IconChevronDown,
   IconChevronLeft,
-  IconClock,
   IconCoffee,
   IconCreditCard,
   IconInfoCircle,
@@ -19,6 +17,10 @@ import {
   type Icon,
 } from "@tabler/icons-react";
 import { useState } from "react";
+import { BusinessInfo } from "@/components/business/BusinessInfo";
+import { BusinessReviews } from "@/components/business/BusinessReviews";
+import { BusinessServiceList } from "@/components/business/BusinessServiceList";
+import { ShowcaseActions } from "@/components/business/ShowcaseActions";
 import { AmenityTile } from "@/components/base/AmenityTile";
 import { BrandMark } from "@/components/base/BrandMark";
 import { Button } from "@/components/base/Button";
@@ -27,14 +29,12 @@ import { Chip } from "@/components/base/Chip";
 import { EmptyState } from "@/components/base/EmptyState";
 import { FavoriteButton } from "@/components/base/FavoriteButton";
 import { IconButton } from "@/components/base/IconButton";
-import { ListRow } from "@/components/base/ListRow";
 import { Photo } from "@/components/base/Photo";
-import { PricePill } from "@/components/base/PricePill";
 import { Rating } from "@/components/base/Rating";
 import { Tabs, type TabItem } from "@/components/base/Tabs";
-import { Thumb } from "@/components/base/Thumb";
 import { useFavorites } from "@/composables/favorites";
 import { useBusinessDetail } from "@/composables/useBusinessDetail";
+import { useBusinessReviews } from "@/composables/useBusinessReviews";
 import type { AmenityKey } from "@/types/models";
 import { t } from "@/i18n";
 import { formatDecimal, formatNumber } from "@/lib/format";
@@ -57,6 +57,7 @@ interface BusinessScreenProps {
 
 export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
   const business = useBusinessDetail(id);
+  const reviews = useBusinessReviews(id);
   const { favorites, toggle } = useFavorites();
   // Tabs change the active state only; the content below stays on services at this stage.
   const [tab, setTab] = useState("services");
@@ -77,6 +78,10 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
   }
 
   const favorite = favorites.has(id);
+  const showcase = business.mode === "showcase";
+  const amenities = showcase
+    ? business.amenities.filter((key) => key !== "online_booking" && key !== "card_payment")
+    : business.amenities;
   const tabs: TabItem[] = [
     { id: "services", label: t("business.tabs.services") },
     { id: "reviews", label: t("business.tabs.reviews", { count: formatNumber(business.reviewCount) }) },
@@ -181,37 +186,15 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
         <section className="enter enter-3 flex flex-col gap-3">
           <Tabs label={t("business.tabs.label")} items={tabs} value={tab} onChange={setTab} />
           <div className="flex flex-col gap-2">
-            {business.services.length > 0 ? (
-              <>
-                <ul className="flex flex-col gap-2">
-                  {business.services.map((service) => (
-                    <li key={service.id}>
-                      <ListRow
-                        leading={<Thumb src={mediaUrl(service.imageUrl)} />}
-                        title={service.name}
-                        subtitle={
-                          <>
-                            <IconClock className="icon-sm" aria-hidden="true" />
-                            {t("common.minutes", { count: formatNumber(service.durationMinutes) })}
-                          </>
-                        }
-                        trailing={
-                          <>
-                            <IconChevronLeft className="icon-md text-text-muted" aria-hidden="true" />
-                            <PricePill amount={service.price} />
-                          </>
-                        }
-                      />
-                    </li>
-                  ))}
-                </ul>
-                <Button variant="soft" block iconEnd={<IconChevronDown className="icon-md" aria-hidden="true" />}>
-                  {t("business.allServices", { count: formatNumber(business.serviceCount) })}
-                </Button>
-              </>
-            ) : (
-              <EmptyState message={t("business.emptyServices")} />
+            {tab === "services" && (
+              <BusinessServiceList
+                services={business.services}
+                serviceCount={business.serviceCount}
+                showcase={showcase}
+              />
             )}
+            {tab === "reviews" && <BusinessReviews reviews={reviews} />}
+            {tab === "info" && <BusinessInfo business={business} />}
           </div>
         </section>
 
@@ -227,9 +210,9 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
           )}
         </Card>
 
-        {business.amenities.length > 0 ? (
+        {amenities.length > 0 ? (
           <ul aria-label={t("business.amenitiesTitle")} className="enter enter-5 grid grid-cols-5 gap-2">
-            {business.amenities.map((key) => (
+            {amenities.map((key) => (
               <AmenityTile key={key} icon={amenityIcons[key]} label={t(`business.amenities.${key}`)} />
             ))}
           </ul>
@@ -240,19 +223,28 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
         )}
       </main>
 
-      <div className="enter enter-6 pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-app bg-gradient-fade px-4 pb-safe pt-8">
-        <Button
-          variant="cta"
-          size="lg"
-          block
-          spread
-          className="pointer-events-auto"
-          iconStart={<IconCalendarEvent className="icon-lg" aria-hidden="true" />}
-          iconEnd={<IconArrowLeft className="icon-lg" aria-hidden="true" />}
-        >
-          {t("business.book")}
-        </Button>
-      </div>
+      {showcase ? (
+        <div className="enter enter-6 pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-app bg-gradient-fade px-4 pb-safe pt-8">
+          <ShowcaseActions
+            phone={business.phone}
+            destination={business.mapPin ?? business.addressText}
+          />
+        </div>
+      ) : (
+        <div className="enter enter-6 pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-app bg-gradient-fade px-4 pb-safe pt-8">
+          <Button
+            variant="cta"
+            size="lg"
+            block
+            spread
+            className="pointer-events-auto"
+            iconStart={<IconCalendarEvent className="icon-lg" aria-hidden="true" />}
+            iconEnd={<IconArrowLeft className="icon-lg" aria-hidden="true" />}
+          >
+            {t("business.book")}
+          </Button>
+        </div>
+      )}
     </>
   );
 }

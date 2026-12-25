@@ -6,6 +6,13 @@ and appointments/reviews as four committed parts, then push Phase 4.
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Phase 4 (b) business/showcase: preserved the approved booking-mode layout and added
+  functional services/reviews/info tabs, public business reviews, shared favorites, detail pages for
+  all discovery fixtures, and conditional showcase contact/directions plus an optional catalog with
+  optional durations/prices. Showcase removes booking/payment actions and amenities. CUS-6 through
+  CUS-9 and the customer portion of BIZ-17 are checked; CUS-21 remains open for review creation.
+  Browser verification: `PHASE4_BUSINESS_OK`; approved-screen visual comparison remains at the known
+  ≤0.0063% raster-noise floor.
 - 2026-12-24 — Phase 4 (a) discovery/search: added a typed mock/API discovery service and URL-driven
   city, neighborhood, text, category, online-booking and sort filters; added the customer search
   screen and connected customer navigation. Rating/review-count sorting is the default; distance
