@@ -1,10 +1,21 @@
 # Progress
 
-**Phase:** 4 — customer. Phase 4 implementation complete 2026-12-24; awaiting phase review/approval.
-**Next:** Await phase review/approval; Phase 4 was pushed at `272fff0`, and Phase 5 has not started.
+**Phase:** 4 — customer, including the requested pre-Phase-5 refinements. Phase 4 was pushed at
+`272fff0`; the sheet/multi-service/Jalali/login/Profile refinements are complete and validated.
+**Next:** Phase 5 — business and staff starts after the pre-Phase-5 commit.
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Pre-Phase-5 customer refinements: replaced the separate booking route with a
+  modal sheet on the business page; added ordered multi-service item snapshots, aggregate duration/
+  price/deposit/payment/refund/commission math, capable-staff filtering, a Jalali-day horizon strip
+  with closed/full/past-time states, Back/step history, and login return with draft preservation and
+  stale-slot recheck. Profile now follows the supplied grouped reference with live counts, edit,
+  account/program rows and business CTA; bottom navigation remains on all five main pages. CUS-22,
+  CUS-23 and CUS-24 are checked; D41–D45 record the decisions. Verification: 12 Vitest tests,
+  TypeScript, ESLint, both builds, `PRE5_MULTI_BACK_OK`, `PRE5_AUTH_NAV_PROFILE_OK`,
+  `PRE5_STALE_SLOT_OK`, and `PRE5_STAFF_DARK_OK`; unaffected Phase 4 discovery, business and
+  appointments suites also pass (`PHASE4_DISCOVERY_OK`, `PHASE4_BUSINESS_OK`, `PHASE4_APPOINTMENTS_OK`).
 - 2026-12-24 — Phase 4 complete: discovery/search, business/showcase, deposit-only booking/payment,
   and appointments/reviews are implemented in four part commits. Final verification passed TypeScript,
   ESLint, seven Vitest tests, all four Phase 4 browser suites, Phase 3 smoke/edge/responsive/API

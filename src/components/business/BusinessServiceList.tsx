@@ -13,16 +13,24 @@ interface BusinessServiceListProps {
   services: Service[];
   serviceCount: number;
   showcase?: boolean;
+  onSelectService?: (service: Service) => void;
+  onOpenBooking?: () => void;
 }
 
 /** Services for booking, or the optional price/duration catalog for showcase. */
-export function BusinessServiceList({ services, serviceCount, showcase = false }: BusinessServiceListProps) {
+export function BusinessServiceList({
+  services,
+  serviceCount,
+  showcase = false,
+  onSelectService,
+  onOpenBooking,
+}: BusinessServiceListProps) {
   if (services.length === 0) return <EmptyState message={t("business.emptyServices")} />;
   return (
     <div className="flex flex-col gap-2">
       <ul className="flex flex-col gap-2">
-        {services.map((service) => (
-          <li key={service.id}>
+        {services.map((service) => {
+          const row = (
             <ListRow
               leading={service.imageUrl ? (
                 <Thumb src={mediaUrl(service.imageUrl)} />
@@ -49,14 +57,27 @@ export function BusinessServiceList({ services, serviceCount, showcase = false }
                 </>
               )}
             />
-          </li>
-        ))}
+          );
+          return (
+            <li key={service.id}>
+              {!showcase && onSelectService ? (
+                <button
+                  type="button"
+                  className="block w-full rounded-lg text-start focus-ring"
+                  onClick={() => onSelectService(service)}
+                >
+                  {row}
+                </button>
+              ) : row}
+            </li>
+          );
+        })}
       </ul>
-      {!showcase && (
-        <Button variant="soft" block iconEnd={<IconChevronDown className="icon-md" aria-hidden="true" />}>
+      {!showcase ? (
+        <Button variant="soft" block iconEnd={<IconChevronDown className="icon-md" aria-hidden="true" />} onClick={onOpenBooking}>
           {t("business.allServices", { count: formatNumber(serviceCount) })}
         </Button>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -4,19 +4,38 @@ import { readBookings, readPaymentOutcome, readPayments, writeBookings, writePay
 import { readBusinessMode } from "@/mocks/modeStore";
 import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import { readJson } from "@/mocks/store";
-import { balanceForService, calculateSlots, depositForService, refundForBooking, validateDepositConfiguration } from "@/lib/booking";
+import {
+  bookingHorizonDays,
+  bookingItemsForServices,
+  calculateAvailability,
+  calculateSlots,
+  capableStaffForServices,
+  isBookableService,
+  refundForBooking,
+  staffCanProvideServices,
+  validateDepositConfiguration,
+} from "@/lib/booking";
 import type { Booking, BusinessDetail, Payment, Session, Service } from "@/types/models";
 import type { BookingService, CreateBookingInput, SlotRequest } from "../types";
 import { guestSession } from "../session/defaults";
 
 const policy = policyJson;
 
-function context(businessId: string, serviceId: string): { business: BusinessDetail; service: Service } | null {
+function context(
+  businessId: string,
+  serviceIds: readonly string[],
+): { business: BusinessDetail; services: Service[] } | null {
+  if (serviceIds.length === 0 || new Set(serviceIds).size !== serviceIds.length) return null;
   const detail = findBusinessDetail(businessId);
   if (!detail) return null;
   const business = { ...detail, mode: readBusinessMode(detail.id, detail.mode ?? "booking") };
-  const service = business.services.find((item) => item.id === serviceId && item.active !== false);
-  return service ? { business, service } : null;
+  const services: Service[] = [];
+  for (const serviceId of serviceIds) {
+    const service = business.services.find((item) => item.id === serviceId && item.active !== false);
+    if (!service) return null;
+    services.push(service);
+  }
+  return { business, services };
 }
 
 function currentSession(): Session {
@@ -27,22 +46,47 @@ function assertScenario(): void {
   if (readScenario() === "error") throw new Error("scenario: error");
 }
 
+function emptyAvailability(business?: BusinessDetail) {
+  return {
+    serverTime: scenarioNow().toISOString(),
+    horizonDays: business ? bookingHorizonDays(business) : 30,
+    date: null,
+    days: [],
+    slots: [],
+  };
+}
+
 export const mockBookingService: BookingService = {
   async getSlots(request: SlotRequest) {
     assertScenario();
     await scenarioDelay();
     if (readScenario() === "empty") return [];
-    const value = context(request.businessId, request.serviceId);
+    const value = context(request.businessId, [request.serviceId]);
     if (!value) return [];
     if (request.staffId && !value.business.staff?.some((staff) => staff.id === request.staffId && staff.active)) return [];
     const bookings = [...(value.business.bookings ?? []), ...readBookings()];
     return calculateSlots({
       business: value.business,
-      service: value.service,
+      services: value.services,
       date: request.date,
       staffId: request.staffId,
       serverTime: scenarioNow(),
       bookings,
+    });
+  },
+
+  async getAvailability(request) {
+    assertScenario();
+    await scenarioDelay();
+    const value = context(request.businessId, request.serviceIds);
+    if (!value || readScenario() === "empty") return emptyAvailability(value?.business);
+    return calculateAvailability({
+      business: value.business,
+      services: value.services,
+      staffId: request.staffId,
+      requestedDate: request.date,
+      serverTime: scenarioNow(),
+      bookings: [...(value.business.bookings ?? []), ...readBookings()],
     });
   },
 
@@ -51,11 +95,20 @@ export const mockBookingService: BookingService = {
     await scenarioDelay();
     const session = currentSession();
     if (!session.userId) throw new Error("booking:authentication_required");
-    const value = context(input.businessId, input.serviceId);
+    const serviceIds = input.serviceIds.length > 0
+      ? input.serviceIds
+      : input.serviceId ? [input.serviceId] : [];
+    const value = context(input.businessId, serviceIds);
     if (!value || (value.business.mode ?? "booking") === "showcase") throw new Error("booking:not_available");
-    const { business, service } = value;
-    if (!validateDepositConfiguration(service, policy)) throw new Error("booking:invalid_deposit");
-    if (input.staffId && !business.staff?.some((staff) => staff.id === input.staffId && staff.active)) {
+    const { business, services } = value;
+    if (services.some((service) => !isBookableService(service))) throw new Error("booking:not_available");
+    if (services.some((service) => !validateDepositConfiguration(service, policy))) {
+      throw new Error("booking:invalid_deposit");
+    }
+    if (input.staffId) {
+      const staff = business.staff?.find((item) => item.id === input.staffId && item.active);
+      if (!staff || !staffCanProvideServices(staff, services)) throw new Error("booking:invalid_staff");
+    } else if ((business.staff?.length ?? 0) > 0 && capableStaffForServices(business, services).length === 0) {
       throw new Error("booking:invalid_staff");
     }
     const startsAt = new Date(input.startsAt);
@@ -63,7 +116,7 @@ export const mockBookingService: BookingService = {
     const bookings = [...readBookings()];
     const slots = calculateSlots({
       business,
-      service,
+      services,
       date: startsAt,
       staffId: input.staffId,
       serverTime: scenarioNow(),
@@ -71,27 +124,36 @@ export const mockBookingService: BookingService = {
     });
     const slot = slots.find((item) => new Date(item.startsAt).getTime() === startsAt.getTime());
     if (!slot) throw new Error("booking:slot_unavailable");
-    const depositAmount = depositForService(service);
+    const items = bookingItemsForServices(services);
+    const depositAmount = items.reduce((total, item) => total + item.depositAmount, 0);
+    const totalPrice = items.reduce((total, item) => total + item.servicePrice, 0);
+    const totalDurationMinutes = items.reduce((total, item) => total + item.durationMinutes, 0);
+    const balanceDueAtBusiness = items.reduce((total, item) => total + item.balanceDueAtBusiness, 0);
+    const first = services[0];
     const booking: Booking = {
       id: `booking-${Date.now()}`,
       businessId: business.id,
       customerId: session.userId,
-      serviceId: service.id,
+      serviceId: first.id,
+      serviceIds: services.map((service) => service.id),
+      items,
       staffId: input.staffId,
       startsAt: slot.startsAt,
       endsAt: slot.endsAt,
       status: depositAmount > 0 ? "checkout" : "confirmed",
       source: "online",
-      serviceName: service.name,
+      serviceName: first.name,
       businessName: business.name,
       businessCoverUrl: business.gallery.coverUrl,
-      serviceSnapshot: { ...service },
-      servicePrice: service.price ?? 0,
+      serviceSnapshot: { ...first },
+      servicePrice: first.price ?? 0,
+      totalDurationMinutes,
+      totalPrice,
       depositAmount,
       paidTotal: 0,
-      balanceDueAtBusiness: balanceForService(service),
+      balanceDueAtBusiness,
       createdAt: scenarioNow().toISOString(),
-      cancellationPolicy: {
+      cancellationPolicy: business.cancellationPolicy ?? {
         freeWindowHours: policy.cancellationFreeHours,
         depositRefundPercent: policy.depositRefundPercent,
         noShowRefundPercent: policy.noShowRefundPercent,

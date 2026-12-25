@@ -1,14 +1,19 @@
 import type {
   Booking,
+  BookingAvailability,
+  BookingDay,
+  BookingItem,
   BookingSlot,
   BusinessDetail,
   CancellationPolicy,
   ModeBooking,
   Service,
+  Staff,
 } from "@/types/models";
-import { tehranDay } from "./jalali";
+import { addDays, tehranDay, toTehranNoon } from "./jalali";
 
 const SLOT_STEP_MINUTES = 30;
+const DEFAULT_BOOKING_HORIZON_DAYS = 30;
 const TEHRAN_OFFSET = "+03:30";
 const tehranIsoParts = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Tehran",
@@ -59,6 +64,67 @@ export function validateDepositConfiguration(service: Service, limits: DepositLi
   return value >= limits.depositMinFixed && value <= limits.depositMaxFixed && value <= price;
 }
 
+export function isBookableService(service: Service): boolean {
+  return service.active !== false && (service.durationMinutes ?? 0) > 0 && service.price != null;
+}
+
+/** A legacy staff member without serviceIds can serve every business service. */
+export function staffCanProvideServices(staff: Staff, services: readonly Service[]): boolean {
+  const serviceIds = staff.serviceIds;
+  return !serviceIds?.length || services.every((service) => serviceIds.includes(service.id));
+}
+
+export function capableStaffForServices(
+  business: BusinessDetail,
+  services: readonly Service[],
+): Staff[] {
+  return (business.staff ?? []).filter(
+    (staff) => staff.active && staffCanProvideServices(staff, services),
+  );
+}
+
+/** Build immutable item snapshots in the customer's selection order. */
+export function bookingItemsForServices(services: readonly Service[]): BookingItem[] {
+  return services.map((service) => ({
+    serviceId: service.id,
+    serviceName: service.name,
+    serviceSnapshot: { ...service },
+    durationMinutes: service.durationMinutes ?? 0,
+    servicePrice: service.price ?? 0,
+    depositAmount: depositForService(service),
+    balanceDueAtBusiness: balanceForService(service),
+  }));
+}
+
+/** Read both new multi-service records and older single-service saved records. */
+export function bookingItems(booking: Booking): BookingItem[] {
+  if (booking.items?.length) return booking.items;
+  if (!booking.serviceSnapshot) return [];
+  return [{
+    serviceId: booking.serviceId ?? booking.serviceSnapshot.id,
+    serviceName: booking.serviceName,
+    serviceSnapshot: booking.serviceSnapshot,
+    durationMinutes: booking.serviceSnapshot.durationMinutes ?? 0,
+    servicePrice: booking.servicePrice ?? booking.serviceSnapshot.price ?? 0,
+    depositAmount: booking.depositAmount,
+    balanceDueAtBusiness: booking.balanceDueAtBusiness,
+  }];
+}
+
+export function bookingServiceIds(booking: Booking): string[] {
+  return booking.serviceIds?.length ? booking.serviceIds : bookingItems(booking).map((item) => item.serviceId);
+}
+
+export function bookingDurationMinutes(booking: Booking): number {
+  return booking.totalDurationMinutes ?? bookingItems(booking).reduce((total, item) => total + item.durationMinutes, 0);
+}
+
+/** Future finance code can use this without recalculating from individual items. */
+export function commissionForBooking(booking: Booking, refundedAmount = 0): number {
+  const retainedDeposit = Math.max(0, booking.depositAmount - Math.max(0, refundedAmount));
+  return Math.round((retainedDeposit * booking.commissionRate) / 100);
+}
+
 function isoAt(day: Date, minute: number): string {
   const hours = Math.floor(minute / 60).toString().padStart(2, "0");
   const minutes = (minute % 60).toString().padStart(2, "0");
@@ -72,30 +138,76 @@ function overlaps(start: number, end: number, booking: ModeBooking): boolean {
   return existingStart < end && start < existingEnd;
 }
 
-/** Schedule-driven slots; weekdays use the product convention 0=Saturday. */
+function weekdayFor(day: Date): number {
+  return (day.getUTCDay() + 1) % 7;
+}
+
+function hasWorkingWindow(
+  business: BusinessDetail,
+  day: Date,
+  staffId?: string,
+): boolean {
+  const weekday = weekdayFor(day);
+  return (business.scheduleRules ?? []).some((rule) => {
+    if (!rule.active || rule.weekday !== weekday || rule.startMinute >= rule.endMinute) return false;
+    if (staffId && rule.staffId && rule.staffId !== staffId) return false;
+    if (!staffId && rule.staffId) return false;
+    return true;
+  });
+}
+
+export function tehranDayKey(date: Date | string): string {
+  return tehranDay(new Date(date)).toISOString().slice(0, 10);
+}
+
+export function dateFromTehranDayKey(key: string): Date {
+  return toTehranNoon(new Date(`${key}T00:00:00Z`));
+}
+
+/**
+ * Schedule-driven slots for one service (legacy) or an ordered consecutive service sequence.
+ * The complete sequence must fit in one working window and have no resource conflict.
+ */
 export function calculateSlots({
   business,
   service,
+  services,
   date,
   staffId,
   serverTime,
   bookings = [],
 }: {
   business: BusinessDetail;
-  service: Service;
+  service?: Service;
+  services?: readonly Service[];
   date: Date | string;
   staffId?: string;
   serverTime: Date | string;
   bookings?: readonly ModeBooking[];
 }): BookingSlot[] {
   if ((business.mode ?? "booking") === "showcase") return [];
-  const duration = service.durationMinutes ?? 0;
-  if (duration <= 0 || service.price == null) return [];
+  const selectedServices = services ?? (service ? [service] : []);
+  if (
+    selectedServices.length === 0
+    || selectedServices.some((item) => !isBookableService(item))
+    || new Set(selectedServices.map((item) => item.id)).size !== selectedServices.length
+  ) return [];
+
+  if (staffId) {
+    const staff = business.staff?.find((item) => item.id === staffId && item.active);
+    if (!staff || !staffCanProvideServices(staff, selectedServices)) return [];
+  } else if ((business.staff?.length ?? 0) > 0 && capableStaffForServices(business, selectedServices).length === 0) {
+    return [];
+  }
+
+  const duration = selectedServices.reduce((total, item) => total + (item.durationMinutes ?? 0), 0);
+  if (duration <= 0) return [];
   const parsedDate = new Date(date);
   if (Number.isNaN(parsedDate.getTime())) return [];
   const day = tehranDay(parsedDate);
-  const weekday = (day.getUTCDay() + 1) % 7;
+  const weekday = weekdayFor(day);
   const now = new Date(serverTime).getTime();
+  if (Number.isNaN(now)) return [];
   const activeBookings = bookings.filter((booking) =>
     (!booking.businessId || booking.businessId === business.id)
     && booking.status !== "cancelled"
@@ -124,7 +236,77 @@ export function calculateSlots({
   return [...slots.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
-/** Refund only the deposit, using the policy snapshot stored on the booking. */
+export function bookingHorizonDays(business: BusinessDetail): number {
+  const value = business.bookingHorizonDays;
+  return typeof value === "number" && Number.isFinite(value) && value >= 1
+    ? Math.floor(value)
+    : DEFAULT_BOOKING_HORIZON_DAYS;
+}
+
+/**
+ * Calculate the complete horizon in one typed payload. `requestedDate` is retained when it is
+ * inside the horizon (so a stale slot can be cleared); otherwise the first available day wins.
+ */
+export function calculateAvailability({
+  business,
+  services,
+  staffId,
+  serverTime,
+  bookings = [],
+  requestedDate,
+}: {
+  business: BusinessDetail;
+  services: readonly Service[];
+  staffId?: string;
+  serverTime: Date | string;
+  bookings?: readonly ModeBooking[];
+  requestedDate?: string;
+}): BookingAvailability {
+  const now = new Date(serverTime);
+  const horizonDays = bookingHorizonDays(business);
+  if (Number.isNaN(now.getTime())) {
+    return { serverTime: "", horizonDays, date: null, days: [], slots: [] };
+  }
+  const today = tehranDay(now);
+  const dayKeys = Array.from({ length: horizonDays }, (_, index) =>
+    addDays(today, index).toISOString().slice(0, 10),
+  );
+  const slotsByDate = new Map<string, BookingSlot[]>();
+  const days: BookingDay[] = dayKeys.map((key) => {
+    const day = dateFromTehranDayKey(key);
+    const slots = calculateSlots({
+      business,
+      services,
+      date: day,
+      staffId,
+      serverTime: now,
+      bookings,
+    });
+    slotsByDate.set(key, slots);
+    const working = hasWorkingWindow(business, day, staffId);
+    return {
+      date: key,
+      available: slots.length > 0,
+      reason: slots.length > 0 ? undefined : working ? "full" : "closed",
+      slotCount: slots.length,
+    };
+  });
+  const requested = requestedDate ? new Date(requestedDate) : null;
+  const requestedKey = requested && !Number.isNaN(requested.getTime()) ? tehranDayKey(requested) : null;
+  const requestedInHorizon = requestedKey != null && dayKeys.includes(requestedKey);
+  const date = requestedInHorizon
+    ? requestedKey
+    : days.find((day) => day.available)?.date ?? null;
+  return {
+    serverTime: now.toISOString(),
+    horizonDays,
+    date,
+    days,
+    slots: date ? slotsByDate.get(date) ?? [] : [],
+  };
+}
+
+/** Refund only the aggregate deposit, using the policy snapshot stored on the booking. */
 export function refundForBooking(
   booking: Booking,
   by: "customer" | "business" | "staff",

@@ -1,4 +1,4 @@
-import type { Booking, BookingSlot, CancellationResult, PaymentResult } from "@/types/models";
+import type { Booking, BookingAvailability, BookingSlot, CancellationResult, PaymentResult } from "@/types/models";
 import type { BookingService, CreateBookingInput, SlotRequest } from "../types";
 
 async function json<T>(response: Response): Promise<T> {
@@ -14,6 +14,12 @@ export const apiBookingService: BookingService = {
     });
     if (request.staffId) params.set("staffId", request.staffId);
     return json(await fetch(`/api/businesses/${encodeURIComponent(request.businessId)}/slots?${params}`));
+  },
+  async getAvailability(request): Promise<BookingAvailability> {
+    const params = new URLSearchParams({ serviceIds: request.serviceIds.join(",") });
+    if (request.date) params.set("date", request.date);
+    if (request.staffId) params.set("staffId", request.staffId);
+    return json(await fetch(`/api/businesses/${encodeURIComponent(request.businessId)}/availability?${params}`));
   },
   async create(input: CreateBookingInput): Promise<Booking> {
     return json(await fetch("/api/bookings", {

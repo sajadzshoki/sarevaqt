@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { calculateSlots, depositForService, refundForBooking, validateDepositConfiguration } from "./booking";
+import {
+  calculateAvailability,
+  calculateSlots,
+  bookingItemsForServices,
+  commissionForBooking,
+  depositForService,
+  refundForBooking,
+  validateDepositConfiguration,
+} from "./booking";
 import type { Booking, BusinessDetail, ModeBooking, Service } from "@/types/models";
 
 const service: Service = {
@@ -10,6 +18,17 @@ const service: Service = {
   paymentMode: "deposit",
   depositKind: "percent",
   depositValue: 20,
+  active: true,
+};
+
+const secondService: Service = {
+  id: "svc-second",
+  name: "خدمت دوم",
+  durationMinutes: 30,
+  price: 500_000,
+  paymentMode: "deposit",
+  depositKind: "fixed",
+  depositValue: 100_000,
   active: true,
 };
 
@@ -47,6 +66,16 @@ function booking(patch: Partial<Booking> = {}): Booking {
     businessId: business.id,
     customerId: "customer-test",
     serviceId: service.id,
+    serviceIds: [service.id],
+    items: [{
+      serviceId: service.id,
+      serviceName: service.name,
+      serviceSnapshot: service,
+      durationMinutes: service.durationMinutes!,
+      servicePrice: service.price!,
+      depositAmount: 100_000,
+      balanceDueAtBusiness: 1_150_000,
+    }],
     startsAt: "2025-12-10T12:00:00+03:30",
     endsAt: "2025-12-10T13:30:00+03:30",
     status: "confirmed",
@@ -56,6 +85,8 @@ function booking(patch: Partial<Booking> = {}): Booking {
     businessCoverUrl: business.gallery.coverUrl,
     serviceSnapshot: service,
     servicePrice: service.price!,
+    totalDurationMinutes: service.durationMinutes!,
+    totalPrice: service.price!,
     depositAmount: 100_000,
     paidTotal: 100_000,
     balanceDueAtBusiness: 1_150_000,
@@ -107,6 +138,95 @@ describe("slot calculation", () => {
       date: "2025-12-13T12:00:00+03:30",
       serverTime: "2025-12-10T09:41:00+03:30",
     })).toEqual([]);
+  });
+});
+
+describe("multi-service bookings", () => {
+  it("uses one continuous aggregate duration and rejects conflicting starts", () => {
+    const shortA = { ...service, id: "svc-a", durationMinutes: 30 };
+    const shortB = { ...secondService, id: "svc-b", durationMinutes: 30 };
+    const slots = calculateSlots({
+      business: { ...business, services: [shortA, shortB] },
+      services: [shortA, shortB],
+      date: "2025-12-20T12:00:00+03:30",
+      serverTime: "2025-12-10T09:41:00+03:30",
+      bookings: [{
+        ...existing,
+        startsAt: "2025-12-20T10:00:00+03:30",
+        endsAt: "2025-12-20T10:30:00+03:30",
+      }],
+    });
+    expect(slots[0]?.startsAt).toBe("2025-12-20T10:30:00+03:30");
+    expect(new Date(slots[0]?.endsAt ?? "").getTime() - new Date(slots[0]?.startsAt ?? "").getTime()).toBe(60 * 60_000);
+    expect(slots.some((slot) => slot.startsAt === "2025-12-20T10:00:00+03:30")).toBe(false);
+  });
+
+  it("only offers staff capable of every selected service", () => {
+    const capableBusiness: BusinessDetail = {
+      ...business,
+      services: [service, secondService],
+      staff: [
+        { id: "ali", businessId: business.id, name: "علی", active: true, serviceIds: [service.id] },
+        { id: "maryam", businessId: business.id, name: "مریم", active: true, serviceIds: [service.id, secondService.id] },
+      ],
+    };
+    const input = {
+      business: capableBusiness,
+      services: [service, secondService],
+      date: "2025-12-20T12:00:00+03:30",
+      serverTime: "2025-12-10T09:41:00+03:30",
+    };
+    expect(calculateSlots({ ...input, staffId: "ali" })).toEqual([]);
+    expect(calculateSlots({ ...input, staffId: "maryam" }).length).toBeGreaterThan(0);
+    expect(calculateSlots({ ...input, staffId: "missing" })).toEqual([]);
+  });
+
+  it("sums item prices, durations and deposits and uses the aggregate for refund/commission", () => {
+    const items = bookingItemsForServices([service, secondService]);
+    const multi = booking({
+      serviceIds: [service.id, secondService.id],
+      items,
+      totalDurationMinutes: 120,
+      totalPrice: 1_750_000,
+      depositAmount: 350_000,
+      paidTotal: 350_000,
+      balanceDueAtBusiness: 1_400_000,
+      cancellationPolicy: { freeWindowHours: 6, depositRefundPercent: 25, noShowRefundPercent: 25 },
+    });
+    expect(items.map((item) => item.serviceId)).toEqual([service.id, secondService.id]);
+    expect(items[1]?.serviceSnapshot).toEqual(secondService);
+    expect(items.reduce((sum, item) => sum + item.durationMinutes, 0)).toBe(120);
+    expect(items.reduce((sum, item) => sum + item.servicePrice, 0)).toBe(1_750_000);
+    expect(items.reduce((sum, item) => sum + item.depositAmount, 0)).toBe(350_000);
+    expect(items.reduce((sum, item) => sum + item.balanceDueAtBusiness, 0)).toBe(1_400_000);
+    expect(refundForBooking(multi, "customer", "2025-12-10T08:00:00+03:30")).toBe(350_000);
+    expect(refundForBooking(multi, "customer", "2025-12-10T05:00:00+03:30")).toBe(87_500);
+    expect(commissionForBooking(multi)).toBe(35_000);
+    expect(commissionForBooking(multi, 87_500)).toBe(26_250);
+  });
+});
+
+describe("booking availability days", () => {
+  it("starts today, respects the horizon and preselects the first available day", () => {
+    const result = calculateAvailability({
+      business: { ...business, bookingHorizonDays: 2 },
+      services: [service],
+      serverTime: "2025-12-12T09:00:00+03:30",
+    });
+    expect(result.days).toHaveLength(2);
+    expect(result.days[0]).toMatchObject({ date: "2025-12-12", available: false, reason: "closed" });
+    expect(result.date).toBe("2025-12-13");
+    expect(result.slots[0]?.startsAt).toBe("2025-12-13T10:00:00+03:30");
+  });
+
+  it("marks a working day full when all its times are past", () => {
+    const result = calculateAvailability({
+      business: { ...business, bookingHorizonDays: 1 },
+      services: [service],
+      serverTime: "2025-12-13T21:00:00+03:30",
+    });
+    expect(result.days[0]).toMatchObject({ available: false, reason: "full", slotCount: 0 });
+    expect(result.date).toBeNull();
   });
 });
 

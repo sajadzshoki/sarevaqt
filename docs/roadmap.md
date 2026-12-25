@@ -38,6 +38,9 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 - [x] CUS-6, CUS-7, CUS-8, CUS-9
 - [x] CUS-10, CUS-11, CUS-12, CUS-13, CUS-14, CUS-15, CUS-16a, CUS-16b
 - [x] CUS-17, CUS-18, CUS-19, CUS-20
+- [x] CUS-22 — sheet-based multi-service booking and Back behavior (pre-Phase-5 refinement)
+- [x] CUS-23 — Jalali-day horizon strip and availability states (pre-Phase-5 refinement)
+- [x] CUS-24 — login return with preserved booking draft and slot recheck (pre-Phase-5 refinement)
 
 ## Phase 5 — business and staff
 

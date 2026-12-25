@@ -12,8 +12,9 @@ User (role) ── Business (owner)          Staff (business member, limited rol
 PlatformPolicy (cancellation + commission + deposit limits)     ← admin-editable data
 Business (mode: booking | showcase) 1─* Service (per-service payment mode + deposit)
 Business 1─* ScheduleRule (booking mode only)       Business 1─* Staff 1─* ScheduleRule
-Booking *─1 Business  *─1 Customer(User)  *─1 Service  *─? Staff
-Booking 1─* Payment  (snapshots: cancellation policy + commission rate, D27)
+Booking *─1 Business  *─1 Customer(User)  *─* Service (through ordered BookingItem)  *─? Staff
+Booking 1─* BookingItem (one immutable service snapshot per selected service)
+Booking 1─* Payment  (one aggregate deposit payment; snapshots: cancellation policy + commission rate, D27)
 Booking 1─*? Review (booking-mode reviews after completion)
 Booking → Refund → LedgerEntry
 Business 1─* BusinessCustomer (manual phone addition, BIZ-20)
@@ -29,13 +30,14 @@ Notification: Event → Template → Recipients → Notification (delivery log)
 | **User** | `id`, `phone`, `role` (customer/business/staff/admin), `name`, `avatarUrl?`, `cityId` (required), `neighborhoodId?`, `addressText?`, `lat?`, `lng?`, `passwordSet?`, `businessId?`, `businessMode?`, `favoriteBusinessIds` |
 | **Province / City / Neighborhood** | `id`, `name`, `provinceId?`, `cityId?`, `active` (admin-managed, ADM-3) |
 | **PlatformPolicy** | `cancellationFreeHours` (seed 6), `depositRefundPercent` (0), `noShowRefundPercent` (0), `commissionRateDefault`, `depositMin`/`depositMax` (percent-or-fixed limits, ADM-7/8/9) — admin-editable data, never constants (D26) |
-| **Business** | `id`, `ownerId`, `name`, `categoryId`, `addressText`, `provinceId`, `cityId`, `neighborhoodId`, `mapPin`, `lat?`, `lng?`, `phone` (required for showcase), `gallery`, `rating`, `reviewCount`, `verified`, `status`, **`mode`** (`booking` \| `showcase`, BIZ-16), `commissionRateOverride?` (falls back to platform default in booking mode), `revenueModel` kept only as reporting metadata |
+| **Business** | `id`, `ownerId`, `name`, `categoryId`, `addressText`, `provinceId`, `cityId`, `neighborhoodId`, `mapPin`, `lat?`, `lng?`, `phone` (required for showcase), `gallery`, `rating`, `reviewCount`, `verified`, `status`, **`mode`** (`booking` \| `showcase`, BIZ-16), **`bookingHorizonDays?`** (default 30; editable in Phase 5, BIZ-7/CUS-23), `commissionRateOverride?` (falls back to platform default in booking mode), `revenueModel` kept only as reporting metadata |
 | **Service** | `id`, `businessId`, `name`, `durationMinutes?` and `price?` (optional in showcase catalog; booking-mode validation in BIZ-19), `imageUrl?`, `active`, **`paymentMode`** (`none` \| `deposit`, booking mode only), **`depositKind?`** (`percent` \| `fixed`), **`depositValue?`** — optional deposit, never above `price`; only the deposit is charged online and the remainder is paid at the business (D21/D37) |
 | **BusinessCustomer** | `id`, `businessId`, `customerId?`, `phone` (required for manual addition), `createdAt` — BIZ-20; a manually added customer can review without a booking |
-| **Staff** | `id`, `businessId`, `userId?`, `name`, `permissions` (manage own bookings / view all), `active` |
+| **Staff** | `id`, `businessId`, `userId?`, `name`, `permissions` (manage own bookings / view all), `active`, **`serviceIds?`** (capable services; omitted/empty legacy value means all business services) |
 | **ScheduleRule** | `id`, `businessId`, `staffId?`, `weekday` (0=Saturday), `startMinute`, `endMinute`, `active` |
-| **Booking** | `id`, `businessId`, `customerId`, `serviceId`, `staffId?`, `businessName`, `businessCoverUrl` (customer-list snapshots), `startsAt`, `endsAt`, `status`, `source` (online \| manual), `servicePrice`, `depositAmount`, `paidTotal` (online deposit paid), `balanceDueAtBusiness`, `createdAt`, **snapshots (D27)**: `cancellationPolicy` {`freeWindowHours`, `depositRefundPercent`, `noShowRefundPercent`}, `commissionRate`, `cancelledBy?` (customer \| business \| staff), `refundedAmount?` (never above `depositAmount`) |
-| **Payment** | `id`, `bookingId`, `amount` (the online deposit), `kind` (`deposit`), `status` (pending \| succeeded \| failed), `paidAt?` |
+| **BookingItem** | `serviceId`, `serviceName`, `serviceSnapshot` (full service snapshot), `durationMinutes`, `servicePrice`, `depositAmount`, `balanceDueAtBusiness`; items are ordered and consecutive within one booking |
+| **Booking** | `id`, `businessId`, `customerId`, `serviceIds` (ordered), `items` (one snapshot per item), `staffId?`, `businessName`, `businessCoverUrl` (customer-list snapshots), `startsAt`, `endsAt`, `status`, `source` (online \| manual), **`totalDurationMinutes`**, **`totalPrice`**, **`depositAmount`** (aggregate online deposit), `paidTotal` (online deposit paid), **`balanceDueAtBusiness`** (aggregate remainder), `createdAt`, **snapshots (D27)**: `cancellationPolicy` {`freeWindowHours`, `depositRefundPercent`, `noShowRefundPercent`}, `commissionRate`, `cancelledBy?` (customer \| business \| staff), `refundedAmount?` (never above aggregate `depositAmount`). Legacy `serviceId`, `serviceName`, `serviceSnapshot`, `servicePrice` fields remain on old records and identify the first item; new records also retain them for compatibility |
+| **Payment** | `id`, `bookingId`, `amount` (the single aggregate online deposit), `kind` (`deposit`), `status` (pending \| succeeded \| failed), `paidAt?` |
 | **Review** | `id`, `businessId`, `customerId`, `customerName`, `customerAvatarUrl?`, `bookingId?` (required for booking-mode reviews; optional for a manually added customer, BIZ-20), `source` (`booking` \| `manual_customer`), `rating` (1–5), `text`, `createdAt` |
 | **Campaign** | `id`, `title`, `limit` (N users), `usedCount`, `active` |
 | **Package / BusinessPackage** | `id`, `name`, `price`, `durationDays`, `limits` (e.g. `maxServices`), `featureFlags`; assignment `status` (active \| expired), `expiresAt`. Contents undecided — groundwork only (D24, PKG-1) |
@@ -49,6 +51,12 @@ Notification: Event → Template → Recipients → Notification (delivery log)
 - Showcase services are an optional catalog: `durationMinutes` and `price` may be absent. Booking
   mode requires at least one service with a duration and a working schedule before entry (BIZ-19).
 - `ScheduleRule`, slots, payments, deposits and booking finance apply only to booking mode.
+- `bookingHorizonDays` defaults to 30 when absent. It is a number of calendar days including
+  today, so the customer strip has at most 30 days by default; Phase 5 edits the business setting.
+- `Booking.items` is the source of truth for new multi-service bookings. Aggregate totals are
+  stored on the booking for cancellation/payment queries; item snapshots are never rewritten when
+  a service later changes. Legacy single-service records are read through the compatibility
+  helper and remain cancellable/reviewable.
 - `Business.phone` is required for showcase. Directions use `mapPin` when present, otherwise
   `addressText`; the directions button is hidden only when both are missing (D31).
 - `User.lat`/`lng` are retained for optional browser geolocation and a future business-onboarding map
@@ -90,13 +98,15 @@ GET  /me → User
 PATCH /me → User/Session # profile updates; account replacement sends a complete session
 GET  /home?cityId= → { city, categories, promotion, nearby, best }
 GET  /businesses?cityId&neighborhoodId&q&onlineBooking=true → BusinessSummary[]  # CUS-21 filter
-GET  /businesses/:id → BusinessDetail, services, amenities, gallery, mode, phone?
+GET  /businesses/:id → BusinessDetail, services, amenities, gallery, mode, phone?, bookingHorizonDays?
 GET  /businesses/:id/reviews → Review[]  # eligibility: booking-rules.md; showcase OQ-18
 GET  /reviews/mine → Review[]  # signed-in customer's profile list (PROF-4)
 GET  /businesses/:id/mode → BusinessModeStatus  # BIZ-16/19 guard status
 PATCH /businesses/:id/mode { mode } → BusinessModeStatus  # BIZ-16/19; mode-switch guards
-GET  /businesses/:id/slots?date&serviceId&staffId? → { slots: [{ startsAt, staffId? }] }
-POST /bookings { serviceId, staffId?, startsAt } → Booking            # auto-confirm (D5)
+GET  /businesses/:id/availability?serviceIds&date?&staffId? → {
+  serverTime, horizonDays, date?, days: [{ date, available, reason?, slotCount }], slots: [{ startsAt, endsAt, staffId? }]
+} # Jalali-day strip + selected/first-available slots; no DatePicker (CUS-23)
+POST /bookings { serviceIds, staffId?, startsAt } → Booking            # auto-confirm (D5); one aggregate deposit
 POST /bookings/:id/pay → { payment, booking }                # deposit flow; remainder at business
 GET  /bookings?mine|businessId&date → Booking[]
 PATCH /bookings/:id/status { status }                                 # transition rules: booking-rules.md

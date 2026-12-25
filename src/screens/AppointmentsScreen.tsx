@@ -16,6 +16,7 @@ import { useAppointments } from "@/composables/useAppointments";
 import { t } from "@/i18n";
 import { formatNumber, formatTime } from "@/lib/format";
 import { formatJalaliFullDate } from "@/lib/jalali";
+import { bookingDurationMinutes, bookingItems } from "@/lib/booking";
 import { mediaUrl } from "@/lib/media";
 import { bookingService } from "@/services";
 import type { Booking } from "@/types/models";
@@ -113,7 +114,9 @@ export function AppointmentsScreen() {
                       <Link to={`/business/${booking.businessId}`} className="font-bold text-text">
                         {booking.businessName ?? booking.businessId}
                       </Link>
-                      <p className="text-small text-text-muted">{booking.serviceName}</p>
+                      <p className="text-small text-text-muted">
+                        {bookingItems(booking).map((item) => item.serviceName).join(" · ") || booking.serviceName}
+                      </p>
                     </div>
                     <StatusBadge tone={statusTone(booking.status)}>{statusLabel(booking.status)}</StatusBadge>
                   </div>
@@ -125,6 +128,12 @@ export function AppointmentsScreen() {
                     <span className="flex items-center gap-1">
                       <IconClock className="icon-sm" aria-hidden="true" />
                       {formatTime(booking.startsAt)}
+                      {bookingItems(booking).length > 1 ? (
+                        <>
+                          {" · "}
+                          {t("common.minutes", { count: formatNumber(bookingDurationMinutes(booking)) })}
+                        </>
+                      ) : null}
                     </span>
                   </div>
                   <p className="text-small text-text">

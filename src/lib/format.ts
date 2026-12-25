@@ -23,6 +23,10 @@ const jalaliDayMonthFormat = new Intl.DateTimeFormat(`${LOCALE}-u-ca-persian`, {
   timeZone: TIME_ZONE,
 });
 const dayKeyFormat = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE });
+const jalaliWeekdayFormat = new Intl.DateTimeFormat(`${LOCALE}-u-ca-persian`, {
+  weekday: "short",
+  timeZone: TIME_ZONE,
+});
 
 /** 1250000 → ۱٬۲۵۰٬۰۰۰ */
 export function formatNumber(value: number): string {
@@ -47,6 +51,11 @@ export function formatTime(iso: string): string {
 /** ISO → ۱۹ آذر */
 export function formatJalaliDayMonth(iso: string): string {
   return jalaliDayMonthFormat.format(new Date(iso));
+}
+
+/** ISO → روز هفته به فارسی */
+export function formatJalaliWeekday(iso: string): string {
+  return jalaliWeekdayFormat.format(new Date(iso));
 }
 
 /** ISO → ۸ آذر ۱۴۰۴ */

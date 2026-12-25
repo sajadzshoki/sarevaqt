@@ -3,6 +3,7 @@ import type {
   BusinessMode,
   BusinessReview,
   Booking,
+  BookingAvailability,
   BookingSlot,
   CancellationResult,
   PaymentResult,
@@ -37,20 +38,33 @@ export interface BusinessService {
 
 export interface SlotRequest {
   businessId: string;
+  /** Legacy single-service slot endpoint. */
   serviceId: string;
   date: string;
   staffId?: string;
 }
 
+export interface AvailabilityRequest {
+  businessId: string;
+  serviceIds: string[];
+  /** Tehran calendar day (YYYY-MM-DD); omitted selects the first available day. */
+  date?: string;
+  staffId?: string;
+}
+
 export interface CreateBookingInput {
   businessId: string;
-  serviceId: string;
+  /** Ordered consecutive services. */
+  serviceIds: string[];
+  /** Legacy optional single-service field; new clients use `serviceIds`. */
+  serviceId?: string;
   startsAt: string;
   staffId?: string;
 }
 
 export interface BookingService {
   getSlots(request: SlotRequest): MaybePromise<BookingSlot[]>;
+  getAvailability(request: AvailabilityRequest): MaybePromise<BookingAvailability>;
   create(input: CreateBookingInput): MaybePromise<Booking>;
   pay(bookingId: string): MaybePromise<PaymentResult>;
   listMine(): MaybePromise<Booking[]>;

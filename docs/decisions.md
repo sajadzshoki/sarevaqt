@@ -132,6 +132,34 @@ Each decision: date, decision, reason. Visual decisions live in
   require a completed owned booking and one review per booking, while showcase reviews require a
   matching manual-customer record. Business no-show marking remains later-phase work (OQ-12). (Phase 4 (d).)
 
+## 2026-12-24 — pre-Phase-5 customer refinements
+
+- **D41 — Sheet-based booking and Back behavior.** Booking is a modal bottom sheet on the
+  business page, not `/business/:id/book`. The CTA opens with no service; tapping a service
+  preselects it. Browser/Android Back closes the sheet or reverses one sheet step. The approved
+  business-page appearance remains unchanged. (Phase 5 preparation.)
+- **D42 — Multi-service booking aggregates.** A booking contains ordered consecutive `BookingItem`
+  snapshots. Duration, price, deposit and business balance are summed; one appointment and one
+  aggregate deposit payment are created. Staff must be capable of every selected service.
+  Cancellation/refunds and commission use the aggregate deposit, while each item keeps its own
+  snapshot and legacy single-service fields remain readable. (User requirement; extends D35/D37.)
+- **D43 — Jalali availability strip and horizon.** Replace the booking date picker with a
+  horizontal Jalali-day strip from `serverTime`'s today through the business horizon. The default
+  `bookingHorizonDays` is 30 calendar days including today; closed/full days are disabled, past
+  times hidden, and the first available day preselected. The horizon is editable in the Phase 5
+  business panel. `getAvailability` supplies days and selected/first-available slots to both mock
+  and API contracts. (CUS-11/CUS-23/BIZ-7.)
+- **D44 — Login return draft.** Unauthenticated customers can complete the sheet draft and choose
+  Login (or attempt confirmation); the app sends them to Login with a safe return target and
+  preserves the draft services/date/staff/slot where possible. OTP, password and new-user
+  role flows return to the same business and reopen the sheet; availability and the slot are
+  rechecked before creation. (CUS-24.)
+- **D45 — Navigation and Profile reference.** Keep the approved bottom navigation visible on Home,
+  Search, Appointments, Favorites and Profile (including the supplied Profile reference); do not
+  hide it on Favorites/Profile. Profile keeps the current tokens/components and both themes while
+  adding grouped Activity/Account/Program sections, meaningful counts/subtitles, edit/account rows,
+  business-panel CTA and the existing avatar upload flow. (User requirement and reference image.)
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - Hero follows the reference image (illustration physical right, headline left); the management

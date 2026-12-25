@@ -6,3 +6,16 @@ export function homeForRole(role: Role): string {
   if (role === "staff" || role === "admin") return "/profile";
   return "/";
 }
+
+/** Only same-origin application paths are accepted as post-auth return targets. */
+export function safeReturnTo(value: string | null, fallback = "/"): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/auth/") || value.includes("\\") || /[\r\n]/.test(value)) {
+    return fallback;
+  }
+  return value;
+}
+
+export function loginPath(returnTo?: string | null): string {
+  const target = returnTo ? `?${new URLSearchParams({ returnTo }).toString()}` : "";
+  return `/auth/login${target}`;
+}

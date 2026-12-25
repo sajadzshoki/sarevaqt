@@ -94,6 +94,16 @@
   "booking": {
     "title": "رزرو نوبت",
     "subtitle": "خدمت، روز و ساعت را انتخاب کنید.",
+    "servicesLabel": "خدمات",
+    "multiServiceHint": "چند خدمت را پشت‌سرهم انتخاب کنید؛ یک نوبت واحد ساخته می‌شود.",
+    "selectService": "یک خدمت انتخاب کنید.",
+    "runningServices": "خدمات انتخاب‌شده",
+    "totalDuration": "مدت کل",
+    "totalPrice": "قیمت کل",
+    "dayClosed": "بسته",
+    "dayFull": "پر",
+    "noAvailableDays": "روزی برای رزرو در این بازه در دسترس نیست.",
+    "slotUnavailable": "ساعت انتخاب‌شده دیگر در دسترس نیست؛ دوباره انتخاب کنید.",
     "serviceLabel": "خدمت",
     "servicePlaceholder": "انتخاب خدمت",
     "dateLabel": "روز",
@@ -238,8 +248,50 @@
     "newUser": "کاربر جدید"
   },
   "profile": {
-    "title": "پروفایل من",
     "subtitle": "اطلاعات حساب و تنظیمات را اینجا مدیریت کنید.",
+    "title": "پروفایل کاربری",
+    "edit": "ویرایش",
+    "editName": "نام نمایشی",
+    "activity": {
+      "title": "فعالیت",
+      "appointments": "نوبت‌های من",
+      "appointmentsCount": "{count} نوبت",
+      "favorites": "نشان‌شده‌ها",
+      "favoritesCount": "{count} کسب‌وکار",
+      "reviews": "نظرات من",
+      "reviewsCount": "{count} نظر"
+    },
+    "account": {
+      "title": "حساب کاربری",
+      "location": "موقعیت و آدرس من",
+      "locationEmpty": "آدرسی ثبت نشده است",
+      "password": "رمز عبور",
+      "passwordSet": "تنظیم شده است",
+      "passwordEmpty": "تنظیم نشده است",
+      "unread": "اعلان جدید",
+      "unreadCount": "۱ جدید",
+      "notificationsEmpty": "اعلان تازه‌ای نیست"
+    },
+    "program": {
+      "title": "برنامه",
+      "theme": "تم",
+      "support": "پشتیبانی",
+      "supportHint": "راهنمای استفاده از سر وقت",
+      "about": "درباره سر وقت",
+      "aboutHint": "نسخه ۱٫۰"
+    },
+    "businessPanel": {
+      "title": "پنل کسب‌وکار سر وقت",
+      "subtitle": "مدیریت خدمات، زمان‌بندی و نوبت‌ها",
+      "open": "ورود به پنل کسب‌وکار",
+      "create": "ثبت کسب‌وکار جدید"
+    },
+    "notifications": {
+      "title": "اعلان‌ها",
+      "description": "وضعیت اعلان‌های حساب شما.",
+      "unread": "اعلان جدید دارید.",
+      "empty": "اعلان تازه‌ای برای نمایش وجود ندارد."
+    },
     "defaultName": "کاربر سر وقت",
     "phone": "شماره موبایل",
     "role": "نقش",

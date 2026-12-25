@@ -16,12 +16,13 @@ import {
   IconWifi,
   type Icon,
 } from "@tabler/icons-react";
-import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { BusinessInfo } from "@/components/business/BusinessInfo";
 import { BusinessReviews } from "@/components/business/BusinessReviews";
 import { BusinessServiceList } from "@/components/business/BusinessServiceList";
 import { ShowcaseActions } from "@/components/business/ShowcaseActions";
+import { BookingSheet, type BookingSheetStep } from "@/components/booking/BookingSheet";
 import { ReviewForm } from "@/components/reviews/ReviewForm";
 import { AmenityTile } from "@/components/base/AmenityTile";
 import { BrandMark } from "@/components/base/BrandMark";
@@ -39,8 +40,10 @@ import { useBusinessDetail } from "@/composables/useBusinessDetail";
 import { useBusinessReviews } from "@/composables/useBusinessReviews";
 import type { AmenityKey } from "@/types/models";
 import { t } from "@/i18n";
+import { bookingReturnTarget, emptyBookingDraft, readBookingDraft, writeBookingDraft, type BookingDraft } from "@/lib/bookingDraft";
 import { formatDecimal, formatNumber } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
+import { loginPath } from "@/lib/routes";
 import { useScrolledPast } from "@/lib/useScrolledPast";
 import { cn } from "@/utils/cn";
 
@@ -57,15 +60,146 @@ interface BusinessScreenProps {
   onBack: () => void;
 }
 
+interface BookingHistoryState {
+  bookingSheet?: boolean;
+  sheetDepth?: number;
+  step?: BookingSheetStep;
+}
+
 export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
   const business = useBusinessDetail(id);
-  const navigate = useNavigate();
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { favorites, toggle } = useFavorites();
   const [tab, setTab] = useState("services");
   const [reviewsRevision, setReviewsRevision] = useState(0);
   const reviews = useBusinessReviews(id, reviewsRevision);
   // Once the panel reaches the header, the header turns to glass and shows the name.
   const [sentinelRef, scrolled] = useScrolledPast<HTMLSpanElement>();
+  const initialReturnPending = useRef(searchParams.get("booking") === "1");
+  const [draft, setDraft] = useState<BookingDraft>(() =>
+    searchParams.get("booking") === "1" ? readBookingDraft(id) ?? emptyBookingDraft() : emptyBookingDraft(),
+  );
+  const [sheetOpen, setSheetOpen] = useState(searchParams.get("booking") === "1");
+  const [step, setStep] = useState<BookingSheetStep>("select");
+  const draftRef = useRef(draft);
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+  const sheetDepth = useRef(0);
+  const wasSheetOpen = useRef(sheetOpen);
+  const handledLocationKey = useRef<string | null>(null);
+
+  const updateDraft = useCallback((patch: Partial<BookingDraft>) => {
+    setDraft((current) => ({ ...current, ...patch }));
+  }, []);
+
+  const sheetUrl = useCallback((nextStep: BookingSheetStep) => {
+    const params = new URLSearchParams(location.search);
+    params.set("booking", "1");
+    params.set("sheet", "1");
+    params.set("step", nextStep);
+    return `${location.pathname}?${params.toString()}`;
+  }, [location.pathname, location.search]);
+
+  const pushSheet = useCallback((nextStep: BookingSheetStep, depth: number, replace = false) => {
+    sheetDepth.current = depth;
+    routerNavigate(sheetUrl(nextStep), {
+      replace,
+      state: { bookingSheet: true, sheetDepth: depth, step: nextStep } satisfies BookingHistoryState,
+    });
+  }, [routerNavigate, sheetUrl]);
+
+  const openBooking = useCallback((serviceId?: string) => {
+    const nextDraft = serviceId
+      ? { ...emptyBookingDraft(), serviceIds: [serviceId] }
+      : emptyBookingDraft();
+    setDraft(nextDraft);
+    writeBookingDraft(id, nextDraft);
+    setStep("select");
+    setSheetOpen(true);
+    wasSheetOpen.current = true;
+    pushSheet("select", 1);
+  }, [id, pushSheet]);
+
+  const requireLogin = useCallback(() => {
+    writeBookingDraft(id, draftRef.current);
+    routerNavigate(loginPath(bookingReturnTarget(id)));
+  }, [id, routerNavigate]);
+
+  const changeStep = useCallback((nextStep: BookingSheetStep) => {
+    const depth = nextStep === "payment" ? 2 : sheetDepth.current || 1;
+    setStep(nextStep);
+    setSheetOpen(true);
+    wasSheetOpen.current = true;
+    // Confirmation replaces the current step; Back from a paid confirmation returns to selection.
+    pushSheet(nextStep, depth, nextStep === "confirmed");
+  }, [pushSheet]);
+
+  const closeSheet = useCallback(() => {
+    const state = location.state as BookingHistoryState | null;
+    const depth = sheetDepth.current;
+    if (depth > 0 && state?.bookingSheet) {
+      routerNavigate(-depth);
+      return;
+    }
+    setSheetOpen(false);
+    wasSheetOpen.current = false;
+    sheetDepth.current = 0;
+    const params = new URLSearchParams(location.search);
+    params.delete("booking");
+    params.delete("sheet");
+    params.delete("step");
+    routerNavigate({ pathname: location.pathname, search: params.toString() ? `?${params.toString()}` : "" }, { replace: true });
+  }, [location.pathname, location.search, location.state, routerNavigate]);
+
+  // History state is the source of truth after the first return-to-booking navigation.
+  useEffect(() => {
+    if (handledLocationKey.current === location.key) return;
+    handledLocationKey.current = location.key;
+    const state = location.state as BookingHistoryState | null;
+    const depth = state?.bookingSheet ? state.sheetDepth ?? 0 : 0;
+    if (initialReturnPending.current && searchParams.get("booking") === "1" && depth === 0) {
+      initialReturnPending.current = false;
+      wasSheetOpen.current = true;
+      void Promise.resolve().then(() => {
+        setSheetOpen(true);
+        setStep("select");
+      });
+      pushSheet("select", 1);
+      return;
+    }
+    if (depth > 0) {
+      initialReturnPending.current = false;
+      sheetDepth.current = depth;
+      wasSheetOpen.current = true;
+      void Promise.resolve().then(() => {
+        setSheetOpen(true);
+        setStep(state?.step ?? "select");
+      });
+      return;
+    }
+    if (wasSheetOpen.current) {
+      wasSheetOpen.current = false;
+      sheetDepth.current = 0;
+      void Promise.resolve().then(() => {
+        setSheetOpen(false);
+        setStep("select");
+      });
+      if (searchParams.get("booking") === "1") {
+        const params = new URLSearchParams(location.search);
+        params.delete("booking");
+        params.delete("sheet");
+        params.delete("step");
+        routerNavigate({ pathname: location.pathname, search: params.toString() ? `?${params.toString()}` : "" }, { replace: true });
+      }
+    }
+  }, [location, routerNavigate, searchParams, pushSheet]);
+
+  useEffect(() => {
+    if (sheetOpen || searchParams.get("booking") === "1") writeBookingDraft(id, draft);
+  }, [draft, id, searchParams, sheetOpen]);
 
   if (!business) {
     return (
@@ -194,6 +328,8 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
                 services={business.services}
                 serviceCount={business.serviceCount}
                 showcase={showcase}
+                onSelectService={showcase ? undefined : (service) => openBooking(service.id)}
+                onOpenBooking={showcase ? undefined : () => openBooking()}
               />
             )}
             {tab === "reviews" && <BusinessReviews reviews={reviews} />}
@@ -253,12 +389,26 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
             className="pointer-events-auto"
             iconStart={<IconCalendarEvent className="icon-lg" aria-hidden="true" />}
             iconEnd={<IconArrowLeft className="icon-lg" aria-hidden="true" />}
-            onClick={() => navigate(`/business/${id}/book`)}
+            onClick={() => openBooking()}
           >
             {t("business.book")}
           </Button>
         </div>
       )}
+
+      {sheetOpen && !showcase ? (
+        <BookingSheet
+          businessId={id}
+          business={business}
+          open={sheetOpen}
+          step={step}
+          draft={draft}
+          onDraftChange={updateDraft}
+          onStepChange={changeStep}
+          onClose={closeSheet}
+          onRequireLogin={requireLogin}
+        />
+      ) : null}
     </>
   );
 }

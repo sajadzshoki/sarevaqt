@@ -120,17 +120,36 @@ export interface ModeBooking {
   source: "online" | "manual";
 }
 
+export interface BookingItem {
+  serviceId: string;
+  serviceName: string;
+  /** Immutable service data at booking time; later service edits do not change it. */
+  serviceSnapshot: Service;
+  durationMinutes: number;
+  /** Integer Toman snapshots. */
+  servicePrice: number;
+  depositAmount: number;
+  balanceDueAtBusiness: number;
+}
+
 export interface Booking extends ModeBooking {
   businessId: string;
   customerId: string;
-  serviceId: string;
+  /** Ordered service ids; the first id is also retained in legacy `serviceId`. */
+  serviceIds: string[];
+  /** One snapshot per consecutive service, in selection order. */
+  items: BookingItem[];
   staffId?: string;
+  /** Legacy first-item display fields, retained for old saved bookings and API consumers. */
   serviceName: string;
   businessName: string;
   businessCoverUrl: string;
   serviceSnapshot: Service;
-  /** Integer Toman snapshots. */
+  /** Legacy first-item price; use `totalPrice` for the aggregate. */
   servicePrice: number;
+  /** Aggregate booking totals in integer Toman/minutes. */
+  totalDurationMinutes: number;
+  totalPrice: number;
   depositAmount: number;
   paidTotal: number;
   balanceDueAtBusiness: number;
@@ -156,6 +175,23 @@ export interface BookingSlot {
   startsAt: string;
   endsAt: string;
   staffId?: string;
+}
+
+export interface BookingDay {
+  /** Tehran calendar day as YYYY-MM-DD; Jalali formatting happens in the UI. */
+  date: string;
+  available: boolean;
+  reason?: "closed" | "full";
+  slotCount: number;
+}
+
+export interface BookingAvailability {
+  serverTime: string;
+  horizonDays: number;
+  /** Requested date, or the first available day when no valid date was requested. */
+  date: string | null;
+  days: BookingDay[];
+  slots: BookingSlot[];
 }
 
 export interface PaymentResult {
@@ -184,6 +220,8 @@ export interface BusinessDetail {
   services: Service[];
   amenities: AmenityKey[];
   mode?: BusinessMode;
+  /** Number of calendar days including today; absent means the default of 30. */
+  bookingHorizonDays?: number;
   phone?: string;
   /** Future showcase/contact fields; address remains the approved screen's field. */
   addressText?: string;
@@ -204,6 +242,8 @@ export interface Staff {
   businessId: string;
   name: string;
   active: boolean;
+  /** Capable services; omitted/empty legacy data means all business services. */
+  serviceIds?: string[];
 }
 
 export interface BusinessModeStatus {

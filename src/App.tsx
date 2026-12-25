@@ -21,7 +21,6 @@ import { ProtectedLayout } from "@/layouts/ProtectedLayout";
 import { runTransition, supportsViewTransitions } from "@/lib/motion";
 import { useTheme } from "@/lib/useTheme";
 import { BusinessScreen } from "@/screens/BusinessScreen";
-import { BookingScreen } from "@/screens/BookingScreen";
 import { AppointmentsScreen } from "@/screens/AppointmentsScreen";
 import { HomeScreen } from "@/screens/HomeScreen";
 import { ManageScreen } from "@/screens/ManageScreen";
@@ -32,6 +31,7 @@ import { RoleScreen } from "@/screens/auth/RoleScreen";
 import { FavoritesScreen } from "@/screens/profile/FavoritesScreen";
 import { LocationScreen } from "@/screens/profile/LocationScreen";
 import { ProfileScreen } from "@/screens/profile/ProfileScreen";
+import { NotificationsScreen } from "@/screens/profile/NotificationsScreen";
 import { ReviewsScreen } from "@/screens/profile/ReviewsScreen";
 import { SettingsScreen } from "@/screens/profile/SettingsScreen";
 import type { Screen } from "@/screens/types";
@@ -191,7 +191,6 @@ function AppShell() {
               <Route element={<AppLayout />}>
                 <Route path="/" element={<HomeScreen onOpenBusiness={openBusiness} />} />
                 <Route path="/search" element={<SearchScreen onOpenBusiness={openBusiness} />} />
-                <Route path="/business/:id/book" element={<BookingRoute />} />
                 <Route
                   path="/business/:id"
                   element={<BusinessRoute onBack={() => navigate("/", true)} />}
@@ -199,7 +198,8 @@ function AppShell() {
                 <Route path="/business" element={<ManageScreen entering={entering} />} />
                 <Route element={<ProtectedLayout />}>
                   <Route path="/appointments" element={<AppointmentsScreen />} />
-                  <Route path="/profile" element={<ProfileScreen />} />
+                  <Route path="/profile" element={<ProfileScreen theme={theme} />} />
+                  <Route path="/profile/notifications" element={<NotificationsScreen />} />
                   <Route path="/profile/favorites" element={<FavoritesScreen />} />
                   <Route path="/profile/reviews" element={<ReviewsScreen />} />
                   <Route path="/profile/location" element={<LocationScreen />} />
@@ -246,10 +246,4 @@ function AppShell() {
 function BusinessRoute({ onBack }: { onBack: () => void }) {
   const { id = "" } = useParams();
   return <BusinessScreen id={id} onBack={onBack} />;
-}
-
-function BookingRoute() {
-  const { id = "" } = useParams();
-  const navigate = useNavigate();
-  return <BookingScreen id={id} onBack={() => navigate(`/business/${id}`)} />;
 }

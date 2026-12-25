@@ -1,17 +1,19 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/base/Button";
 import { Input } from "@/components/base/Input";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
-import { homeForRole } from "@/lib/routes";
+import { homeForRole, safeReturnTo } from "@/lib/routes";
 import { authService } from "@/services";
 
 type Method = "otp" | "password";
 
 export function LoginScreen() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const returnTo = safeReturnTo(params.get("returnTo"), "");
   const { replace } = useSession();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -34,11 +36,12 @@ export function LoginScreen() {
           requestId: request.requestId,
           phone: normalizePhone(phone),
         });
+        if (returnTo) query.set("returnTo", returnTo);
         navigate(`/auth/otp?${query.toString()}`);
       } else {
         const result = await Promise.resolve(authService.loginWithPassword(phone, password));
         replace(result.session);
-        navigate(homeForRole(result.session.role));
+        navigate(returnTo || homeForRole(result.session.role));
       }
     } catch (reason) {
       const code = reason instanceof Error ? reason.message : "";

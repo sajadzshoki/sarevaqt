@@ -5,7 +5,7 @@ import { Button } from "@/components/base/Button";
 import { BusinessModeSelect } from "@/components/profile/BusinessModeSelect";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
-import { homeForRole } from "@/lib/routes";
+import { homeForRole, loginPath, safeReturnTo } from "@/lib/routes";
 import { authService } from "@/services";
 import type { BusinessMode, OnboardingRole } from "@/types/models";
 
@@ -14,12 +14,13 @@ export function RoleScreen() {
   const [params] = useSearchParams();
   const { replace } = useSession();
   const phone = params.get("phone") ?? "";
+  const returnTo = safeReturnTo(params.get("returnTo"), "");
   const [role, setRole] = useState<OnboardingRole>("customer");
   const [mode, setMode] = useState<BusinessMode>("booking");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (!phone) return <Navigate to="/auth/login" replace />;
+  if (!phone) return <Navigate to={loginPath(returnTo)} replace />;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -28,7 +29,7 @@ export function RoleScreen() {
     try {
       const result = await Promise.resolve(authService.completeOnboarding(phone, role, mode));
       replace(result.session);
-      navigate(homeForRole(result.session.role));
+      navigate(returnTo || homeForRole(result.session.role));
     } catch {
       setError(t("auth.authError"));
     } finally {

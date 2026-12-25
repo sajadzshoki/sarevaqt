@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { BusinessCard } from "@/components/base/BusinessCard";
+import { CustomerBottomNav } from "@/components/customer/CustomerBottomNav";
 import { Button } from "@/components/base/Button";
 import { EmptyState } from "@/components/base/EmptyState";
 import { ErrorState } from "@/components/base/ErrorState";
@@ -62,6 +63,7 @@ export function FavoritesScreen() {
   const retry = () => setRevision((value) => value + 1);
 
   return (
+    <>
     <main className="flex flex-col gap-4 p-4 pb-nav pt-safe">
       <PageHeader title={t("profile.favorites.title")} description={t("profile.favorites.description")} onBack={() => navigate("/profile")} />
       <Select
@@ -119,5 +121,7 @@ export function FavoritesScreen() {
         </ul>
       )}
     </main>
+    <CustomerBottomNav />
+    </>
   );
 }

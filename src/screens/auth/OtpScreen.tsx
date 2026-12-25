@@ -4,7 +4,7 @@ import { Button } from "@/components/base/Button";
 import { Input } from "@/components/base/Input";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
-import { homeForRole } from "@/lib/routes";
+import { homeForRole, loginPath, safeReturnTo } from "@/lib/routes";
 import { authService } from "@/services";
 
 export function OtpScreen() {
@@ -13,11 +13,12 @@ export function OtpScreen() {
   const { replace } = useSession();
   const requestId = params.get("requestId") ?? "";
   const phone = params.get("phone") ?? "";
+  const returnTo = safeReturnTo(params.get("returnTo"), "");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (!requestId || !phone) return <Navigate to="/auth/login" replace />;
+  if (!requestId || !phone) return <Navigate to={loginPath(returnTo)} replace />;
 
   const verify = async (event: FormEvent) => {
     event.preventDefault();
@@ -27,9 +28,11 @@ export function OtpScreen() {
       const result = await Promise.resolve(authService.verifyOtp(requestId, code));
       replace(result.session);
       if (result.isNewUser) {
-        navigate(`/auth/role?${new URLSearchParams({ phone }).toString()}`);
+        const query = new URLSearchParams({ phone });
+        if (returnTo) query.set("returnTo", returnTo);
+        navigate(`/auth/role?${query.toString()}`);
       } else {
-        navigate(homeForRole(result.session.role));
+        navigate(returnTo || homeForRole(result.session.role));
       }
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "";
@@ -44,7 +47,9 @@ export function OtpScreen() {
     setBusy(true);
     try {
       const request = await Promise.resolve(authService.requestOtp(phone));
-      setParams({ requestId: request.requestId, phone });
+      const query = new URLSearchParams({ requestId: request.requestId, phone });
+      if (returnTo) query.set("returnTo", returnTo);
+      setParams(query);
       setCode("");
     } catch {
       setError(t("auth.authError"));
@@ -85,7 +90,7 @@ export function OtpScreen() {
         <Button variant="soft" size="sm" disabled={busy} onClick={resend}>
           {t("auth.resend")}
         </Button>
-        <Button variant="soft" size="sm" onClick={() => navigate("/auth/login")}>
+        <Button variant="soft" size="sm" onClick={() => navigate(loginPath(returnTo))}>
           {t("auth.changePhone")}
         </Button>
       </div>
