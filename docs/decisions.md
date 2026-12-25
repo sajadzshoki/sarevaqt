@@ -282,6 +282,23 @@ Each decision: date, decision, reason. Visual decisions live in
   Subsequent city changes are only in Profile → Location; the developer-only scenario controls are not
   product navigation. (CUS-5 and user-approved A group.)
 
+## 2026-12-24 — Phase 6(c) mobile business and booking (B)
+
+- **D63 — Booking-mode contact privacy.** For a `booking` business, `phone`, exact `addressText`,
+  `mapPin`, coordinates and directions are exposed only when the signed-in customer owns a
+  `confirmed` or `completed` booking for that business, or when the viewer is an authorized owner,
+  staff member or admin. Other viewers receive a public projection with `contactVisibility: "public"`;
+  `address` remains the city/neighborhood label and the private fields are removed at the service/data
+  boundary. Showcase is unchanged and retains its existing contact/directions behavior. The mock and
+  API client projections share the same rule; the real API server must enforce it too (that server-side
+  enforcement remains a separate open item). (CUS-26.)
+- **D64 — Full-screen booking and gallery presentation.** Booking keeps its existing history steps and
+  `JalaliDayStrip`, but the sheet is full-screen with a fixed safe-area footer for login/confirm,
+  payment or confirmation actions. Business galleries use touch swipe and position dots. The service
+  price chevron is grouped and right-pointing on the right side of the price. D41 is superseded only
+  for sheet presentation; its Back/draft behavior and the booking day strip are preserved. (CUS-22,
+  CUS-27, CUS-28.)
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - Hero follows the reference image (illustration physical right, headline left); the management

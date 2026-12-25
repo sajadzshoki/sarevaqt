@@ -10,7 +10,15 @@
   "mapPin": "تهران، ونک، باشگاه اسپرت لایف",
   "distanceKm": 1.2,
   "isOpen": true,
-  "gallery": { "coverUrl": "/media/businesses/sportlife-cover.jpg", "count": 8 },
+  "gallery": {
+    "coverUrl": "/media/businesses/sportlife-cover.jpg",
+    "count": 3,
+    "images": [
+      "/media/businesses/sportlife-cover.jpg",
+      "/media/services/hair.jpg",
+      "/media/services/nails.jpg"
+    ]
+  },
   "about": "باشگاه اسپرت لایف با فضای مدرن و مربیان باتجربه، خدمات ورزشی و یوگا ارائه می‌دهد.",
   "serviceCount": 2,
   "services": [

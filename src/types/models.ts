@@ -271,7 +271,9 @@ export interface BusinessDetail {
   address: string;
   distanceKm: number;
   isOpen: boolean;
-  gallery: { coverUrl: string; count: number };
+  gallery: { coverUrl: string; count: number; images?: string[] };
+  /** Set by the service projection; absent in older API payloads means full. */
+  contactVisibility?: "full" | "public";
   about: string;
   serviceCount: number;
   services: Service[];

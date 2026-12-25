@@ -27,10 +27,10 @@ Notification: Event → Template → Recipients → Notification (delivery log)
 
 | Entity | Key fields |
 |---|---|
-| **User** | `id`, `phone`, `role` (customer/business/staff/admin), `name`, `avatarUrl?`, `cityId` (required), `neighborhoodId?`, `addressText?`, `lat?`, `lng?`, `passwordSet?`, `businessId?`, `businessMode?`, `favoriteBusinessIds`, **`createdAt`** (deterministic first-N ordering; legacy accounts are backfilled) |
+| **User** | `id`, `phone`, `role` (customer/business/staff/admin), `name`, `avatarUrl?`, `cityId` (required), `citySelected?` (one-time first-use confirmation), `neighborhoodId?`, `addressText?`, `lat?`, `lng?`, `passwordSet?`, `businessId?`, `businessMode?`, `favoriteBusinessIds`, **`createdAt`** (deterministic first-N ordering; legacy accounts are backfilled) |
 | **Province / City / Neighborhood** | `id`, `name`, `provinceId?`, `cityId?`, `active` (admin-managed, ADM-3) |
 | **PlatformPolicy** | `cancellationFreeHours` (seed 6), `depositRefundPercent` (0), `noShowRefundPercent` (0), `commissionRateDefault`, `depositMin`/`depositMax` (percent-or-fixed limits, ADM-7/8/9) — admin-editable data, never constants (D26) |
-| **Business** | `id`, `ownerId`, `name`, `categoryId`, `addressText`, `provinceId`, `cityId`, `neighborhoodId`, `mapPin`, `lat?`, `lng?`, `phone` (required for showcase), `gallery`, `rating`, `reviewCount`, `verified`, `status`, **`mode`** (`booking` \| `showcase`, BIZ-16), **`bookingHorizonDays?`** (default 30; editable in Phase 5, BIZ-7/CUS-23), `commissionRateOverride?` (falls back to platform default in booking mode), `revenueModel` kept only as reporting metadata |
+| **Business** | `id`, `ownerId`, `name`, `categoryId`, `addressText`, `provinceId`, `cityId`, `neighborhoodId`, `mapPin`, `lat?`, `lng?`, `phone` (required for showcase), `gallery` (`coverUrl`, `count`, optional `images[]`), `contactVisibility?` (`full` \| `public`, set by the service projection), `rating`, `reviewCount`, `verified`, `status`, **`mode`** (`booking` \| `showcase`, BIZ-16), **`bookingHorizonDays?`** (default 30; editable in Phase 5, BIZ-7/CUS-23), `commissionRateOverride?` (falls back to platform default in booking mode), `revenueModel` kept only as reporting metadata |
 | **Service** | `id`, `businessId`, `name`, `durationMinutes?` and `price?` (optional in showcase catalog; booking-mode validation in BIZ-19), `imageUrl?`, `active`, **`paymentMode`** (`none` \| `deposit`, booking mode only), **`depositKind?`** (`percent` \| `fixed`), **`depositValue?`** — optional deposit, never above `price`; only the deposit is charged online and the remainder is paid at the business (D21/D37) |
 | **BusinessCustomer** | `id`, `businessId`, `customerId?`, `phone` (required for manual addition), `createdAt` — BIZ-20; a manually added customer can review without a booking |
 | **Staff** | `id`, `businessId`, `userId?`, `name`, `permissions` (manage own bookings / view all), `active`, **`serviceIds?`** (capable services; omitted/empty legacy value means all business services) |
@@ -62,6 +62,11 @@ Notification: Event → Template → Recipients → Notification (delivery log)
   helper and remain cancellable/reviewable.
 - `Business.phone` is required for showcase. Directions use `mapPin` when present, otherwise
   `addressText`; the directions button is hidden only when both are missing (D31).
+- For booking-mode public detail, `address` is the city/neighborhood label. `projectBusinessPrivacy`
+  removes `phone`, exact `addressText`, `mapPin`, `lat` and `lng` unless the viewer has a confirmed or
+  completed booking for that business or is an authorized owner/staff/admin. Showcase remains full;
+  `contactVisibility` tells the UI which projection it received (D63). The API server must apply the
+  same rule rather than relying on the client projection.
 - `User.lat`/`lng` are retained for optional browser geolocation and a future business-onboarding map
   picker; no map picker is required in Phase 3. City is required and neighborhood is optional.
 - `Review.bookingId` is required for booking-mode reviews. A business can manually add a customer by

@@ -11,7 +11,13 @@
   "isOpen": true,
   "gallery": {
     "coverUrl": "/media/businesses/aria-cover.jpg",
-    "count": 12
+    "count": 4,
+    "images": [
+      "/media/businesses/aria-cover.jpg",
+      "/media/services/makeup.jpg",
+      "/media/services/nails.jpg",
+      "/media/services/hair.jpg"
+    ]
   },
   "about": "سالن زیبایی آریا با تیمی حرفه‌ای و استفاده از بهترین محصولات، خدمات متنوع آرایشی و زیبایی ارائه می‌دهد.",
   "serviceCount": 12,

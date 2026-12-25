@@ -11,7 +11,15 @@
     "mapPin": "تهران، شریعتی، کلینیک سلامت پلاس",
     "distanceKm": 2.4,
     "isOpen": true,
-    "gallery": { "coverUrl": "/media/businesses/sportlife-cover.jpg", "count": 5 },
+    "gallery": {
+      "coverUrl": "/media/businesses/sportlife-cover.jpg",
+      "count": 3,
+      "images": [
+        "/media/businesses/sportlife-cover.jpg",
+        "/media/services/makeup.jpg",
+        "/media/services/nails.jpg"
+      ]
+    },
     "about": "کلینیک سلامت پلاس با مشاوره‌های تخصصی سلامت و تغذیه در خدمت شماست.",
     "serviceCount": 1,
     "services": [
@@ -37,7 +45,15 @@
     "mapPin": "تهران، ونک، آتوکار",
     "distanceKm": 3.1,
     "isOpen": true,
-    "gallery": { "coverUrl": "/media/businesses/aria-cover.jpg", "count": 4 },
+    "gallery": {
+      "coverUrl": "/media/businesses/aria-cover.jpg",
+      "count": 3,
+      "images": [
+        "/media/businesses/aria-cover.jpg",
+        "/media/services/hair.jpg",
+        "/media/services/nails.jpg"
+      ]
+    },
     "about": "آتوکار خدمات کارواش و تعمیر خودرو را با وقت قبلی ارائه می‌دهد.",
     "serviceCount": 2,
     "services": [
@@ -64,7 +80,15 @@
     "mapPin": "شیراز، فردوسی، زیبایی آریا",
     "distanceKm": 1.4,
     "isOpen": true,
-    "gallery": { "coverUrl": "/media/businesses/aria-cover.jpg", "count": 6 },
+    "gallery": {
+      "coverUrl": "/media/businesses/aria-cover.jpg",
+      "count": 3,
+      "images": [
+        "/media/businesses/aria-cover.jpg",
+        "/media/services/nails.jpg",
+        "/media/services/hair.jpg"
+      ]
+    },
     "about": "سالن زیبایی آریای شیراز با خدمات ناخن و مراقبت پوست.",
     "serviceCount": 1,
     "services": [

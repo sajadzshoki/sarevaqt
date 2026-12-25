@@ -211,6 +211,24 @@ export function BookingSheet({
 
   const confirmed = step === "confirmed" && booking?.status === "confirmed";
   const checkout = step === "payment" && booking?.status === "checkout";
+  const footer = confirmed && booking ? (
+    <Button onClick={() => navigate("/appointments")}>{t("booking.viewAppointments")}</Button>
+  ) : checkout && booking ? (
+    <Button onClick={payDeposit} disabled={submitting}>
+      {submitting ? t("common.loading") : t("booking.payDeposit")}
+    </Button>
+  ) : !session.userId ? (
+    <Button size="lg" block onClick={onRequireLogin}>{t("auth.loginTitle")}</Button>
+  ) : (
+    <Button
+      size="lg"
+      block
+      disabled={selectedServices.length === 0 || !draft.date || !slot || submitting}
+      onClick={createBooking}
+    >
+      {submitting ? t("common.loading") : t("booking.confirm")}
+    </Button>
+  );
 
   return (
     <BottomSheet
@@ -218,6 +236,8 @@ export function BookingSheet({
       onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}
       title={t("booking.title")}
       description={t("booking.subtitle")}
+      fullScreen
+      footer={footer}
     >
       {confirmed && booking ? (
         <Card className="flex flex-col gap-3 p-4 text-center">
@@ -226,7 +246,6 @@ export function BookingSheet({
           <p className="text-body text-text">
             {t("booking.totalPrice")}: {t("common.price", { amount: formatNumber(booking.totalPrice) })}
           </p>
-          <Button onClick={() => navigate("/appointments")}>{t("booking.viewAppointments")}</Button>
         </Card>
       ) : checkout && booking ? (
         <div className="flex flex-col gap-4">
@@ -236,13 +255,10 @@ export function BookingSheet({
             <p className="text-body text-text-muted">{t("booking.depositHint")}</p>
             {paymentFailed && <p role="alert" className="text-body text-danger">{t("booking.paymentFailed")}</p>}
             {error && <p role="alert" className="text-body text-danger">{error}</p>}
-            <Button onClick={payDeposit} disabled={submitting}>
-              {submitting ? t("common.loading") : t("booking.payDeposit")}
-            </Button>
           </Card>
         </div>
       ) : (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
           <section className="flex flex-col gap-3" aria-label={t("booking.servicesLabel")}>
             <div>
               <h2 className="text-section text-text">{t("booking.servicesLabel")}</h2>
@@ -346,18 +362,6 @@ export function BookingSheet({
 
           <BookingSummary services={selectedServices} date={draft.date} slot={slot} staff={staff} booking={booking} />
           {error && <p role="alert" className="text-body text-danger">{error}</p>}
-          {!session.userId ? (
-            <Button size="lg" block onClick={onRequireLogin}>{t("auth.loginTitle")}</Button>
-          ) : (
-            <Button
-              size="lg"
-              block
-              disabled={selectedServices.length === 0 || !draft.date || !slot || submitting}
-              onClick={createBooking}
-            >
-              {submitting ? t("common.loading") : t("booking.confirm")}
-            </Button>
-          )}
         </div>
       )}
     </BottomSheet>

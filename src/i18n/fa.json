@@ -166,6 +166,14 @@
   },
   "business": {
     "imageCounter": "{current}/{total}",
+    "gallery": {
+      "label": "گالری عکس‌های {name}",
+      "positions": "موقعیت عکس‌ها",
+      "goTo": "رفتن به عکس {index}"
+    },
+    "contact": {
+      "title": "تماس و موقعیت"
+    },
     "open": "باز است",
     "closed": "بسته است",
     "tabs": {

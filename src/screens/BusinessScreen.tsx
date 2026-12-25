@@ -9,7 +9,6 @@ import {
   IconLocation,
   IconMapPin,
   IconParking,
-  IconPhoto,
   IconRosetteDiscountCheckFilled,
   IconShare,
   IconWifi,
@@ -17,6 +16,8 @@ import {
 } from "@tabler/icons-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { BusinessGallery } from "@/components/business/BusinessGallery";
+import { BusinessContactCard } from "@/components/business/BusinessContactCard";
 import { BusinessInfo } from "@/components/business/BusinessInfo";
 import { BusinessReviews } from "@/components/business/BusinessReviews";
 import { BusinessServiceList } from "@/components/business/BusinessServiceList";
@@ -31,7 +32,6 @@ import { Chip } from "@/components/base/Chip";
 import { EmptyState } from "@/components/base/EmptyState";
 import { FavoriteButton } from "@/components/base/FavoriteButton";
 import { IconButton } from "@/components/base/IconButton";
-import { Photo } from "@/components/base/Photo";
 import { PageHeader } from "@/components/base/PageHeader";
 import { Rating } from "@/components/base/Rating";
 import { Tabs, type TabItem } from "@/components/base/Tabs";
@@ -42,7 +42,6 @@ import type { AmenityKey } from "@/types/models";
 import { t } from "@/i18n";
 import { bookingReturnTarget, emptyBookingDraft, readBookingDraft, writeBookingDraft, type BookingDraft } from "@/lib/bookingDraft";
 import { formatDecimal, formatNumber } from "@/lib/format";
-import { mediaUrl } from "@/lib/media";
 import { loginPath } from "@/lib/routes";
 import { useScrolledPast } from "@/lib/useScrolledPast";
 
@@ -235,16 +234,9 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
       />
 
       <div className="vt-cover relative h-72 overflow-hidden">
-        <Photo src={mediaUrl(business.gallery.coverUrl)} eager className="size-full" imageClassName="parallax" />
+        <BusinessGallery gallery={business.gallery} name={business.name} eager imageClassName="parallax" />
         <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-cover" />
         <span ref={sentinelRef} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-26 h-px" />
-        <span className="absolute bottom-12 end-4 inline-flex items-center gap-1.5 rounded-full bg-scrim px-3 py-1 text-small font-bold text-on-primary">
-          <IconPhoto className="icon-sm" aria-hidden="true" />
-          {t("business.imageCounter", {
-            current: formatNumber(1),
-            total: formatNumber(business.gallery.count),
-          })}
-        </span>
       </div>
 
       <main className="vt-panel relative -mt-8 flex flex-col gap-5 rounded-t-xl border-t border-border bg-bg bg-gradient-page px-4 pb-cta pt-5">
@@ -297,6 +289,8 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
             </Chip>
           )}
         </div>
+
+        {!showcase ? <BusinessContactCard business={business} /> : null}
 
         <section className="enter enter-3 flex flex-col gap-3">
           <Tabs label={t("business.tabs.label")} items={tabs} value={tab} onChange={setTab} />
