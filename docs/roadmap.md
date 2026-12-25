@@ -29,17 +29,15 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 - [x] PROF-1, PROF-2, PROF-3, PROF-4, PROF-5, PROF-6, PROF-7
 - [x] BIZ-16, BIZ-19 — mode selection/settings and switch guards in new Phase 3 screens only;
   approved screens stay unchanged
-- [ ] CUS-21 — the Phase 3 online-booking filter and list labels are implemented in the new
-  favorites screen; full search/review discovery and manual-customer review creation remain in
-  the later customer/business phases
+- [x] CUS-21 — the Phase 3 online-booking filter/list labels were complemented by Phase 4 discovery,
+  bookmarks and customer review paths; BIZ-20 customer management remains in the business phase
 
 ## Phase 4 — customer
 
 - [x] CUS-1, CUS-2, CUS-3, CUS-4, CUS-5
 - [x] CUS-6, CUS-7, CUS-8, CUS-9
 - [x] CUS-10, CUS-11, CUS-12, CUS-13, CUS-14, CUS-15, CUS-16a, CUS-16b
-- [ ] CUS-17, CUS-18, CUS-20
-- [ ] CUS-19
+- [x] CUS-17, CUS-18, CUS-19, CUS-20
 
 ## Phase 5 — business and staff
 

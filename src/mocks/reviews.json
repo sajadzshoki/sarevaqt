@@ -2,6 +2,8 @@
   {
     "id": "review-1",
     "customerId": "customer-ali",
+    "customerName": "علی مشتری",
+    "customerAvatarUrl": "/media/customers/ali.jpg",
     "businessId": "aria-beauty",
     "businessName": "سالن زیبایی آریا",
     "businessCoverUrl": "/media/businesses/aria-cover.jpg",
@@ -14,6 +16,8 @@
   {
     "id": "review-2",
     "customerId": "customer-ali",
+    "customerName": "علی مشتری",
+    "customerAvatarUrl": "/media/customers/ali.jpg",
     "businessId": "sport-life",
     "businessName": "باشگاه اسپرت لایف",
     "businessCoverUrl": "/media/businesses/sportlife-cover.jpg",

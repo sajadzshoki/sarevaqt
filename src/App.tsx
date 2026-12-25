@@ -22,6 +22,7 @@ import { runTransition, supportsViewTransitions } from "@/lib/motion";
 import { useTheme } from "@/lib/useTheme";
 import { BusinessScreen } from "@/screens/BusinessScreen";
 import { BookingScreen } from "@/screens/BookingScreen";
+import { AppointmentsScreen } from "@/screens/AppointmentsScreen";
 import { HomeScreen } from "@/screens/HomeScreen";
 import { ManageScreen } from "@/screens/ManageScreen";
 import { SearchScreen } from "@/screens/SearchScreen";
@@ -197,6 +198,7 @@ function AppShell() {
                 />
                 <Route path="/business" element={<ManageScreen entering={entering} />} />
                 <Route element={<ProtectedLayout />}>
+                  <Route path="/appointments" element={<AppointmentsScreen />} />
                   <Route path="/profile" element={<ProfileScreen />} />
                   <Route path="/profile/favorites" element={<FavoritesScreen />} />
                   <Route path="/profile/reviews" element={<ReviewsScreen />} />

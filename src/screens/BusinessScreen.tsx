@@ -22,6 +22,7 @@ import { BusinessInfo } from "@/components/business/BusinessInfo";
 import { BusinessReviews } from "@/components/business/BusinessReviews";
 import { BusinessServiceList } from "@/components/business/BusinessServiceList";
 import { ShowcaseActions } from "@/components/business/ShowcaseActions";
+import { ReviewForm } from "@/components/reviews/ReviewForm";
 import { AmenityTile } from "@/components/base/AmenityTile";
 import { BrandMark } from "@/components/base/BrandMark";
 import { Button } from "@/components/base/Button";
@@ -59,10 +60,10 @@ interface BusinessScreenProps {
 export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
   const business = useBusinessDetail(id);
   const navigate = useNavigate();
-  const reviews = useBusinessReviews(id);
   const { favorites, toggle } = useFavorites();
-  // Tabs change the active state only; the content below stays on services at this stage.
   const [tab, setTab] = useState("services");
+  const [reviewsRevision, setReviewsRevision] = useState(0);
+  const reviews = useBusinessReviews(id, reviewsRevision);
   // Once the panel reaches the header, the header turns to glass and shows the name.
   const [sentinelRef, scrolled] = useScrolledPast<HTMLSpanElement>();
 
@@ -196,6 +197,16 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
               />
             )}
             {tab === "reviews" && <BusinessReviews reviews={reviews} />}
+            {tab === "reviews" && showcase && (
+              <Card className="flex flex-col gap-3 p-4">
+                <h2 className="text-section text-text">{t("appointments.writeReview")}</h2>
+                <ReviewForm
+                  businessId={id}
+                  source="manual_customer"
+                  onCreated={() => setReviewsRevision((value) => value + 1)}
+                />
+              </Card>
+            )}
             {tab === "info" && <BusinessInfo business={business} />}
           </div>
         </section>

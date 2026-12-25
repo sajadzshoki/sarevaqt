@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateSlots, depositForService, refundForBooking } from "./booking";
+import { calculateSlots, depositForService, refundForBooking, validateDepositConfiguration } from "./booking";
 import type { Booking, BusinessDetail, ModeBooking, Service } from "@/types/models";
 
 const service: Service = {
@@ -52,6 +52,8 @@ function booking(patch: Partial<Booking> = {}): Booking {
     status: "confirmed",
     source: "online",
     serviceName: service.name,
+    businessName: business.name,
+    businessCoverUrl: business.gallery.coverUrl,
     serviceSnapshot: service,
     servicePrice: service.price!,
     depositAmount: 100_000,
@@ -74,6 +76,13 @@ describe("deposit calculations", () => {
 
   it("rounds percent deposits to integer Toman", () => {
     expect(depositForService({ ...service, price: 101, depositValue: 50 })).toBe(51);
+  });
+
+  it("rejects values outside admin limits or above the service price", () => {
+    const limits = { depositMinPercent: 0, depositMaxPercent: 50, depositMinFixed: 0, depositMaxFixed: 5_000_000 };
+    expect(validateDepositConfiguration(service, limits)).toBe(true);
+    expect(validateDepositConfiguration({ ...service, depositKind: "fixed", depositValue: 2_000_000 }, limits)).toBe(false);
+    expect(validateDepositConfiguration({ ...service, depositValue: 80 }, limits)).toBe(false);
   });
 });
 

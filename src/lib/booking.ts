@@ -40,6 +40,25 @@ export function balanceForService(service: Service): number {
   return Math.max(0, (service.price ?? 0) - depositForService(service));
 }
 
+export interface DepositLimits {
+  depositMinPercent: number;
+  depositMaxPercent: number;
+  depositMinFixed: number;
+  depositMaxFixed: number;
+}
+
+/** Validate admin limits and the service-price ceiling before creating a booking. */
+export function validateDepositConfiguration(service: Service, limits: DepositLimits): boolean {
+  if (service.paymentMode !== "deposit") return true;
+  const value = service.depositValue;
+  const price = service.price ?? 0;
+  if (value == null || value < 0) return false;
+  if (service.depositKind === "percent") {
+    return value >= limits.depositMinPercent && value <= limits.depositMaxPercent && value <= 100;
+  }
+  return value >= limits.depositMinFixed && value <= limits.depositMaxFixed && value <= price;
+}
+
 function isoAt(day: Date, minute: number): string {
   const hours = Math.floor(minute / 60).toString().padStart(2, "0");
   const minutes = (minute % 60).toString().padStart(2, "0");
@@ -117,7 +136,7 @@ export function refundForBooking(
   if (by === "business") return deposit;
   const policy: CancellationPolicy = booking.cancellationPolicy;
   if (status === "no_show") {
-    return Math.min(deposit, Math.round((deposit * policy.noShowRefundPercent) / 100));
+    return Math.min(deposit, Math.max(0, Math.round((deposit * policy.noShowRefundPercent) / 100)));
   }
   const start = new Date(booking.startsAt).getTime();
   const now = new Date(serverTime).getTime();

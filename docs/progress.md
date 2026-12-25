@@ -1,17 +1,26 @@
 # Progress
 
-**Phase:** 4 — customer. Phase 3 approved; Phase 4 implementation started 2026-12-24.
-**Next:** Implement discovery/search, the showcase-aware business page, booking/deposit-payment mock,
-and appointments/reviews as four committed parts, then push Phase 4.
+**Phase:** 4 — customer. Phase 4 implementation complete 2026-12-24; awaiting phase review/approval.
+**Next:** Report and push Phase 4; Phase 5 business/staff work has not started.
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Phase 4 complete: discovery/search, business/showcase, deposit-only booking/payment,
+  and appointments/reviews are implemented in four part commits. Final verification passed TypeScript,
+  ESLint, seven Vitest tests, all four Phase 4 browser suites, Phase 3 smoke/edge/responsive/API
+  regressions, both builds, and approved-screen visual comparison (known raster-noise floor only).
+- 2026-12-24 — Phase 4 (d) appointments/reviews: added the protected customer appointments route with
+  own-only booking/review data, statuses, checkout retry, cancellation confirmation and deposit-only
+  refund messaging, plus completed-booking review creation. Showcase reviews use the manual-customer
+  eligibility path and refresh public reviews immediately; duplicate booking reviews are rejected.
+  CUS-17 through CUS-20 and CUS-21 are checked; BIZ-20 management and business no-show marking remain
+  later-phase work. Verification: `PHASE4_APPOINTMENTS_OK`; D40 records the UI defaults.
 - 2026-12-24 — Phase 4 (c) booking/deposit mock: added service/date/time and optional-staff
   selection, schedule/overlap slot calculation, authenticated booking creation, automatic confirmation
   for no-online-payment services, and percent/fixed deposit checkout with local success/failure and
   retry. Bookings keep service, price, deposit, paid amount, remainder, policy and commission snapshots;
   no card data or provider call is used. Persisted bookings now participate in showcase switch guards.
-  CUS-10 through CUS-16b are checked. Verification: six Vitest booking tests, `PHASE4_BOOKING_OK`,
+  CUS-10 through CUS-16b are checked. Verification: seven Vitest booking tests, `PHASE4_BOOKING_OK`,
   TypeScript, ESLint and both builds. D38/D39 record rounding, slot and checkout defaults.
 - 2026-12-24 — Phase 4 (b) business/showcase: preserved the approved booking-mode layout and added
   functional services/reviews/info tabs, public business reviews, shared favorites, detail pages for

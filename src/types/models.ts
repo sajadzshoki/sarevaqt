@@ -126,6 +126,8 @@ export interface Booking extends ModeBooking {
   serviceId: string;
   staffId?: string;
   serviceName: string;
+  businessName: string;
+  businessCoverUrl: string;
   serviceSnapshot: Service;
   /** Integer Toman snapshots. */
   servicePrice: number;
@@ -243,6 +245,14 @@ export interface DashboardData {
   income: { amount: number; growthPercent: number; monthlySeries: number[] };
   today: { total: number; pending: number; completed: number; cancelled: number };
   latestAppointments: Appointment[];
+}
+
+export interface BusinessCustomer {
+  id: string;
+  businessId: string;
+  customerId?: string;
+  phone: string;
+  createdAt: string;
 }
 
 export interface ProfileReview {

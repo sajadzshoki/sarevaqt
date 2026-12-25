@@ -103,9 +103,18 @@ export interface AuthService {
   logout(): MaybePromise<void>;
 }
 
+export interface CreateReviewInput {
+  businessId: string;
+  bookingId?: string;
+  rating: number;
+  text: string;
+  source?: "booking" | "manual_customer";
+}
+
 export interface ReviewService {
   listMine(): MaybePromise<ProfileReview[]>;
   listForBusiness(businessId: string): MaybePromise<BusinessReview[]>;
+  create(input: CreateReviewInput): MaybePromise<BusinessReview>;
 }
 
 export interface BusinessModeService {

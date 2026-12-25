@@ -119,13 +119,18 @@ Each decision: date, decision, reason. Visual decisions live in
   no-show, and 100% for business cancellation. Commission remains a percent of the deposit only.
   (User correction and OQ-15 answer.)
 - **D38 — Booking mock calculation defaults.** Percent deposits are rounded to the nearest integer
-  Toman and fixed/percent values are capped at the service price; a missing/zero deposit means no
-  online charge. Slots use 30-minute increments inside active schedule windows, with no buffer.
+  Toman; invalid configurations outside admin limits or above the service price are rejected at
+  booking creation, while the pure calculation remains defensively capped. A zero deposit means no
+  online charge; deposit mode requires a valid value. Slots use 30-minute increments inside active schedule windows, with no buffer.
   Staff is optional and defaults to no preferred staff member. These are UI/mock defaults, not
   admin policy constants; platform policy remains in mock data. (Phase 4 (c).)
 - **D39 — Checkout boundary.** A deposit booking remains in transient `checkout` until payment
   succeeds; failure leaves it retryable. No card fields or provider request are implemented. The
   customer must be signed in, and only their own bookings are returned. (Phase 4 (c).)
+- **D40 — Appointments and review UI defaults.** The appointments list includes transient checkout
+  rows so a failed deposit can be retried. The review form starts at five stars; booking reviews
+  require a completed owned booking and one review per booking, while showcase reviews require a
+  matching manual-customer record. Business no-show marking remains later-phase work (OQ-12). (Phase 4 (d).)
 
 ## Earlier (Stage 1–2, before this document existed)
 

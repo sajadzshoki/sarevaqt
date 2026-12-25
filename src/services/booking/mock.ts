@@ -4,7 +4,7 @@ import { readBookings, readPaymentOutcome, readPayments, writeBookings, writePay
 import { readBusinessMode } from "@/mocks/modeStore";
 import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import { readJson } from "@/mocks/store";
-import { balanceForService, calculateSlots, depositForService, refundForBooking } from "@/lib/booking";
+import { balanceForService, calculateSlots, depositForService, refundForBooking, validateDepositConfiguration } from "@/lib/booking";
 import type { Booking, BusinessDetail, Payment, Session, Service } from "@/types/models";
 import type { BookingService, CreateBookingInput, SlotRequest } from "../types";
 import { guestSession } from "../session/defaults";
@@ -34,6 +34,7 @@ export const mockBookingService: BookingService = {
     if (readScenario() === "empty") return [];
     const value = context(request.businessId, request.serviceId);
     if (!value) return [];
+    if (request.staffId && !value.business.staff?.some((staff) => staff.id === request.staffId && staff.active)) return [];
     const bookings = [...(value.business.bookings ?? []), ...readBookings()];
     return calculateSlots({
       business: value.business,
@@ -53,6 +54,10 @@ export const mockBookingService: BookingService = {
     const value = context(input.businessId, input.serviceId);
     if (!value || (value.business.mode ?? "booking") === "showcase") throw new Error("booking:not_available");
     const { business, service } = value;
+    if (!validateDepositConfiguration(service, policy)) throw new Error("booking:invalid_deposit");
+    if (input.staffId && !business.staff?.some((staff) => staff.id === input.staffId && staff.active)) {
+      throw new Error("booking:invalid_staff");
+    }
     const startsAt = new Date(input.startsAt);
     if (Number.isNaN(startsAt.getTime())) throw new Error("booking:invalid_slot");
     const bookings = [...readBookings()];
@@ -78,6 +83,8 @@ export const mockBookingService: BookingService = {
       status: depositAmount > 0 ? "checkout" : "confirmed",
       source: "online",
       serviceName: service.name,
+      businessName: business.name,
+      businessCoverUrl: business.gallery.coverUrl,
       serviceSnapshot: { ...service },
       servicePrice: service.price ?? 0,
       depositAmount,
@@ -108,11 +115,15 @@ export const mockBookingService: BookingService = {
   async pay(bookingId: string) {
     assertScenario();
     await scenarioDelay();
+    const session = currentSession();
+    if (!session.userId) throw new Error("booking:authentication_required");
     const bookings = readBookings();
     const booking = bookings.find((item) => item.id === bookingId);
     const payments = readPayments();
     const payment = payments.find((item) => item.bookingId === bookingId);
-    if (!booking || !payment || booking.status !== "checkout") throw new Error("booking:payment_unavailable");
+    if (!booking || booking.customerId !== session.userId || !payment || booking.status !== "checkout") {
+      throw new Error("booking:payment_unavailable");
+    }
     const outcome = readPaymentOutcome();
     const succeeded = outcome === "succeeded";
     const updatedPayment: Payment = { ...payment, status: outcome, paidAt: succeeded ? scenarioNow().toISOString() : undefined };

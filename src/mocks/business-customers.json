@@ -1,0 +1,9 @@
+[
+  {
+    "id": "business-customer-sport-ali",
+    "businessId": "sport-life",
+    "customerId": "customer-ali",
+    "phone": "09120000001",
+    "createdAt": "2025-12-01T12:00:00+03:30"
+  }
+]
