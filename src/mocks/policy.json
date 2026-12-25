@@ -1,0 +1,10 @@
+{
+  "cancellationFreeHours": 6,
+  "depositRefundPercent": 0,
+  "noShowRefundPercent": 0,
+  "commissionRateDefault": 10,
+  "depositMinPercent": 0,
+  "depositMaxPercent": 50,
+  "depositMinFixed": 0,
+  "depositMaxFixed": 5000000
+}

@@ -1,30 +1,26 @@
-import businessJson from "@/mocks/business.json";
-import extraJson from "@/mocks/business-extra.json";
-import showcaseJson from "@/mocks/business-showcase.json";
+import { findBusinessDetail } from "@/mocks/businessDirectory";
+import { readBookings } from "@/mocks/bookingStore";
 import { readBusinessMode } from "@/mocks/modeStore";
-import { readScenario, scenarioDelay } from "@/mocks/scenario";
+import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import type { BusinessDetail } from "@/types/models";
 import type { BusinessService, MaybePromise } from "../types";
-
-const base = businessJson as BusinessDetail;
-const showcase = showcaseJson as BusinessDetail;
-const extra = extraJson as BusinessDetail[];
 
 function payload(detail: BusinessDetail): BusinessDetail {
   const mode = readBusinessMode(detail.id, detail.mode ?? "booking");
   if (readScenario() === "empty") {
     return { ...detail, mode, services: [], amenities: [], serviceCount: 0, about: "" };
   }
-  return { ...detail, mode };
+  return {
+    ...detail,
+    mode,
+    bookings: [...(detail.bookings ?? []), ...readBookings().filter((booking) => booking.businessId === detail.id)],
+    serverTime: scenarioNow().toISOString(),
+  };
 }
 
 export const mockBusinessService: BusinessService = {
   getBusinessDetail(id: string): MaybePromise<BusinessDetail | null> {
-    const detail = id === base.id
-      ? base
-      : id === showcase.id
-        ? showcase
-        : extra.find((item) => item.id === id) ?? null;
+    const detail = findBusinessDetail(id);
     if (readScenario() === "error") return Promise.reject(new Error("scenario: error"));
     if (readScenario() === "slow") return scenarioDelay().then(() => (detail ? payload(detail) : null));
     return detail ? payload(detail) : null;

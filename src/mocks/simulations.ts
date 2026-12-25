@@ -1,6 +1,7 @@
 /** Mock-only events emitted by the dev panel for later notification/payment flows. */
 import { readJson, writeJson } from "./store";
 import { scenarioNow } from "./scenario";
+import { writePaymentOutcome } from "./bookingStore";
 
 export type SimulationKind = "booking.created" | "payment.succeeded" | "payment.failed";
 
@@ -21,6 +22,8 @@ export function emitSimulation(kind: SimulationKind): SimulatedEvent {
     at: scenarioNow().toISOString(),
   };
   writeJson("simulations", [...readSimulations(), event]);
+  if (kind === "payment.succeeded") writePaymentOutcome("succeeded");
+  if (kind === "payment.failed") writePaymentOutcome("failed");
   window.dispatchEvent(new CustomEvent("sarvaght:simulation", { detail: event }));
   return event;
 }

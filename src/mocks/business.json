@@ -57,5 +57,9 @@
   "scheduleRules": [
     { "id": "schedule-saturday", "weekday": 0, "startMinute": 600, "endMinute": 1200, "active": true }
   ],
+  "staff": [
+    { "id": "staff-ali", "businessId": "aria-beauty", "name": "علی رضایی", "active": true },
+    { "id": "staff-maryam", "businessId": "aria-beauty", "name": "مریم احمدی", "active": true }
+  ],
   "bookings": []
 }

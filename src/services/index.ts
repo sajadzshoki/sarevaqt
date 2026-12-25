@@ -7,6 +7,7 @@ export * from "@/services/impl";
 export type {
   AuthResult,
   AuthService,
+  BookingService,
   BusinessModeService,
   BusinessService,
   DashboardService,

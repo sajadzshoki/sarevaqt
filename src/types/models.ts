@@ -113,10 +113,57 @@ export interface ModeBooking {
   businessId?: string;
   customerId?: string;
   serviceId?: string;
+  staffId?: string;
   startsAt: string;
   endsAt: string;
-  status: "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show";
+  status: "checkout" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show";
   source: "online" | "manual";
+}
+
+export interface Booking extends ModeBooking {
+  businessId: string;
+  customerId: string;
+  serviceId: string;
+  staffId?: string;
+  serviceName: string;
+  serviceSnapshot: Service;
+  /** Integer Toman snapshots. */
+  servicePrice: number;
+  depositAmount: number;
+  paidTotal: number;
+  balanceDueAtBusiness: number;
+  createdAt: string;
+  cancellationPolicy: CancellationPolicy;
+  commissionRate: number;
+  cancelledBy?: "customer" | "business" | "staff";
+  refundedAmount?: number;
+}
+
+export interface Payment {
+  id: string;
+  bookingId: string;
+  /** The online deposit only, never the service balance. */
+  amount: number;
+  kind: "deposit";
+  status: "pending" | "succeeded" | "failed";
+  paidAt?: string;
+}
+
+export interface BookingSlot {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  staffId?: string;
+}
+
+export interface PaymentResult {
+  payment: Payment;
+  booking: Booking;
+}
+
+export interface CancellationResult {
+  booking: Booking;
+  refundedAmount: number;
 }
 
 export interface BusinessDetail {

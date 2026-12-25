@@ -55,7 +55,7 @@ export function DatePicker({
   maxDate,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
-  const [visibleMonth, setVisibleMonth] = useState<Date>(() => value ?? new Date());
+  const [visibleMonth, setVisibleMonth] = useState<Date>(() => value ?? minDate ?? new Date());
   const generatedId = useId();
   const triggerId = id ?? `${generatedId}-trigger`;
   const descriptionId = `${generatedId}-description`;

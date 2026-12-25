@@ -21,6 +21,7 @@ import { ProtectedLayout } from "@/layouts/ProtectedLayout";
 import { runTransition, supportsViewTransitions } from "@/lib/motion";
 import { useTheme } from "@/lib/useTheme";
 import { BusinessScreen } from "@/screens/BusinessScreen";
+import { BookingScreen } from "@/screens/BookingScreen";
 import { HomeScreen } from "@/screens/HomeScreen";
 import { ManageScreen } from "@/screens/ManageScreen";
 import { SearchScreen } from "@/screens/SearchScreen";
@@ -189,6 +190,7 @@ function AppShell() {
               <Route element={<AppLayout />}>
                 <Route path="/" element={<HomeScreen onOpenBusiness={openBusiness} />} />
                 <Route path="/search" element={<SearchScreen onOpenBusiness={openBusiness} />} />
+                <Route path="/business/:id/book" element={<BookingRoute />} />
                 <Route
                   path="/business/:id"
                   element={<BusinessRoute onBack={() => navigate("/", true)} />}
@@ -242,4 +244,10 @@ function AppShell() {
 function BusinessRoute({ onBack }: { onBack: () => void }) {
   const { id = "" } = useParams();
   return <BusinessScreen id={id} onBack={onBack} />;
+}
+
+function BookingRoute() {
+  const { id = "" } = useParams();
+  const navigate = useNavigate();
+  return <BookingScreen id={id} onBack={() => navigate(`/business/${id}`)} />;
 }

@@ -6,6 +6,13 @@ and appointments/reviews as four committed parts, then push Phase 4.
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Phase 4 (c) booking/deposit mock: added service/date/time and optional-staff
+  selection, schedule/overlap slot calculation, authenticated booking creation, automatic confirmation
+  for no-online-payment services, and percent/fixed deposit checkout with local success/failure and
+  retry. Bookings keep service, price, deposit, paid amount, remainder, policy and commission snapshots;
+  no card data or provider call is used. Persisted bookings now participate in showcase switch guards.
+  CUS-10 through CUS-16b are checked. Verification: six Vitest booking tests, `PHASE4_BOOKING_OK`,
+  TypeScript, ESLint and both builds. D38/D39 record rounding, slot and checkout defaults.
 - 2026-12-24 — Phase 4 (b) business/showcase: preserved the approved booking-mode layout and added
   functional services/reviews/info tabs, public business reviews, shared favorites, detail pages for
   all discovery fixtures, and conditional showcase contact/directions plus an optional catalog with

@@ -2,6 +2,10 @@ import type {
   BusinessDetail,
   BusinessMode,
   BusinessReview,
+  Booking,
+  BookingSlot,
+  CancellationResult,
+  PaymentResult,
   BusinessModeStatus,
   City,
   DashboardData,
@@ -29,6 +33,28 @@ export interface DiscoveryService {
 export interface BusinessService {
   /** `null` when no detail page exists for the id. */
   getBusinessDetail(id: string): MaybePromise<BusinessDetail | null>;
+}
+
+export interface SlotRequest {
+  businessId: string;
+  serviceId: string;
+  date: string;
+  staffId?: string;
+}
+
+export interface CreateBookingInput {
+  businessId: string;
+  serviceId: string;
+  startsAt: string;
+  staffId?: string;
+}
+
+export interface BookingService {
+  getSlots(request: SlotRequest): MaybePromise<BookingSlot[]>;
+  create(input: CreateBookingInput): MaybePromise<Booking>;
+  pay(bookingId: string): MaybePromise<PaymentResult>;
+  listMine(): MaybePromise<Booking[]>;
+  cancel(bookingId: string, by: "customer" | "business" | "staff"): MaybePromise<CancellationResult>;
 }
 
 export interface DashboardService {

@@ -23,7 +23,8 @@
     "save": "ذخیره",
     "cancel": "انصراف",
     "yes": "بله",
-    "no": "خیر"
+    "no": "خیر",
+    "notAvailable": "—"
   },
   "home": {
     "city": "شهر: {city}",
@@ -50,6 +51,34 @@
       "favorites": "علاقه‌مندی‌ها",
       "profile": "پروفایل"
     }
+  },
+  "booking": {
+    "title": "رزرو نوبت",
+    "subtitle": "خدمت، روز و ساعت را انتخاب کنید.",
+    "serviceLabel": "خدمت",
+    "servicePlaceholder": "انتخاب خدمت",
+    "dateLabel": "روز",
+    "timeLabel": "ساعت",
+    "staffLabel": "همکار",
+    "anyStaff": "بدون اولویت همکار",
+    "summary": "خلاصه رزرو",
+    "servicePrice": "قیمت خدمت",
+    "deposit": "بیعانه آنلاین",
+    "balance": "باقی‌مانده در محل",
+    "confirm": "تأیید و ثبت رزرو",
+    "confirmed": "رزرو شما ثبت شد",
+    "confirmedHint": "نوبت به‌صورت خودکار تأیید شد.",
+    "viewAppointments": "مشاهده نوبت‌های من",
+    "depositPayment": "پرداخت بیعانه",
+    "depositHint": "فقط بیعانه آنلاین پرداخت می‌شود؛ باقی‌مانده را در محل پرداخت می‌کنید.",
+    "payDeposit": "پرداخت بیعانه",
+    "paymentFailed": "پرداخت ناموفق بود؛ دوباره تلاش کنید.",
+    "paymentError": "پرداخت انجام نشد؛ دوباره تلاش کنید.",
+    "error": "رزرو ثبت نشد؛ دوباره تلاش کنید.",
+    "loginRequired": "برای رزرو وارد حساب مشتری شوید.",
+    "showcaseUnavailable": "این کسب‌وکار صرفاً معرفی است و رزرو آنلاین ندارد.",
+    "selectServiceAndDate": "خدمت و روز را انتخاب کنید.",
+    "noSlots": "ساعتی برای این خدمت و روز در دسترس نیست."
   },
   "search": {
     "title": "جستجوی کسب‌وکارها",

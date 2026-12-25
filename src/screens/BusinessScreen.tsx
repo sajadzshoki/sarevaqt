@@ -17,6 +17,7 @@ import {
   type Icon,
 } from "@tabler/icons-react";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { BusinessInfo } from "@/components/business/BusinessInfo";
 import { BusinessReviews } from "@/components/business/BusinessReviews";
 import { BusinessServiceList } from "@/components/business/BusinessServiceList";
@@ -57,6 +58,7 @@ interface BusinessScreenProps {
 
 export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
   const business = useBusinessDetail(id);
+  const navigate = useNavigate();
   const reviews = useBusinessReviews(id);
   const { favorites, toggle } = useFavorites();
   // Tabs change the active state only; the content below stays on services at this stage.
@@ -240,6 +242,7 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
             className="pointer-events-auto"
             iconStart={<IconCalendarEvent className="icon-lg" aria-hidden="true" />}
             iconEnd={<IconArrowLeft className="icon-lg" aria-hidden="true" />}
+            onClick={() => navigate(`/business/${id}/book`)}
           >
             {t("business.book")}
           </Button>
