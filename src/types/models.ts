@@ -9,6 +9,7 @@ export interface Category {
   id: string;
   name: string;
   icon: CategoryIcon;
+  active?: boolean;
 }
 
 export type BusinessMode = "booking" | "showcase";
@@ -64,6 +65,7 @@ export type DepositKind = "percent" | "fixed";
 
 export interface Service {
   id: string;
+  businessId?: string;
   name: string;
   /** Optional in the showcase catalog; required for booking entry. */
   durationMinutes?: number;
@@ -82,6 +84,17 @@ export interface CancellationPolicy {
   freeWindowHours: number;
   depositRefundPercent: number;
   noShowRefundPercent: number;
+}
+
+export interface PlatformPolicy {
+  cancellationFreeHours: number;
+  depositRefundPercent: number;
+  noShowRefundPercent: number;
+  commissionRateDefault: number;
+  depositMinPercent: number;
+  depositMaxPercent: number;
+  depositMinFixed: number;
+  depositMaxFixed: number;
 }
 
 export interface BusinessReview {
@@ -108,6 +121,8 @@ export interface ScheduleRule {
   active: boolean;
 }
 
+export type BookingStatus = "checkout" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show";
+
 export interface ModeBooking {
   id: string;
   businessId?: string;
@@ -116,7 +131,7 @@ export interface ModeBooking {
   staffId?: string;
   startsAt: string;
   endsAt: string;
-  status: "checkout" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show";
+  status: BookingStatus;
   source: "online" | "manual";
 }
 
@@ -144,6 +159,10 @@ export interface Booking extends ModeBooking {
   serviceName: string;
   businessName: string;
   businessCoverUrl: string;
+  /** Customer snapshots let business management show phone/walk-in bookings. */
+  customerName?: string;
+  customerPhone?: string;
+  customerAvatarUrl?: string;
   serviceSnapshot: Service;
   /** Legacy first-item price; use `totalPrice` for the aggregate. */
   servicePrice: number;
@@ -194,6 +213,40 @@ export interface BookingAvailability {
   slots: BookingSlot[];
 }
 
+export type LedgerType = "online_payment" | "commission" | "commission_reversal" | "business_share" | "refund" | "package_sale";
+
+export interface LedgerEntry {
+  id: string;
+  bookingId?: string;
+  businessId: string;
+  packageId?: string;
+  type: LedgerType;
+  /** Signed integer Toman from the business ledger's point of view. */
+  amount: number;
+  status: "pending" | "settled";
+  createdAt: string;
+}
+
+export type FinancePeriod = "month" | "all";
+
+export interface FinanceData {
+  serverTime: string;
+  period: FinancePeriod;
+  /** Positive online deposits received. */
+  onlinePayments: number;
+  /** Gross commission before proportional reversals. */
+  grossCommission: number;
+  /** Positive commission returned because deposit was refunded. */
+  commissionReversed: number;
+  /** Net platform commission: gross commission minus reversals. */
+  commission: number;
+  /** Positive refunded deposit amount. */
+  refunds: number;
+  /** Net deposit retained by the business, including refund adjustments. */
+  businessShare: number;
+  entries: LedgerEntry[];
+}
+
 export interface PaymentResult {
   payment: Payment;
   booking: Booking;
@@ -202,6 +255,8 @@ export interface PaymentResult {
 export interface CancellationResult {
   booking: Booking;
   refundedAmount: number;
+  /** Refund and proportional commission-reversal entries written by this cancellation. */
+  ledger: LedgerEntry[];
 }
 
 export interface BusinessDetail {
@@ -220,6 +275,12 @@ export interface BusinessDetail {
   services: Service[];
   amenities: AmenityKey[];
   mode?: BusinessMode;
+  ownerId?: string;
+  provinceId?: string;
+  cityId?: string;
+  neighborhoodId?: string;
+  status?: BusinessStatus;
+  commissionRateOverride?: number;
   /** Number of calendar days including today; absent means the default of 30. */
   bookingHorizonDays?: number;
   phone?: string;
@@ -237,13 +298,18 @@ export interface BusinessDetail {
   commissionRate?: number;
 }
 
+export type StaffPermission = "own_bookings";
+
 export interface Staff {
   id: string;
   businessId: string;
+  userId?: string;
   name: string;
   active: boolean;
   /** Capable services; omitted/empty legacy data means all business services. */
   serviceIds?: string[];
+  /** Phase 5 staff are own-only; owners do not use the staff permission list. */
+  permissions?: StaffPermission[];
 }
 
 export interface BusinessModeStatus {
@@ -257,11 +323,11 @@ export interface BusinessModeStatus {
 }
 
 export type BusinessStatus = "active" | "inactive";
-export type AppointmentStatus = "in_progress" | "confirmed" | "cancelled";
+export type AppointmentStatus = BookingStatus;
 
 export interface Appointment {
   id: string;
-  customer: { name: string; avatarUrl: string };
+  customer: { name: string; avatarUrl?: string };
   serviceName: string;
   /** ISO 8601 */
   startsAt: string;
@@ -292,6 +358,9 @@ export interface BusinessCustomer {
   businessId: string;
   customerId?: string;
   phone: string;
+  /** Optional display snapshot; phone remains the manual-add identity. */
+  name?: string;
+  avatarUrl?: string;
   createdAt: string;
 }
 
@@ -312,6 +381,8 @@ export type Role = "guest" | "customer" | "business" | "staff" | "admin";
 export interface Session {
   role: Role;
   userId: string | null;
+  /** Set only by the dedicated OTP + password admin login flow. */
+  adminAuthenticated?: boolean;
   cityId: string;
   neighborhoodId: string | null;
   phone?: string;
@@ -325,15 +396,34 @@ export interface Session {
   businessMode?: BusinessMode | null;
 }
 
+export interface Province {
+  id: string;
+  name: string;
+  active?: boolean;
+}
+
 export interface City {
   id: string;
   name: string;
+  provinceId?: string;
+  active?: boolean;
 }
 
 export interface Neighborhood {
   id: string;
   name: string;
   cityId: string;
+  active?: boolean;
+}
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  phone: string;
+  role: Role;
+  cityId: string;
+  businessId?: string | null;
+  active?: boolean;
 }
 
 /** Developer-only fixture used by the lazy dev panel to switch test sessions. */

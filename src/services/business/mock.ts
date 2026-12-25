@@ -1,5 +1,4 @@
 import { findBusinessDetail } from "@/mocks/businessDirectory";
-import { readBookings } from "@/mocks/bookingStore";
 import { readBusinessMode } from "@/mocks/modeStore";
 import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import type { BusinessDetail } from "@/types/models";
@@ -13,7 +12,8 @@ function payload(detail: BusinessDetail): BusinessDetail {
   return {
     ...detail,
     mode,
-    bookings: [...(detail.bookings ?? []), ...readBookings().filter((booking) => booking.businessId === detail.id)],
+    // Appointment collections are exposed only by the authorized management API.
+    bookings: [],
     serverTime: scenarioNow().toISOString(),
   };
 }

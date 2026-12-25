@@ -18,7 +18,6 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
-import { CustomerBottomNav } from "@/components/customer/CustomerBottomNav";
 import { Input } from "@/components/base/Input";
 import { ListRow } from "@/components/base/ListRow";
 import { AvatarUpload } from "@/components/profile/AvatarUpload";
@@ -88,6 +87,10 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
   const openBusinessPanel = () => {
     if (session.role === "business" && session.businessId) {
       navigate("/business");
+      return;
+    }
+    if (session.role === "staff" && session.businessId) {
+      navigate(`/business/${encodeURIComponent(session.businessId)}/manage/schedule`);
       return;
     }
     if (!session.phone) {
@@ -186,14 +189,13 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
             </div>
           </div>
           <Button block onClick={openBusinessPanel} iconEnd={<IconChevronLeft className="icon-md" aria-hidden="true" />}>
-            {t(session.role === "business" ? "profile.businessPanel.open" : "profile.businessPanel.create")}
+            {t(session.role === "business" || session.role === "staff" ? "profile.businessPanel.open" : "profile.businessPanel.create")}
           </Button>
         </Card>
 
         {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
         <Button variant="soft" block onClick={signOut}>{t("auth.logout")}</Button>
       </main>
-      <CustomerBottomNav />
     </>
   );
 }

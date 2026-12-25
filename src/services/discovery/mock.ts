@@ -1,9 +1,10 @@
 import directory from "@/mocks/discovery.json";
 import home from "@/mocks/home.json";
-import neighborhoods from "@/mocks/neighborhoods.json";
+import { readAdminCategories, readAdminLocations } from "@/mocks/adminStore";
+import { listBusinessDetails } from "@/mocks/businessDirectory";
 import { readBusinessMode } from "@/mocks/modeStore";
 import { sortByDistance } from "@/lib/distance";
-import type { BusinessMode, BusinessSummary, DiscoveryFilters, DiscoveryResult, HomeData, Neighborhood } from "@/types/models";
+import type { BusinessMode, BusinessSummary, DiscoveryFilters, DiscoveryResult, HomeData } from "@/types/models";
 
 type DirectoryBusiness = BusinessSummary & {
   cityId: string;
@@ -16,12 +17,26 @@ type DirectoryBusiness = BusinessSummary & {
 /** Small typed directory used by the customer discovery screen and mock API. */
 export const mockDiscoveryService = {
   search(filters: DiscoveryFilters): DiscoveryResult {
-    const source = directory as DirectoryBusiness[];
+    const details = listBusinessDetails();
+    const source = (directory as DirectoryBusiness[]).map((item) => {
+      const detail = details.find((business) => business.id === item.id);
+      return {
+        ...item,
+        name: detail?.name ?? item.name,
+        coverUrl: detail?.gallery.coverUrl ?? item.coverUrl,
+        rating: detail?.rating ?? item.rating,
+        reviewCount: detail?.reviewCount ?? item.reviewCount,
+        serviceNames: detail?.services.map((service) => service.name) ?? item.serviceNames,
+        mode: readBusinessMode(item.id, detail?.mode ?? item.mode),
+      };
+    });
+    const categories = readAdminCategories();
     const query = filters.query?.trim().toLocaleLowerCase("fa") ?? "";
     let businesses = source
       .filter((item) => item.cityId === filters.cityId)
       .filter((item) => !filters.neighborhoodId || item.neighborhoodId === filters.neighborhoodId)
       .filter((item) => !filters.categoryId || filters.categoryId === "all" || item.categoryId === filters.categoryId)
+      .filter((item) => !categories.some((category) => category.id === item.categoryId && category.active === false))
       .filter((item) => !filters.onlineBooking || readBusinessMode(item.id, item.mode) === "booking")
       .filter((item) => !query || `${item.name} ${item.serviceNames.join(" ")}`.toLocaleLowerCase("fa").includes(query))
       .map((item) => ({
@@ -34,9 +49,14 @@ export const mockDiscoveryService = {
     } else {
       businesses.sort((a, b) => b.rating - a.rating || (b.reviewCount ?? 0) - (a.reviewCount ?? 0));
     }
+    const allCategory = (home as HomeData).categories.find((item) => item.id === "all");
     return {
-      categories: (home as HomeData).categories,
-      neighborhoods: (neighborhoods as Neighborhood[]).filter((item) => item.cityId === filters.cityId),
+      categories: [
+        ...(allCategory ? [allCategory] : []),
+        ...categories.filter((item) => item.active !== false),
+      ],
+      neighborhoods: readAdminLocations().neighborhoods.filter((item) =>
+        item.cityId === filters.cityId && item.active !== false),
       businesses,
     };
   },

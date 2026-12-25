@@ -1,5 +1,6 @@
 {
   "id": "aria-beauty",
+  "ownerId": "owner-aria",
   "name": "سالن زیبایی آریا",
   "category": "خدمات زیبایی و آرایشی",
   "isVerified": true,
@@ -58,8 +59,8 @@
     { "id": "schedule-saturday", "weekday": 0, "startMinute": 600, "endMinute": 1200, "active": true }
   ],
   "staff": [
-    { "id": "staff-ali", "businessId": "aria-beauty", "name": "علی رضایی", "active": true, "serviceIds": ["svc-makeup", "svc-nails", "svc-haircut"] },
-    { "id": "staff-maryam", "businessId": "aria-beauty", "name": "مریم احمدی", "active": true, "serviceIds": ["svc-nails", "svc-haircut"] }
+    { "id": "staff-ali", "businessId": "aria-beauty", "userId": "staff-aria", "name": "علی رضایی", "active": true, "serviceIds": ["svc-makeup", "svc-nails", "svc-haircut"], "permissions": ["own_bookings"] },
+    { "id": "staff-maryam", "businessId": "aria-beauty", "userId": "staff-maryam", "name": "مریم احمدی", "active": true, "serviceIds": ["svc-nails", "svc-haircut"], "permissions": ["own_bookings"] }
   ],
   "bookings": []
 }

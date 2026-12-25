@@ -44,7 +44,7 @@ Pages and components never import JSON or call `fetch`; they call composables, c
 | guest | `/`, `/search`, `/business/:id`, `/auth/*` | none |
 | customer | above + `/appointments`, `/favorites`, `/profile` | auth |
 | business owner | `/business/*` management (services, schedule, staff, today, finance) | auth + role |
-| staff | limited `/staff/*` views: own schedule and bookings only | auth + role=staff |
+| staff | limited `/business/:id/manage/schedule` (own schedule); later own-appointment views | auth + role=staff + own staff record |
 | admin | `/admin/*` (desktop layout) | auth + role=admin |
 
 Filters, tabs and pagination live in the URL; Pinia-equivalent state is only session, role and
@@ -93,8 +93,9 @@ the app and lazy loaded. It keeps the old screen-shortcut accessible names for t
 - jump to any route
 - simulate: new booking notification, payment success/failure, custom "now" time (Tehran)
 
-Scenario changes and custom time reload the resource caches. Simulations are persisted mock
-events for the later notification/payment flows; they do not implement those product flows yet.
+Scenario changes and custom time reload the resource caches. Payment simulations only set the local
+mock payment outcome; booking payment/cancellation paths write the D48 ledger. Notification delivery
+and its event-driven product flow remain Phase 7 design work.
 
 ## Notifications (design, built in Phase 7)
 

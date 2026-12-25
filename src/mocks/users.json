@@ -25,5 +25,5 @@
     "businessId": "aria-beauty",
     "businessMode": "booking"
   },
-  { "id": "admin-1", "name": "مدیر پلتفرم", "role": "admin", "cityId": "tehran", "phone": "09120000004" }
+  { "id": "admin-1", "name": "مدیر پلتفرم", "role": "admin", "cityId": "tehran", "phone": "09120000004", "password": "admin-test" }
 ]

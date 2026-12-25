@@ -83,8 +83,8 @@ Each decision: date, decision, reason. Visual decisions live in
   Password setup and password login are included; forgot/reset is out of scope.
 - **D30 — Manual customer reviews.** An online business can manually add a customer by phone; that
   customer can then review without a booking using `source: manual_customer`. This is the showcase
-  review path. The customer-management flow is BIZ-20 in the later business phase; the Phase 3
-  profile screen only lists the signed-in customer's reviews.
+  review path. Phase 5(b) implements the BIZ-20 customer-management routes; the Phase 3 profile
+  screen only lists the signed-in customer's reviews.
 - **D31 — Mode-switch and showcase contact rules.** Future bookings are `confirmed` or `in_progress`
   with `endsAt` after `serverTime`, including manual bookings, excluding `cancelled`/`no_show`.
   Booking entry requires an active service with `durationMinutes > 0` and an active valid schedule
@@ -110,8 +110,8 @@ Each decision: date, decision, reason. Visual decisions live in
   finance phase. (Phase 4 (c).)
 - **D36 — Appointment/review boundary.** Customers see only their own appointments and reviews;
   booking-mode review requires one completed booking, while the existing manual-customer showcase
-  path uses `manual_customer`. Customer cancellation follows D22/D37; business no-show marking
-  remains later-phase work (OQ-12). (Phase 4 (d).)
+  path uses `manual_customer`. Customer cancellation follows D22/D37. Business no-show marking was
+  later-phase work at Phase 4 and is implemented in Phase 5(b) under D47/D51.
 - **D37 — Payment and refund correction.** Each service has either no online payment or an optional
   deposit (percent or fixed, never above the price). Only the deposit is paid online and the rest
   is paid at the business. Cancellation and refund calculations apply only to
@@ -130,7 +130,8 @@ Each decision: date, decision, reason. Visual decisions live in
 - **D40 — Appointments and review UI defaults.** The appointments list includes transient checkout
   rows so a failed deposit can be retried. The review form starts at five stars; booking reviews
   require a completed owned booking and one review per booking, while showcase reviews require a
-  matching manual-customer record. Business no-show marking remains later-phase work (OQ-12). (Phase 4 (d).)
+  matching manual-customer record. Business no-show marking was deferred at Phase 4 and is implemented
+  in Phase 5(b) under D47/D51.
 
 ## 2026-12-24 — pre-Phase-5 customer refinements
 
@@ -159,6 +160,56 @@ Each decision: date, decision, reason. Visual decisions live in
   hide it on Favorites/Profile. Profile keeps the current tokens/components and both themes while
   adding grouped Activity/Account/Program sections, meaningful counts/subtitles, edit/account rows,
   business-panel CTA and the existing avatar upload flow. (User requirement and reference image.)
+
+## 2026-12-24 — Phase 5 confirmed rules
+
+- **D46 — Staff permissions.** Staff can see and manage only their own appointments and schedule;
+  business owners can see and manage all business data. This is an authorization boundary for both
+  mock and API contracts, not merely a hidden UI control. (Phase 5 answer.)
+- **D47 — No-show transition.** Business or own staff can mark a booking `no_show` manually only
+  after the cancellation free window has passed. The existing refund rule ends that window at
+  `startsAt`, so eligibility is strictly after `startsAt`, not at the boundary itself. The transition
+  is terminal and refunds the configured `noShowRefundPercent` of the aggregate deposit. Confirmed by
+  the user on 2026-12-24 (OQ-12).
+- **D48 — Commission ledger timing.** A successful aggregate deposit payment records commission;
+  a refund reverses it proportionally so net commission is rate × deposit retained by the business.
+  Mock payment, cancellation and management-status paths persist these entries locally; the API
+  contract returns the cancellation ledger and the API server must persist the same events. The mock
+  remains local and does not contact a payment provider. (OQ-14 confirmed.)
+
+## 2026-12-24 — Phase 5(a) panel boundary
+
+- **D49 — Scoped panel routes.** The implemented deep links are
+  `/business/:id/manage/settings`, `/services`, `/schedule`, and `/staff`; dashboard shortcuts and
+  Settings navigation open them. Appointment, manual-customer and finance destinations are not
+  routed as completed workflows yet. Staff management navigation contains Home and their own
+  Schedule only. (Phase 5(a) scaffolding.)
+- **D50 — Management authorization and payload shape.** Owners and signed-in admins can manage the
+  complete business. Staff management reads contain only their own bookings, staff record and
+  schedule rules applicable to them; business-wide hours remain visible but read-only. Staff can create
+  or edit only a rule assigned to their own staff record. Public business detail omits appointment
+  collections. Commission overrides are admin-only. The same ownership and staff-scope rules are
+  required on the API server, not just in the mock or hidden controls. Booking actions likewise
+  derive the actor from the session rather than trusting a client-supplied role claim. Showcase
+  service editing keeps optional duration/price and hides deposit, horizon and schedule controls.
+  Staff payloads omit commission configuration as finance data. (D46/D48 and BIZ-18 alignment.)
+
+## 2026-12-24 — Phase 5(b) management workflows
+
+- **D51 — Routed management workflows.** Supersedes the Phase 5(a) route boundary in D49:
+  `/business/:id/manage/appointments`, `/customers`, and `/finance` are implemented deep links.
+  Owners/admins can manage all appointments, customers and finance; staff can read and transition
+  only their own appointments and create manual bookings for their own staff record. Customers and
+  finance remain owner/admin-only. Showcase hides appointments and booking finance while retaining
+  manual customers. The dashboard uses persisted bookings when present, keeps staff rows/counts
+  scoped to the same own-staff IDs, and rejects guest/customer management reads.
+  (BIZ-11..14, BIZ-18, BIZ-20 and FIN-1..3.)
+- **D52 — Cancellation and ledger payloads.** Customer cancellation returns
+  `{ booking, refundedAmount, ledger }`; refund entries and proportional commission reversals are
+  appended idempotently by event id. Management status transitions use the same transition and
+  ledger helpers. The API implementations speak these contracts, but the real API server must still
+  enforce ownership, staff scope and persistence rather than relying on the mock. Notifications
+  remain a separate Phase 7 event-driven design (D10/OQ-10). (D47/D48 and FIN-7.)
 
 ## Earlier (Stage 1–2, before this document existed)
 

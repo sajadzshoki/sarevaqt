@@ -21,7 +21,8 @@ interface BottomNavProps {
  * Floating glass bar (depth level 2, the only blurred layer on its screen).
  * One violet circle slides to the active item and the icons crossfade over it;
  * the circle stays inside the bar and every label sits on the same line.
- * Items change the active state only — they open no pages.
+ * The caller owns active-state and navigation behavior; the indicator slides
+ * between equal items without remounting the bar.
  */
 export function BottomNav({ label, items, value, onChange }: BottomNavProps) {
   const activeIndex = Math.max(

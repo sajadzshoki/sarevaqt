@@ -18,5 +18,14 @@ export function writeStoredReviews(reviews: StoredReview[]): void {
 }
 
 export function readBusinessCustomers(): BusinessCustomer[] {
-  return businessCustomersJson as BusinessCustomer[];
+  const stored = readJson<BusinessCustomer[]>("businessCustomers", []);
+  const byId = new Map<string, BusinessCustomer>();
+  for (const customer of [...(businessCustomersJson as BusinessCustomer[]), ...stored]) {
+    byId.set(customer.id, customer);
+  }
+  return [...byId.values()];
+}
+
+export function writeBusinessCustomers(customers: BusinessCustomer[]): void {
+  writeJson("businessCustomers", customers);
 }

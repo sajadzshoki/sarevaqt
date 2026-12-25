@@ -22,12 +22,19 @@ checkout ───────────────────────�
 | `confirmed` | `in_progress` | business, staff (own) | service started (BIZ-12/13) |
 | `in_progress` | `completed` | business, staff (own) | service finished; unlocks the review (CUS-19) |
 | `confirmed`, `in_progress` | `cancelled` | customer (own), business, staff (own) | refunds per the cancellation policy below (CUS-20, D22) |
-| `confirmed` | `no_show` | business, staff (own) | customer did not arrive after the free window; refund per no-show percent *(proposed OQ-12)* |
+| `confirmed` | `no_show` | business, staff (own) | customer did not arrive after the free window; refund per no-show percent (D47) |
 | `completed`, `no_show` | — | — | terminal; booking-mode review allowed once from `completed`; manually added customers use BIZ-20 |
 
 All transitions go through `PATCH /bookings/:id/status`; the client never fakes a transition the
 API would reject. `completed` is required by the "today" stats; `no_show` exists because the
 cancellation policy has a no-show refund percent.
+
+Business or own staff may mark `no_show` manually only when `serverTime` is after the booking's
+free cancellation window. The existing refund rule defines that window as the final
+`freeWindowHours` before `startsAt`, so its end boundary is `startsAt`; the transition is allowed
+strictly after that instant, not at the instant itself. It is terminal and calls the same
+aggregate-deposit refund policy as other no-show handling (D47). Staff can act only on their own
+bookings (D46).
 
 ## Reviews
 
@@ -35,8 +42,8 @@ cancellation policy has a no-show refund percent.
   (CUS-19).
 - A business can manually add a customer by phone (BIZ-20). That customer can review the business
   without a booking using `source: manual_customer`; this is the showcase review path (D30).
-- The Phase 3 profile screen lists the signed-in customer's reviews; it does not implement the later
-  business customer-management flow.
+- The Phase 3 profile screen lists the signed-in customer's reviews. Phase 5(b) adds the owner/admin
+  customer-management routes; the no-booking `manual_customer` review path remains the showcase path.
 
 ## Business mode (BIZ-16..20, CUS-21)
 
@@ -47,8 +54,8 @@ cancellation policy has a no-show refund percent.
   booking finance and deposit settings.
 - Customers can search, bookmark and review showcase businesses, and lists expose online-booking
   status with a filter. For review eligibility, a business can manually add a customer by phone
-  (BIZ-20); that customer can then review with `source: manual_customer` and no booking. The manual
-  customer-management flow belongs to the later business phase, not the Phase 3 profile list.
+  (BIZ-20); that customer can then review with `source: manual_customer` and no booking. Phase 5(b)
+  implements the manual customer-management routes; the Phase 3 profile list remains read-only.
 - Showcase has no commission and is free for now; package limits may apply later. Booking-mode
   commission and package rules remain unchanged.
 - Switching to booking requires at least one **active** service with `durationMinutes > 0` and at
@@ -112,7 +119,10 @@ cancellation policy has a no-show refund percent.
   all of that business's services. Creation rejects a staff member who is not capable of the full
   selection (CUS-13).
 - Staff role sees only own bookings and own schedule (BIZ-10b); the business owner sees all.
-- Staff cannot widen slots beyond the business schedule rules.
+  Business-wide schedule rules remain visible as the upper bound of the staff schedule but are
+  read-only for staff; staff can create or edit only rules assigned to their own staff record.
+- Staff cannot widen slots beyond the business schedule rules. Management reads and writes enforce
+  this boundary in the mock and must be enforced by the API server as well (D46/D50).
 
 ## Payment (D21/D37/D42 — per service, aggregated per booking)
 
@@ -162,8 +172,11 @@ Refund math (only the aggregate booking deposit is included):
   separately.
 - The rate is platform data: admin default (ADM-8) with an optional per-business override; the
   rate **used by each booking is snapshotted onto it** (D27).
-- **No commission on refunded deposit:** if part of the deposit is refunded, commission is reversed
-  proportionally — net commission = rate × deposit the business keeps *(proposed OQ-14)*.
+- **No commission on refunded deposit:** when deposit payment succeeds, commission is recorded;
+  if part of the deposit is refunded, commission is reversed proportionally — net commission =
+  rate × deposit the business keeps (D48). The mock payment, cancellation and management-status
+  paths append these entries to persistent local storage; the API contract returns the cancellation
+  ledger and the API server must persist the same events. No provider is contacted.
 - **Packages are separate and additive** (D24): they unlock pro features via one central
   entitlement check; they do not replace commission. Final package contents are undecided —
   groundwork only (PKG-1..4).

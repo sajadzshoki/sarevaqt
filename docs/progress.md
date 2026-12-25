@@ -1,11 +1,47 @@
 # Progress
 
-**Phase:** 4 — customer, including the requested pre-Phase-5 refinements. Phase 4 was pushed at
-`272fff0`; the sheet/multi-service/Jalali/login/Profile refinements are complete and validated.
-**Next:** Phase 5 — business and staff starts after the pre-Phase-5 commit.
+**Phase:** 6(a) — the core admin panel is implemented and validated; awaiting review.
+Phase 5 and the pre-Phase-5 customer refinements remain complete. Phase 6(b) campaigns/packages,
+the real API-server contract, and Phase 7 notifications are separate work.
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Phase 6(a) admin core: added the desktop authenticated shell and combined OTP +
+  password login; persistent business/user/location/category/booking/finance/policy management;
+  platform and per-business commission/cancellation policies with new-booking snapshots; customer
+  read-path overrides; loading/empty/error states and both themes. Strengthened business-management
+  authorization so admin sessions require the dedicated dual-factor flag. Verification: TypeScript,
+  full ESLint, 10 Vitest files / 43 tests, both production and preview builds,
+  `PHASE6A_BROWSER_OK`, `PHASE6A_WRITES_AND_CUSTOMER_READS_OK`, `PHASE6A_DATA_STATES_OK`, and
+  `MANAGEMENT_GUARD_OK`. Real API-server behavior remains unverified. The originally reported
+  management-page error had no captured message; the authorization guard regression passes, but a
+  different reproduction would need its error details. Awaiting Phase 6(a) review; no 6(b) work started.
+- 2026-12-24 — Phase 5(b) management workflows: added routed appointments, manual-customer and
+  finance panels; status transitions with the user-confirmed D47 strictly-after-`startsAt` boundary;
+  persistent phone/name customers; deposit payment/refunds and proportional commission ledger entries
+  (D48); staff own-only
+  appointments and manual booking; owner/admin customer and finance authorization; showcase hiding;
+  and scoped dashboard counts/list rows with booking-write cache invalidation; guest/customer dashboard
+  reads are rejected as well. The shared customer navigation remains mounted across tabs, including
+  trailing-slash URLs. D51/D52 record the routed workflow and cancellation/ledger contracts. Verification:
+  TypeScript, full ESLint, 9 Vitest files / 36 tests, both production and preview builds,
+  `PHASE5B_OWNER_OK`, `PHASE5B_STAFF_OK`,
+  `PHASE5B_SHOWCASE_OK`, `PHASE5B_FINAL_OK`, `PHASE5B_DARK_OK`, `PHASE5B_STATES_OK`,
+  `CUSTOMER_NAV_PERSISTENT_OK`, Phase 5(a), pre-Phase-5 and Phase 3/4 regressions. BIZ-15 notifications
+  remain Phase 7; the real API server must still enforce the documented authorization and persistence
+  contracts rather than relying on the mock.
+- 2026-12-24 — Phase 5(a) scaffolding: added persistent editable business overrides, typed
+  management mock/API contracts, settings/services/schedule/staff panels, booking-horizon editing,
+  deep links and dashboard shortcuts. Added session-scoped management reads/writes: owners/admins
+  retain full business access, while staff receive only their own bookings and staff-specific
+  schedules; shared hours are read-only. Staff schedule creation/editing is restricted to their own
+  staff record. Public business detail no longer exposes appointments. Showcase editing keeps
+  optional catalog fields and hides booking-only controls. Booking cancellation now derives its
+  actor from the session instead of trusting a client-supplied role claim. Verification: TypeScript,
+  ESLint, 20 Vitest tests, both builds, `PHASE5A_AUTH_ROUTES_OK`, `PHASE5A_WORKFLOWS_OK`,
+  `PHASE5A_ONBOARDING_MODE_OK`, the pre-Phase-5 booking/navigation suites, and Phase 4 business and
+  appointments regressions. Phase 5 feature checkboxes remain open until the later
+  appointment/customer/finance parts are complete.
 - 2026-12-24 — Pre-Phase-5 customer refinements: replaced the separate booking route with a
   modal sheet on the business page; added ordered multi-service item snapshots, aggregate duration/
   price/deposit/payment/refund/commission math, capable-staff filtering, a Jalali-day horizon strip

@@ -48,9 +48,18 @@ for (const theme of ["light", "dark"]) {
     const page = await context.newPage();
     // Pin the mock clock to the seeded baseline date. The app itself still uses
     // the real/scenario time; this only keeps visual comparisons deterministic.
-    await page.addInitScript(() => {
+    await page.addInitScript(({ screen }) => {
       localStorage.setItem("sarvaght:now", JSON.stringify("2025-12-10T09:41:00+03:30"));
-    });
+      // Management data is owner-only now; public screens keep the guest fixture.
+      if (screen === "manage") {
+        localStorage.setItem("sarvaght:session", JSON.stringify({
+          role: "business",
+          userId: "owner-aria",
+          cityId: "tehran",
+          businessId: "aria-beauty",
+        }));
+      }
+    }, { screen });
     await page.goto(APP_URL, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
 
@@ -59,6 +68,9 @@ for (const theme of ["light", "dark"]) {
       if (await open.isVisible()) await open.click();
       await page.getByRole("button", { name: SCREEN_BUTTON[screen], exact: true }).click();
       await page.waitForTimeout(300);
+    }
+    if (screen === "manage") {
+      await page.getByRole("heading", { name: "مدیریت کسب‌وکار", exact: true }).waitFor();
     }
 
     // The dev panel is a dev tool, not part of the app design.

@@ -1,8 +1,17 @@
 import type {
   BusinessDetail,
   BusinessMode,
+  BusinessStatus,
   BusinessReview,
+  BusinessCustomer,
+  Category,
+  AdminUser,
   Booking,
+  BookingStatus,
+  CancellationPolicy,
+  CategoryIcon,
+  FinanceData,
+  FinancePeriod,
   BookingAvailability,
   BookingSlot,
   CancellationResult,
@@ -15,7 +24,10 @@ import type {
   HomeData,
   Neighborhood,
   OnboardingRole,
+  PlatformPolicy,
   ProfileReview,
+  Province,
+  Role,
   Session,
 } from "@/types/models";
 
@@ -34,6 +46,71 @@ export interface DiscoveryService {
 export interface BusinessService {
   /** `null` when no detail page exists for the id. */
   getBusinessDetail(id: string): MaybePromise<BusinessDetail | null>;
+}
+
+export interface BusinessUpdateInput {
+  name?: string;
+  category?: string;
+  address?: string;
+  phone?: string;
+  bookingHorizonDays?: number;
+  commissionRate?: number;
+}
+
+export interface ServiceInput {
+  id?: string;
+  name: string;
+  durationMinutes?: number | null;
+  price?: number | null;
+  paymentMode?: "none" | "deposit";
+  depositKind?: "percent" | "fixed";
+  depositValue?: number;
+  active?: boolean;
+}
+
+export interface ScheduleRuleInput {
+  id?: string;
+  weekday: number;
+  startMinute: number;
+  endMinute: number;
+  active?: boolean;
+  staffId?: string;
+}
+
+export interface StaffInput {
+  id?: string;
+  name: string;
+  active?: boolean;
+  serviceIds: string[];
+  userId?: string;
+}
+
+export interface CreateManualBookingInput {
+  customerName: string;
+  /** Optional for a walk-in; when supplied it must be a valid Iranian mobile number. */
+  customerPhone?: string;
+  serviceIds: string[];
+  startsAt: string;
+  staffId?: string;
+}
+
+export interface AddBusinessCustomerInput {
+  phone: string;
+  name?: string;
+}
+
+export interface BusinessManagementService {
+  getBusiness(businessId: string): MaybePromise<BusinessDetail>;
+  updateBusiness(businessId: string, input: BusinessUpdateInput): MaybePromise<BusinessDetail>;
+  saveService(businessId: string, input: ServiceInput): MaybePromise<BusinessDetail>;
+  saveSchedule(businessId: string, input: ScheduleRuleInput): MaybePromise<BusinessDetail>;
+  saveStaff(businessId: string, input: StaffInput): MaybePromise<BusinessDetail>;
+  getAppointments(businessId: string, date?: string): MaybePromise<Booking[]>;
+  updateBookingStatus(businessId: string, bookingId: string, status: BookingStatus): MaybePromise<Booking>;
+  createManualBooking(businessId: string, input: CreateManualBookingInput): MaybePromise<Booking>;
+  listCustomers(businessId: string): MaybePromise<BusinessCustomer[]>;
+  addCustomer(businessId: string, input: AddBusinessCustomerInput): MaybePromise<BusinessCustomer>;
+  getFinance(businessId: string, period?: FinancePeriod): MaybePromise<FinanceData>;
 }
 
 export interface SlotRequest {
@@ -104,10 +181,84 @@ export interface AuthResult {
   isNewUser: boolean;
 }
 
+export interface AdminLoginInput {
+  requestId: string;
+  phone: string;
+  code: string;
+  password: string;
+}
+
+export interface AdminBusinessUpdate {
+  name?: string;
+  category?: string;
+  status?: BusinessStatus;
+  /** Null clears the override and makes new bookings use the platform default. */
+  commissionRateOverride?: number | null;
+  /** Null clears the policy override and makes new bookings use platform cancellation defaults. */
+  cancellationPolicy?: CancellationPolicy | null;
+}
+
+export interface AdminUserUpdate {
+  name?: string;
+  role?: Role;
+  cityId?: string;
+  active?: boolean;
+}
+
+export interface AdminLocationData {
+  provinces: Province[];
+  cities: City[];
+  neighborhoods: Neighborhood[];
+}
+
+export interface AdminLocationInput {
+  kind: "province" | "city" | "neighborhood";
+  id?: string;
+  name: string;
+  provinceId?: string;
+  cityId?: string;
+  active?: boolean;
+}
+
+export interface AdminCategoryInput {
+  id?: string;
+  name: string;
+  icon: CategoryIcon;
+  active?: boolean;
+}
+
+export interface AdminFinanceRow {
+  businessId: string;
+  businessName: string;
+  finance: FinanceData;
+}
+
+export interface AdminFinanceOverview {
+  total: FinanceData;
+  rows: AdminFinanceRow[];
+}
+
+export interface AdminService {
+  getBusinesses(): MaybePromise<BusinessDetail[]>;
+  updateBusiness(businessId: string, input: AdminBusinessUpdate): MaybePromise<BusinessDetail>;
+  getUsers(): MaybePromise<AdminUser[]>;
+  updateUser(userId: string, input: AdminUserUpdate): MaybePromise<AdminUser>;
+  getLocations(): MaybePromise<AdminLocationData>;
+  saveLocation(input: AdminLocationInput): MaybePromise<AdminLocationData>;
+  getCategories(): MaybePromise<Category[]>;
+  saveCategory(input: AdminCategoryInput): MaybePromise<Category[]>;
+  getBookings(): MaybePromise<Booking[]>;
+  updateBookingStatus(businessId: string, bookingId: string, status: BookingStatus): MaybePromise<Booking>;
+  getFinance(period?: FinancePeriod): MaybePromise<AdminFinanceOverview>;
+  getPolicy(): MaybePromise<PlatformPolicy>;
+  updatePolicy(patch: Partial<PlatformPolicy>): MaybePromise<PlatformPolicy>;
+}
+
 export interface AuthService {
   requestOtp(phone: string): MaybePromise<OtpRequest>;
   verifyOtp(requestId: string, code: string): MaybePromise<AuthResult>;
   loginWithPassword(phone: string, password: string): MaybePromise<AuthResult>;
+  loginAdmin(input: AdminLoginInput): MaybePromise<AuthResult>;
   completeOnboarding(
     phone: string,
     role: OnboardingRole,

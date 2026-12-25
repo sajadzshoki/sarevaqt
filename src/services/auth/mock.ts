@@ -9,7 +9,7 @@ import { readScenario, scenarioDelay } from "@/mocks/scenario";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { invalidateHomeCache } from "@/lib/homeCache";
 import type { BusinessMode, OnboardingRole, Session } from "@/types/models";
-import type { AuthResult, AuthService, MaybePromise, OtpRequest } from "../types";
+import type { AdminLoginInput, AuthResult, AuthService, MaybePromise, OtpRequest } from "../types";
 import { guestSession } from "../session/defaults";
 
 const OTP_CODE = "1234";
@@ -103,6 +103,28 @@ export const mockAuthService: AuthService = {
         throw new Error("auth: invalid_credentials");
       }
       return result(account);
+    });
+  },
+
+  loginAdmin(input: AdminLoginInput): MaybePromise<AuthResult> {
+    return withScenario(() => {
+      const account = requireAccount(input.phone);
+      if (account.role !== "admin" || !account.password || account.password !== input.password) {
+        throw new Error("auth: invalid_credentials");
+      }
+      const request = readJson<OtpRecord | null>("otpRequest", null);
+      if (
+        !request
+        || request.requestId !== input.requestId
+        || request.phone !== normalizePhone(input.phone)
+        || request.code !== input.code.trim()
+        || request.expiresAt <= Date.now()
+      ) {
+        throw new Error("auth: invalid_otp");
+      }
+      writeJson("otpRequest", null);
+      const auth = result(account);
+      return { ...auth, session: { ...auth.session, adminAuthenticated: true } };
     });
   },
 

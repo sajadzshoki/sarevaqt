@@ -2,10 +2,14 @@ import { findBusinessDetail } from "@/mocks/businessDirectory";
 import { readBookings } from "@/mocks/bookingStore";
 import { readBusinessMode, writeBusinessMode } from "@/mocks/modeStore";
 import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
+import { readJson } from "@/mocks/store";
+import { businessAccess } from "@/lib/businessAccess";
+import { invalidateBusinessCache } from "@/lib/businessCache";
 import { getBusinessModeStatus } from "@/lib/businessMode";
 import { invalidateHomeCache } from "@/lib/homeCache";
 import type { BusinessDetail, BusinessMode, BusinessModeStatus } from "@/types/models";
 import type { BusinessModeService, MaybePromise } from "../types";
+import { guestSession } from "../session/defaults";
 
 function detail(businessId: string): BusinessDetail | null {
   const base = findBusinessDetail(businessId);
@@ -24,6 +28,8 @@ function detail(businessId: string): BusinessDetail | null {
 function status(businessId: string): BusinessModeStatus {
   const value = detail(businessId);
   if (!value) throw new Error("business_mode:not_found");
+  const session = readJson("session", guestSession());
+  if (!businessAccess(value, session).owner) throw new Error("business_mode:forbidden");
   return getBusinessModeStatus(value, scenarioNow());
 }
 
@@ -57,6 +63,7 @@ function update(businessId: string, mode: BusinessMode): BusinessModeStatus {
     throw new Error("business_mode:future_bookings");
   }
   writeBusinessMode(businessId, mode);
+  invalidateBusinessCache();
   invalidateHomeCache();
   return status(businessId);
 }

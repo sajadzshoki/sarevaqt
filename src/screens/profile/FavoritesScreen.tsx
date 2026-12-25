@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { BusinessCard } from "@/components/base/BusinessCard";
-import { CustomerBottomNav } from "@/components/customer/CustomerBottomNav";
 import { Button } from "@/components/base/Button";
 import { EmptyState } from "@/components/base/EmptyState";
 import { ErrorState } from "@/components/base/ErrorState";
@@ -121,7 +120,6 @@ export function FavoritesScreen() {
         </ul>
       )}
     </main>
-    <CustomerBottomNav />
     </>
   );
 }

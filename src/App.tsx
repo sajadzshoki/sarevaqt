@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -17,10 +17,17 @@ import { FavoritesProvider } from "@/composables/favorites";
 import { SessionProvider } from "@/composables/session";
 import { AppLayout } from "@/layouts/AppLayout";
 import { AuthLayout } from "@/layouts/AuthLayout";
+import { CustomerLayout } from "@/layouts/CustomerLayout";
+import { BusinessManagementLayout } from "@/layouts/BusinessManagementLayout";
+import { AdminLayout } from "@/layouts/AdminLayout";
 import { ProtectedLayout } from "@/layouts/ProtectedLayout";
+import { RouteContent } from "@/components/base/RouteContent";
 import { runTransition, supportsViewTransitions } from "@/lib/motion";
 import { useTheme } from "@/lib/useTheme";
 import { BusinessScreen } from "@/screens/BusinessScreen";
+import { BusinessManagementScreen } from "@/screens/BusinessManagementScreen";
+import { AdminLoginScreen } from "@/screens/admin/AdminLoginScreen";
+import { AdminScreen } from "@/screens/admin/AdminScreen";
 import { AppointmentsScreen } from "@/screens/AppointmentsScreen";
 import { HomeScreen } from "@/screens/HomeScreen";
 import { ManageScreen } from "@/screens/ManageScreen";
@@ -170,64 +177,83 @@ function AppShell() {
         : location.pathname === "/business"
           ? "manage"
           : location.pathname.startsWith("/business/")
-            ? "business"
+            ? location.pathname.includes("/manage")
+              ? "manage"
+              : "business"
             : "home";
+
+  // Business/auth/dev screens retain their own keyed content boundary. Customer
+  // screens use CustomerLayout instead, whose nav is outside this boundary.
+  const screenContent = (children: ReactNode) => (
+    <RouteContent entering={entering} fallbackFade={fallbackFade}>
+      {children}
+    </RouteContent>
+  );
 
   return (
     <>
-      <div
-        key={location.pathname}
-        data-enter={entering}
-        className={fallbackFade ? "animate-screen" : undefined}
-      >
-        <AppErrorBoundary fallback={routeError}>
-          <Suspense fallback={routeLoading}>
-            <Routes>
-              <Route element={<AuthLayout />}>
-                <Route path="/auth/login" element={<LoginScreen />} />
-                <Route path="/auth/otp" element={<OtpScreen />} />
-                <Route path="/auth/role" element={<RoleScreen />} />
-              </Route>
-              <Route element={<AppLayout />}>
-                <Route path="/" element={<HomeScreen onOpenBusiness={openBusiness} />} />
-                <Route path="/search" element={<SearchScreen onOpenBusiness={openBusiness} />} />
+      <AppErrorBoundary fallback={routeError}>
+        <Routes>
+          <Route element={<AuthLayout />}>
+            <Route path="/auth/login" element={screenContent(<LoginScreen />)} />
+            <Route path="/auth/otp" element={screenContent(<OtpScreen />)} />
+            <Route path="/auth/role" element={screenContent(<RoleScreen />)} />
+          </Route>
+          <Route element={<AdminLayout theme={theme} onToggleTheme={toggleTheme} />}>
+            <Route path="/admin/login" element={<AdminLoginScreen />} />
+            <Route path="/admin" element={<AdminScreen section="overview" />} />
+            <Route path="/admin/:section" element={<AdminScreen />} />
+          </Route>
+          <Route element={<AppLayout />}>
+            <Route element={<CustomerLayout entering={entering} fallbackFade={fallbackFade} />}>
+              <Route path="/" element={<HomeScreen onOpenBusiness={openBusiness} />} />
+              <Route path="/search" element={<SearchScreen onOpenBusiness={openBusiness} />} />
+              <Route element={<ProtectedLayout />}>
+                <Route path="/appointments" element={<AppointmentsScreen />} />
+                <Route path="/profile" element={<ProfileScreen theme={theme} />} />
+                <Route path="/profile/notifications" element={<NotificationsScreen />} />
+                <Route path="/profile/favorites" element={<FavoritesScreen />} />
+                <Route path="/profile/reviews" element={<ReviewsScreen />} />
+                <Route path="/profile/location" element={<LocationScreen />} />
                 <Route
-                  path="/business/:id"
-                  element={<BusinessRoute onBack={() => navigate("/", true)} />}
+                  path="/settings"
+                  element={<SettingsScreen theme={theme} onToggleTheme={toggleTheme} />}
                 />
-                <Route path="/business" element={<ManageScreen entering={entering} />} />
-                <Route element={<ProtectedLayout />}>
-                  <Route path="/appointments" element={<AppointmentsScreen />} />
-                  <Route path="/profile" element={<ProfileScreen theme={theme} />} />
-                  <Route path="/profile/notifications" element={<NotificationsScreen />} />
-                  <Route path="/profile/favorites" element={<FavoritesScreen />} />
-                  <Route path="/profile/reviews" element={<ReviewsScreen />} />
-                  <Route path="/profile/location" element={<LocationScreen />} />
-                  <Route
-                    path="/settings"
-                    element={<SettingsScreen theme={theme} onToggleTheme={toggleTheme} />}
+              </Route>
+            </Route>
+            <Route element={<BusinessManagementLayout />}>
+              <Route
+                path="/business/:id/manage/:section"
+                element={screenContent(<BusinessManagementScreen />)}
+              />
+              <Route
+                path="/business/:id/manage"
+                element={screenContent(<BusinessManagementScreen />)}
+              />
+              <Route path="/business" element={screenContent(<ManageScreen entering={entering} />)} />
+            </Route>
+            <Route
+              path="/business/:id"
+              element={screenContent(<BusinessRoute onBack={() => navigate("/", true)} />)}
+            />
+            <Route
+              path="/dev/ui"
+              element={screenContent(
+                UiGallery ? (
+                  <UiGallery
+                    theme={theme}
+                    onToggleTheme={toggleTheme}
+                    onBack={() => navigate("/")}
                   />
-                </Route>
-                <Route
-                  path="/dev/ui"
-                  element={
-                    UiGallery ? (
-                      <UiGallery
-                        theme={theme}
-                        onToggleTheme={toggleTheme}
-                        onBack={() => navigate("/")}
-                      />
-                    ) : (
-                      <Navigate to="/" replace />
-                    )
-                  }
-                />
-              </Route>
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
-        </AppErrorBoundary>
-      </div>
+                ) : (
+                  <Navigate to="/" replace />
+                ),
+              )}
+            />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AppErrorBoundary>
       {DevPanel && !isUiGallery && (
         <Suspense fallback={null}>
           <DevPanel

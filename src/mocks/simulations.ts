@@ -1,4 +1,4 @@
-/** Mock-only events emitted by the dev panel for later notification/payment flows. */
+/** Mock-only events for notification design and local payment-outcome control. */
 import { readJson, writeJson } from "./store";
 import { scenarioNow } from "./scenario";
 import { writePaymentOutcome } from "./bookingStore";

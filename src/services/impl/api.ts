@@ -10,3 +10,5 @@ export { apiLocationService as locationService } from "../locations/api";
 export { apiAuthService as authService } from "../auth/api";
 export { apiReviewService as reviewService } from "../reviews/api";
 export { apiBusinessModeService as businessModeService } from "../business-mode/api";
+export { apiBusinessManagementService as businessManagementService } from "../management/api";
+export { apiAdminService as adminService } from "../admin/api";

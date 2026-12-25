@@ -49,10 +49,11 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 - [ ] BIZ-7, BIZ-7b
 - [ ] BIZ-8
 - [ ] BIZ-9, BIZ-10, BIZ-10b
-- [ ] BIZ-11, BIZ-12, BIZ-13, BIZ-14, BIZ-15
-- [x] BIZ-17 — customer showcase presentation; the later business panel work remains separate
-- [ ] BIZ-18, BIZ-20 (showcase panel and manual customer reviews)
-- [ ] FIN-1, FIN-2, FIN-3
+- [x] BIZ-11, BIZ-12, BIZ-13, BIZ-14
+- [ ] BIZ-15 — booking notifications remain Phase 7 event-driven design work
+- [x] BIZ-17 — customer showcase presentation
+- [x] BIZ-18, BIZ-20 (showcase panel and manual customer reviews)
+- [x] FIN-1, FIN-2, FIN-3
 
 ## Phase 6 — admin
 

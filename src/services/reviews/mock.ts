@@ -6,6 +6,7 @@ import { readBusinessCustomers, readStoredReviews, writeStoredReviews, type Stor
 import { readJson } from "@/mocks/store";
 import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import { invalidateReviewCache } from "@/lib/reviewCache";
+import { normalizePhone } from "@/lib/phone";
 import type { BusinessReview, ProfileReview, Session } from "@/types/models";
 import type { CreateReviewInput, ReviewService } from "../types";
 import { guestSession } from "../session/defaults";
@@ -109,7 +110,7 @@ mode === "showcase"
     } else {
       const eligible = mode === "showcase" && readBusinessCustomers().some((customer) =>
         customer.businessId === detail.id
-        && (customer.customerId === session.userId || (session.phone != null && customer.phone === session.phone)),
+        && (customer.customerId === session.userId || (session.phone != null && normalizePhone(customer.phone) === normalizePhone(session.phone))),
       );
       if (!eligible) throw new Error("review:not_eligible");
     }

@@ -1,9 +1,16 @@
+import { invalidateBusinessCache } from "@/lib/businessCache";
 import type { Booking, BookingAvailability, BookingSlot, CancellationResult, PaymentResult } from "@/types/models";
 import type { BookingService, CreateBookingInput, SlotRequest } from "../types";
 
 async function json<T>(response: Response): Promise<T> {
   if (!response.ok) throw new Error(`booking: ${response.status}`);
   return (await response.json()) as T;
+}
+
+async function mutation<T>(response: Promise<Response>): Promise<T> {
+  const result = await json<T>(await response);
+  invalidateBusinessCache();
+  return result;
 }
 
 export const apiBookingService: BookingService = {
@@ -22,20 +29,20 @@ export const apiBookingService: BookingService = {
     return json(await fetch(`/api/businesses/${encodeURIComponent(request.businessId)}/availability?${params}`));
   },
   async create(input: CreateBookingInput): Promise<Booking> {
-    return json(await fetch("/api/bookings", {
+    return mutation<Booking>(fetch("/api/bookings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     }));
   },
   async pay(bookingId: string): Promise<PaymentResult> {
-    return json(await fetch(`/api/bookings/${encodeURIComponent(bookingId)}/pay`, { method: "POST" }));
+    return mutation<PaymentResult>(fetch(`/api/bookings/${encodeURIComponent(bookingId)}/pay`, { method: "POST" }));
   },
   async listMine(): Promise<Booking[]> {
     return json(await fetch("/api/bookings?mine=true"));
   },
   async cancel(bookingId: string, by: "customer" | "business" | "staff"): Promise<CancellationResult> {
-    return json(await fetch(`/api/bookings/${encodeURIComponent(bookingId)}/cancel`, {
+    return mutation<CancellationResult>(fetch(`/api/bookings/${encodeURIComponent(bookingId)}/cancel`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ by }),

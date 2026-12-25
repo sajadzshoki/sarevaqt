@@ -7,13 +7,6 @@ Anything with a **proposed default** is waiting for a yes/no before the phase th
   until then notifications are in-app/mock. *Proposed default:* mock-first through Phase 6.
 - **OQ-11 — On-device performance.** The blur/transform budget is built for a mid-range Android
   phone but has only been verified headless. Needs a real-device pass in Phase 7.
-- **OQ-12 — Who marks `no_show`, and when.** *Proposed default:* business or staff marks it
-  manually from the appointment row, allowed only after the free window has passed; status is
-  terminal; refund per `noShowRefundPercent`.
-- **OQ-14 — Commission timing in the ledger.** Deferred to the finance phase; not required for the
-  Phase 4 deposit mock. *Proposed default:* commission is written when the payment succeeds and
-  reversed proportionally to any deposit refund, so net commission = rate × deposit the business
-  keeps. Matches "no commission on refunded money" (D23).
 - **OQ-16 — Deep links under Capacitor (Phase 7).** *Proposed default:* keep `BrowserRouter`;
   if the Android webview does not serve `index.html` for subpaths, switch to `HashRouter` at the
   Android-readiness step.
@@ -23,6 +16,11 @@ Anything with a **proposed default** is waiting for a yes/no before the phase th
 
 ## Resolved (kept for the record)
 
+- **OQ-12** → business or own staff marks `no_show` manually strictly after the free window ends at
+  `startsAt`; it is terminal and uses `noShowRefundPercent` on the aggregate deposit (D47, confirmed
+  by the user on 2026-12-24).
+- **OQ-14** → commission is recorded on successful deposit payment and reversed proportionally on
+  refund, so net commission is rate × deposit retained by the business (D48).
 - **OQ-15** → cancelling inside `freeWindowHours` refunds 100% of the deposit; afterward or for
   no-show the configured `depositRefundPercent` applies. Business cancellation refunds 100% of the
   deposit. No amount outside the deposit is included (D22/D37).

@@ -33,6 +33,8 @@ const paths: Record<string, string> = {
 export function CustomerBottomNav() {
   const navigate = useNavigate();
   const location = useLocation();
+  // Customer tabs intentionally use the router directly. The shared layout keeps
+  // this nav outside the root View Transition, so no snapshot/name is involved.
   const value = location.pathname === "/"
     ? "home"
     : location.pathname.startsWith("/search")

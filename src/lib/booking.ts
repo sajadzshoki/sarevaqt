@@ -7,6 +7,7 @@ import type {
   BusinessDetail,
   CancellationPolicy,
   ModeBooking,
+  PlatformPolicy,
   Service,
   Staff,
 } from "@/types/models";
@@ -123,6 +124,23 @@ export function bookingDurationMinutes(booking: Booking): number {
 export function commissionForBooking(booking: Booking, refundedAmount = 0): number {
   const retainedDeposit = Math.max(0, booking.depositAmount - Math.max(0, refundedAmount));
   return Math.round((retainedDeposit * booking.commissionRate) / 100);
+}
+
+/** Resolve the rate for a new booking without changing rates on existing bookings. */
+export function commissionRateForBusiness(business: BusinessDetail, policy: PlatformPolicy): number {
+  return business.commissionRateOverride ?? policy.commissionRateDefault;
+}
+
+/** Resolve cancellation rules for a new booking without changing existing snapshots. */
+export function cancellationPolicyForBusiness(
+  business: Pick<BusinessDetail, "cancellationPolicy">,
+  policy: PlatformPolicy,
+): CancellationPolicy {
+  return business.cancellationPolicy ?? {
+    freeWindowHours: policy.cancellationFreeHours,
+    depositRefundPercent: policy.depositRefundPercent,
+    noShowRefundPercent: policy.noShowRefundPercent,
+  };
 }
 
 function isoAt(day: Date, minute: number): string {
@@ -315,11 +333,11 @@ export function refundForBooking(
 ): number {
   const deposit = Math.max(0, booking.depositAmount);
   if (deposit === 0) return 0;
-  if (by === "business") return deposit;
   const policy: CancellationPolicy = booking.cancellationPolicy;
   if (status === "no_show") {
     return Math.min(deposit, Math.max(0, Math.round((deposit * policy.noShowRefundPercent) / 100)));
   }
+  if (by === "business") return deposit;
   const start = new Date(booking.startsAt).getTime();
   const now = new Date(serverTime).getTime();
   const withinFreeWindow = now <= start && start - now <= policy.freeWindowHours * 3_600_000;

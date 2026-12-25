@@ -62,8 +62,8 @@ Notification: Event → Template → Recipients → Notification (delivery log)
 - `User.lat`/`lng` are retained for optional browser geolocation and a future business-onboarding map
   picker; no map picker is required in Phase 3. City is required and neighborhood is optional.
 - `Review.bookingId` is required for booking-mode reviews. A business can manually add a customer by
-  phone (BIZ-20); that customer can review with `source: manual_customer` and no booking. The
-  customer-management flow is implemented in the later business phase.
+  phone (BIZ-20); that customer can review with `source: manual_customer` and no booking. Phase 5(b)
+  implements the owner/admin customer-management routes; the Phase 3 profile list remains read-only.
 
 ## Enums
 
@@ -99,6 +99,12 @@ PATCH /me → User/Session # profile updates; account replacement sends a comple
 GET  /home?cityId= → { city, categories, promotion, nearby, best }
 GET  /businesses?cityId&neighborhoodId&q&onlineBooking=true → BusinessSummary[]  # CUS-21 filter
 GET  /businesses/:id → BusinessDetail, services, amenities, gallery, mode, phone?, bookingHorizonDays?
+                       # public payload omits private appointment collections
+GET  /businesses/:id/manage → BusinessDetail  # owner/admin: all; staff: own bookings + own schedule only
+PATCH /businesses/:id/manage → BusinessDetail  # owner/admin; commissionRate is admin-only
+POST/PATCH /businesses/:id/manage/services[/:serviceId] → BusinessDetail  # owner/admin
+POST/PATCH /businesses/:id/manage/schedule[/:ruleId] → BusinessDetail  # owner/admin; staff only own staffId
+POST/PATCH /businesses/:id/manage/staff[/:staffId] → BusinessDetail  # owner/admin
 GET  /businesses/:id/reviews → Review[]  # eligibility: booking-rules.md; showcase OQ-18
 GET  /reviews/mine → Review[]  # signed-in customer's profile list (PROF-4)
 GET  /businesses/:id/mode → BusinessModeStatus  # BIZ-16/19 guard status
@@ -110,10 +116,16 @@ POST /bookings { serviceIds, staffId?, startsAt } → Booking            # auto-
 POST /bookings/:id/pay → { payment, booking }                # deposit flow; remainder at business
 GET  /bookings?mine|businessId&date → Booking[]
 PATCH /bookings/:id/status { status }                                 # transition rules: booking-rules.md
-POST /businesses/:id/customers { phone } → BusinessCustomer       # BIZ-20, later business flow
+GET  /businesses/:id/manage/appointments?date? → Booking[]       # owner all; staff own only
+PATCH /businesses/:id/manage/appointments/:bookingId/status { status } → Booking
+POST /businesses/:id/manage/appointments → Booking               # BIZ-14 manual booking
+GET  /businesses/:id/manage/customers → BusinessCustomer[]       # owner/admin
+POST /businesses/:id/manage/customers { phone, name? } → BusinessCustomer # BIZ-20
+GET  /businesses/:id/manage/finance?period=month|all → FinanceData # owner/admin; signed ledger
 POST /reviews { bookingId?, businessId, rating, text, source? }   # booking or manual_customer
-POST /bookings/:id/cancel { by } → { refund, ledger[] }          # policy snapshot on the booking (D27)
-POST /bookings/:id/no-show                                       # staff/business marks after free window
+POST /bookings/:id/cancel { by } → { booking, refundedAmount, ledger[] } # D27/D48/D52
+PATCH /bookings/:id/status { status }                            # includes D47 no_show transition
+POST /bookings/:id/no-show                                       # dedicated alternative; same D47 rules
 GET  /locations/provinces|cities|neighborhoods
 GET  /admin/policy ; PATCH /admin/policy                         # ADM-7/8/9, admin-editable data
 GET  /ledger?businessId|period → LedgerEntry[]                   # FIN-7, settlement status

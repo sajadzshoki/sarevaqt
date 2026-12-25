@@ -1,0 +1,72 @@
+import type { Booking, BusinessDetail, FinancePeriod, PlatformPolicy } from "@/types/models";
+import type {
+  AdminBusinessUpdate,
+  AdminCategoryInput,
+  AdminFinanceOverview,
+  AdminLocationData,
+  AdminLocationInput,
+  AdminService,
+  AdminUserUpdate,
+} from "../types";
+import type { AdminUser, Category } from "@/types/models";
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    ...init,
+    headers: { "content-type": "application/json", ...init?.headers },
+  });
+  if (!response.ok) throw new Error(`admin: ${response.status}`);
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+export const apiAdminService: AdminService = {
+  getBusinesses(): Promise<BusinessDetail[]> {
+    return request("/admin/businesses");
+  },
+  updateBusiness(businessId: string, input: AdminBusinessUpdate): Promise<BusinessDetail> {
+    return request(`/admin/businesses/${encodeURIComponent(businessId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    });
+  },
+  getUsers(): Promise<AdminUser[]> {
+    return request("/admin/users");
+  },
+  updateUser(userId: string, input: AdminUserUpdate): Promise<AdminUser> {
+    return request(`/admin/users/${encodeURIComponent(userId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    });
+  },
+  getLocations(): Promise<AdminLocationData> {
+    return request("/admin/locations");
+  },
+  saveLocation(input: AdminLocationInput): Promise<AdminLocationData> {
+    return request("/admin/locations", { method: "POST", body: JSON.stringify(input) });
+  },
+  getCategories(): Promise<Category[]> {
+    return request("/admin/categories");
+  },
+  saveCategory(input: AdminCategoryInput): Promise<Category[]> {
+    return request("/admin/categories", { method: "POST", body: JSON.stringify(input) });
+  },
+  getBookings(): Promise<Booking[]> {
+    return request("/admin/bookings");
+  },
+  updateBookingStatus(businessId: string, bookingId: string, status: Booking["status"]): Promise<Booking> {
+    return request(`/admin/bookings/${encodeURIComponent(bookingId)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ businessId, status }),
+    });
+  },
+  getFinance(period: FinancePeriod = "month"): Promise<AdminFinanceOverview> {
+    return request(`/admin/finance?period=${encodeURIComponent(period)}`);
+  },
+  getPolicy(): Promise<PlatformPolicy> {
+    return request("/admin/policy");
+  },
+  updatePolicy(patch: Partial<PlatformPolicy>): Promise<PlatformPolicy> {
+    return request("/admin/policy", { method: "PATCH", body: JSON.stringify(patch) });
+  },
+};

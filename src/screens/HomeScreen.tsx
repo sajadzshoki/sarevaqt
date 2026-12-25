@@ -11,7 +11,6 @@ import {
   type Icon,
 } from "@tabler/icons-react";
 import calendarIllustration from "@/assets/media/illustrations/calendar.webp";
-import { CustomerBottomNav } from "@/components/customer/CustomerBottomNav";
 import { BusinessCard } from "@/components/base/BusinessCard";
 import { Button } from "@/components/base/Button";
 import { CategoryTile } from "@/components/base/CategoryTile";
@@ -156,7 +155,6 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
         </section>
       </main>
 
-      <CustomerBottomNav />
     </>
   );
 }

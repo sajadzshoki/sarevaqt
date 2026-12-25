@@ -1,0 +1,209 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mockAuthService } from "@/services/auth/mock";
+import { mockBookingService } from "@/services/booking/mock";
+import { mockBusinessManagementService } from "@/services/management/mock";
+import { mockDiscoveryService } from "@/services/discovery/mock";
+import { mockHomeService } from "@/services/home/mock";
+import { mockAdminService } from "./mock";
+import { readBookings, writeBookings } from "@/mocks/bookingStore";
+import { writeJson } from "@/mocks/store";
+
+const values = new Map<string, string>();
+const storage = {
+  getItem: (key: string) => values.get(key) ?? null,
+  setItem: (key: string, value: string) => { values.set(key, String(value)); },
+  removeItem: (key: string) => { values.delete(key); },
+  clear: () => { values.clear(); },
+};
+
+const adminPhone = "09120000004";
+const admin = { role: "admin", userId: "admin-1", cityId: "tehran", adminAuthenticated: true };
+const customer = { role: "customer", userId: "customer-ali", cityId: "tehran" };
+
+beforeEach(() => {
+  values.clear();
+  vi.stubGlobal("localStorage", storage);
+  writeJson("now", "2025-12-10T09:41:00+03:30");
+  writeBookings([]);
+  writeJson("ledger", []);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("admin authentication", () => {
+  it("requires a valid OTP and password together", async () => {
+    const request = await mockAuthService.requestOtp(adminPhone);
+    await expect(async () => mockAuthService.loginAdmin({
+      requestId: request.requestId,
+      phone: adminPhone,
+      code: request.demoCode ?? "",
+      password: "wrong",
+    })).rejects.toThrow("auth: invalid_credentials");
+
+    const result = await mockAuthService.loginAdmin({
+      requestId: request.requestId,
+      phone: adminPhone,
+      code: request.demoCode ?? "",
+      password: "admin-test",
+    });
+    expect(result.session).toMatchObject({ role: "admin", adminAuthenticated: true });
+
+    const ordinaryRequest = await mockAuthService.requestOtp(adminPhone);
+    const ordinary = await mockAuthService.verifyOtp(ordinaryRequest.requestId, ordinaryRequest.demoCode ?? "");
+    expect(ordinary.session.adminAuthenticated).not.toBe(true);
+    const passwordOnly = await mockAuthService.loginWithPassword(adminPhone, "admin-test");
+    expect(passwordOnly.session.adminAuthenticated).not.toBe(true);
+  });
+
+  it("rejects admin data reads without the dedicated admin session", async () => {
+    writeJson("session", { role: "admin", userId: "admin-1", cityId: "tehran" });
+    expect(() => mockAdminService.getBusinesses()).toThrow("admin:forbidden");
+    await expect(mockBusinessManagementService.getBusiness("aria-beauty")).rejects.toThrow("business:forbidden");
+    writeJson("session", admin);
+    expect(mockAdminService.getBusinesses()).toBeInstanceOf(Array);
+    await expect(mockBusinessManagementService.getBusiness("aria-beauty")).resolves.toMatchObject({ id: "aria-beauty" });
+  });
+});
+
+describe("admin management writes", () => {
+  it("persists business, user, location and category edits", async () => {
+    writeJson("session", admin);
+    const business = await mockAdminService.updateBusiness("aria-beauty", {
+      name: "سالن آزمایشی",
+      commissionRateOverride: 12,
+    });
+    expect(business).toMatchObject({ name: "سالن آزمایشی", commissionRateOverride: 12 });
+    const discovery = mockDiscoveryService.search({ cityId: "tehran" });
+    expect(discovery.businesses.find((item) => item.id === "aria-beauty")?.name).toBe("سالن آزمایشی");
+    const home = await mockHomeService.getHome("tehran");
+    expect(home.nearbyBusinesses.find((item) => item.id === "aria-beauty")?.name).toBe("سالن آزمایشی");
+
+    const user = await mockAdminService.updateUser("customer-ali", {
+      name: "مشتری ویرایش‌شده",
+      cityId: "shiraz",
+      active: false,
+    });
+    expect(user).toMatchObject({ name: "مشتری ویرایش‌شده", cityId: "shiraz", active: false });
+
+    const withProvince = await mockAdminService.saveLocation({ kind: "province", name: "استان آزمایشی" });
+    const province = withProvince.provinces.find((item) => item.name === "استان آزمایشی");
+    expect(province).toBeDefined();
+    const withCity = await mockAdminService.saveLocation({
+      kind: "city",
+      name: "شهر آزمایشی",
+      provinceId: province?.id,
+    });
+    expect(withCity.cities.some((item) => item.name === "شهر آزمایشی" && item.provinceId === province?.id)).toBe(true);
+
+    const categories = await mockAdminService.saveCategory({ name: "دسته آزمایشی", icon: "grid" });
+    expect(categories.some((item) => item.name === "دسته آزمایشی" && item.active !== false)).toBe(true);
+  });
+
+  it("applies admin booking transitions to persisted bookings", async () => {
+    writeJson("session", customer);
+    const created = await mockBookingService.create({
+      businessId: "aria-beauty",
+      serviceIds: ["svc-haircut"],
+      startsAt: "2025-12-13T10:00:00+03:30",
+    });
+    await mockBookingService.pay(created.id);
+    writeJson("session", admin);
+    const inProgress = await mockAdminService.updateBookingStatus("aria-beauty", created.id, "in_progress");
+    expect(inProgress.status).toBe("in_progress");
+    const completed = await mockAdminService.updateBookingStatus("aria-beauty", created.id, "completed");
+    expect(completed.status).toBe("completed");
+    expect(readBookings().find((item) => item.id === created.id)?.status).toBe("completed");
+  });
+});
+
+describe("admin policy snapshots", () => {
+  it("applies new defaults only to new bookings and preserves existing snapshots", async () => {
+    writeJson("session", admin);
+    await mockAdminService.updatePolicy({ commissionRateDefault: 20, cancellationFreeHours: 2 });
+    writeJson("session", customer);
+    const input = {
+      businessId: "aria-beauty",
+      serviceIds: ["svc-haircut"],
+    };
+    const first = await mockBookingService.create({ ...input, startsAt: "2025-12-13T10:00:00+03:30" });
+    expect(first).toMatchObject({ commissionRate: 20, cancellationPolicy: { freeWindowHours: 2 } });
+
+    writeJson("session", admin);
+    await mockAdminService.updatePolicy({ commissionRateDefault: 30, cancellationFreeHours: 4 });
+    expect(readBookings()[0]).toMatchObject({ commissionRate: 20, cancellationPolicy: { freeWindowHours: 2 } });
+
+    writeJson("session", customer);
+    const second = await mockBookingService.create({ ...input, startsAt: "2025-12-13T11:00:00+03:30" });
+    expect(second).toMatchObject({ commissionRate: 30, cancellationPolicy: { freeWindowHours: 4 } });
+    expect(readBookings()[0]).toMatchObject({ commissionRate: 20, cancellationPolicy: { freeWindowHours: 2 } });
+  });
+
+  it("keeps an explicit business override when the platform default changes", async () => {
+    writeJson("session", admin);
+    await mockAdminService.updateBusiness("aria-beauty", { commissionRateOverride: 15 });
+    await mockAdminService.updatePolicy({ commissionRateDefault: 35 });
+    writeJson("session", customer);
+    const booking = await mockBookingService.create({
+      businessId: "aria-beauty",
+      serviceIds: ["svc-haircut"],
+      startsAt: "2025-12-13T10:00:00+03:30",
+    });
+    expect(booking.commissionRate).toBe(15);
+  });
+
+  it("applies per-business cancellation policies only to new bookings and supports inheritance", async () => {
+    writeJson("session", admin);
+    await mockAdminService.updatePolicy({
+      cancellationFreeHours: 6,
+      depositRefundPercent: 10,
+      noShowRefundPercent: 20,
+    });
+    await mockAdminService.updateBusiness("aria-beauty", {
+      cancellationPolicy: { freeWindowHours: 2, depositRefundPercent: 30, noShowRefundPercent: 40 },
+    });
+    writeJson("session", customer);
+    const first = await mockBookingService.create({
+      businessId: "aria-beauty",
+      serviceIds: ["svc-haircut"],
+      startsAt: "2025-12-13T10:00:00+03:30",
+    });
+    expect(first.cancellationPolicy).toEqual({ freeWindowHours: 2, depositRefundPercent: 30, noShowRefundPercent: 40 });
+
+    writeJson("session", admin);
+    await mockAdminService.updatePolicy({
+      cancellationFreeHours: 8,
+      depositRefundPercent: 15,
+      noShowRefundPercent: 25,
+    });
+    await mockAdminService.updateBusiness("aria-beauty", {
+      cancellationPolicy: { freeWindowHours: 3, depositRefundPercent: 35, noShowRefundPercent: 45 },
+    });
+    expect(readBookings()[0].cancellationPolicy).toEqual({ freeWindowHours: 2, depositRefundPercent: 30, noShowRefundPercent: 40 });
+
+    writeJson("session", customer);
+    const second = await mockBookingService.create({
+      businessId: "aria-beauty",
+      serviceIds: ["svc-haircut"],
+      startsAt: "2025-12-13T11:00:00+03:30",
+    });
+    expect(second.cancellationPolicy).toEqual({ freeWindowHours: 3, depositRefundPercent: 35, noShowRefundPercent: 45 });
+
+    writeJson("session", admin);
+    await mockAdminService.updateBusiness("aria-beauty", { cancellationPolicy: null });
+    await mockAdminService.updatePolicy({
+      cancellationFreeHours: 9,
+      depositRefundPercent: 50,
+      noShowRefundPercent: 60,
+    });
+    writeJson("session", customer);
+    const third = await mockBookingService.create({
+      businessId: "aria-beauty",
+      serviceIds: ["svc-haircut"],
+      startsAt: "2025-12-20T10:00:00+03:30",
+    });
+    expect(third.cancellationPolicy).toEqual({ freeWindowHours: 9, depositRefundPercent: 50, noShowRefundPercent: 60 });
+    expect(readBookings()[0].cancellationPolicy).toEqual({ freeWindowHours: 2, depositRefundPercent: 30, noShowRefundPercent: 40 });
+  });
+});

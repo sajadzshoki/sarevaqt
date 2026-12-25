@@ -14,7 +14,6 @@ import { BusinessCard } from "@/components/base/BusinessCard";
 import { Button } from "@/components/base/Button";
 import { CategoryTile } from "@/components/base/CategoryTile";
 import { Chip } from "@/components/base/Chip";
-import { CustomerBottomNav } from "@/components/customer/CustomerBottomNav";
 import { EmptyState } from "@/components/base/EmptyState";
 import { Logo } from "@/components/base/Logo";
 import { SearchField } from "@/components/base/SearchField";
@@ -207,7 +206,6 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
           )}
         </section>
       </main>
-      <CustomerBottomNav />
     </>
   );
 }

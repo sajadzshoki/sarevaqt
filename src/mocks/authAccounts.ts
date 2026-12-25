@@ -17,6 +17,7 @@ export interface MockAccount {
   addressText?: string;
   lat?: number | null;
   lng?: number | null;
+  active?: boolean;
 }
 
 const seedAccounts = usersJson as MockAccount[];

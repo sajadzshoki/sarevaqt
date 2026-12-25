@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
-import { CustomerBottomNav } from "@/components/customer/CustomerBottomNav";
 import { Dialog } from "@/components/base/Dialog";
 import { EmptyState } from "@/components/base/EmptyState";
 import { ErrorState } from "@/components/base/ErrorState";
@@ -197,7 +196,6 @@ export function AppointmentsScreen() {
           />
         )}
       </Dialog>
-      <CustomerBottomNav />
     </>
   );
 }

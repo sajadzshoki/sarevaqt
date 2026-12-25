@@ -1,20 +1,37 @@
-import locations from "@/mocks/locations.json";
 import homeJson from "@/mocks/home.json";
+import { readAdminCategories, readAdminLocations } from "@/mocks/adminStore";
+import { listBusinessDetails } from "@/mocks/businessDirectory";
 import { readBusinessMode } from "@/mocks/modeStore";
 import { readScenario, scenarioDelay } from "@/mocks/scenario";
-import type { City, HomeData } from "@/types/models";
+import type { HomeData } from "@/types/models";
 import type { HomeService, MaybePromise } from "../types";
 
-const cities = locations as City[];
 const base = homeJson as HomeData;
 
 function payload(cityId: string): HomeData {
-  const city = cities.find((item) => item.id === cityId) ?? base.city;
-  const nearbyBusinesses = base.nearbyBusinesses.map((item) => ({
-    ...item,
-    mode: readBusinessMode(item.id, item.mode ?? "booking"),
-  }));
-  const data: HomeData = { ...base, city, nearbyBusinesses };
+  const city = readAdminLocations().cities.find((item) => item.id === cityId) ?? base.city;
+  const details = listBusinessDetails();
+  const nearbyBusinesses = base.nearbyBusinesses.map((item) => {
+    const detail = details.find((business) => business.id === item.id);
+    return {
+      ...item,
+      name: detail?.name ?? item.name,
+      coverUrl: detail?.gallery.coverUrl ?? item.coverUrl,
+      rating: detail?.rating ?? item.rating,
+      reviewCount: detail?.reviewCount ?? item.reviewCount,
+      mode: readBusinessMode(item.id, detail?.mode ?? item.mode ?? "booking"),
+    };
+  });
+  const allCategory = base.categories.find((item) => item.id === "all");
+  const data: HomeData = {
+    ...base,
+    city,
+    categories: [
+      ...(allCategory ? [allCategory] : []),
+      ...readAdminCategories().filter((item) => item.active !== false),
+    ],
+    nearbyBusinesses,
+  };
   // The seed only has businesses in the seeded city (CUS-5).
   if (cityId !== base.city.id) data.nearbyBusinesses = [];
   if (readScenario() === "empty") {

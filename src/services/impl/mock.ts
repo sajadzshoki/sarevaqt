@@ -10,3 +10,5 @@ export { mockLocationService as locationService } from "../locations/mock";
 export { mockAuthService as authService } from "../auth/mock";
 export { mockReviewService as reviewService } from "../reviews/mock";
 export { mockBusinessModeService as businessModeService } from "../business-mode/mock";
+export { mockBusinessManagementService as businessManagementService } from "../management/mock";
+export { mockAdminService as adminService } from "../admin/mock";
