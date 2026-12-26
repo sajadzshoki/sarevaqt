@@ -9,6 +9,10 @@ as front-end decisions only; no native Android distribution or backend implement
 
 ## Changes (newest on top)
 
+- 2026-12-24 — The requested 19-point UI polish pass is documented in `docs/ui-polish-19.md`.
+  Implementation and per-item 390px light/dark verification are pending; no item is marked verified
+  by this docs-first update.
+
 - 2026-12-24 — B–D UI audit follow-up implemented in separate B/C/D commits after the docs-first
   scope update; Group A remains closed at commit `37e0048`. B adds scoped weekday schedule/break
   drafts, staff service selection, owner invitation/resend/cancel and OTP acceptance, settings and
