@@ -109,6 +109,19 @@ export function createBookingRecord(input: BookingFactoryInput): Booking {
   };
 }
 
+/** Customers may cancel only while the appointment is still in the future. */
+export function canCustomerCancel(booking: Booking, serverTime: Date | string): boolean {
+  if (booking.status !== "confirmed" && booking.status !== "in_progress") return false;
+  const start = new Date(booking.startsAt).getTime();
+  const now = new Date(serverTime).getTime();
+  return Number.isFinite(start) && Number.isFinite(now) && now < start;
+}
+
+/** Cancelled and completed appointments no longer have a venue payment remainder. */
+export function showVenueBalance(booking: Pick<Booking, "status">): boolean {
+  return booking.status !== "cancelled" && booking.status !== "completed";
+}
+
 /**
  * The existing refund rule defines the free window as the final
  * `freeWindowHours` before `startsAt`, so its end boundary is `startsAt`.
@@ -129,7 +142,10 @@ export function applyBookingTransition(
   serverTime: Date | string,
 ): Booking {
   if (next === "cancelled") {
-    if (booking.status !== "confirmed" && booking.status !== "in_progress") {
+    if (
+      (booking.status !== "confirmed" && booking.status !== "in_progress")
+      || (actor === "customer" && !canCustomerCancel(booking, serverTime))
+    ) {
       throw new Error("booking:not_cancellable");
     }
     return {

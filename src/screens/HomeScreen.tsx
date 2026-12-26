@@ -28,7 +28,7 @@ import { useHomeData } from "@/composables/useHomeData";
 import { useHomeDiscovery } from "@/composables/useHomeDiscovery";
 import { useNotifications } from "@/composables/useNotifications";
 import { useSession } from "@/composables/session";
-import type { BusinessSummary } from "@/types/models";
+import type { BusinessSummary, Neighborhood } from "@/types/models";
 import { t } from "@/i18n";
 import { categoryImageUrl } from "@/lib/categoryArtwork";
 import { formatDecimal, formatPercent } from "@/lib/format";
@@ -44,9 +44,14 @@ interface BusinessCarouselProps {
   toggle: (businessId: string) => void;
   onOpenBusiness: (businessId: string) => void;
   showDistance: boolean;
+  neighborhoods: readonly Neighborhood[];
 }
 
-function BusinessCarousel({ items, favorites, toggle, onOpenBusiness, showDistance }: BusinessCarouselProps) {
+function neighborhoodLabel(item: BusinessSummary, neighborhoods: readonly Neighborhood[]): string {
+  return neighborhoods.find((neighborhood) => neighborhood.id === item.neighborhoodId)?.name ?? "";
+}
+
+function BusinessCarousel({ items, favorites, toggle, onOpenBusiness, showDistance, neighborhoods }: BusinessCarouselProps) {
   return (
     <Carousel
       items={items}
@@ -60,7 +65,7 @@ function BusinessCarousel({ items, favorites, toggle, onOpenBusiness, showDistan
           ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
           distance={showDistance
             ? t("common.distance", { value: formatDecimal(item.distanceKm) })
-            : item.neighborhoodId ?? ""}
+            : neighborhoodLabel(item, neighborhoods)}
           favorite={favorites.has(item.id)}
           onToggleFavorite={() => toggle(item.id)}
           onOpen={() => { if (item.hasDetail) onOpenBusiness(item.id); }}
@@ -102,7 +107,7 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
     if (searchQuery.trim()) params.set("q", searchQuery.trim());
     navigate(`/search?${params.toString()}`);
   };
-  const carouselProps = { favorites, toggle, onOpenBusiness, showDistance };
+  const carouselProps = { favorites, toggle, onOpenBusiness, showDistance, neighborhoods: discovery.neighborhoods };
   const bestGroups = categories
     .filter((category) => category.id !== "all")
     .map((category) => ({

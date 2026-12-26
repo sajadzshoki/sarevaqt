@@ -2,6 +2,7 @@ import { Card } from "@/components/base/Card";
 import { t } from "@/i18n";
 import { formatNumber, formatTime } from "@/lib/format";
 import { bookingItems, bookingItemsForServices, dateFromTehranDayKey } from "@/lib/booking";
+import { showVenueBalance } from "@/lib/bookingOperations";
 import { formatJalaliFullDate } from "@/lib/jalali";
 import type { Booking, BookingSlot, Service, Staff } from "@/types/models";
 
@@ -48,7 +49,7 @@ export function BookingSummary({ services = [], date, slot, staff, booking }: Bo
         <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.totalDuration")}</dt><dd className="text-end text-text">{t("common.minutes", { count: formatNumber(duration) })}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.totalPrice")}</dt><dd className="text-end font-bold text-text">{t("common.price", { amount: formatNumber(price) })}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.deposit")}</dt><dd className="text-end text-text">{t("common.price", { amount: formatNumber(deposit) })}</dd></div>
-        <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.balance")}</dt><dd className="text-end text-text">{t("common.price", { amount: formatNumber(balance) })}</dd></div>
+        {!booking || showVenueBalance(booking) ? <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.balance")}</dt><dd className="text-end text-text">{t("common.price", { amount: formatNumber(balance) })}</dd></div> : null}
       </dl>
     </Card>
   );

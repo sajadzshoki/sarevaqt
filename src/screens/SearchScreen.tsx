@@ -103,7 +103,7 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
     chips.push({
       id: "neighborhood",
       label: t("search.chipNeighborhood", {
-        neighborhood: neighborhoods.find((item) => item.id === filters.neighborhoodId)?.name ?? filters.neighborhoodId,
+        neighborhood: neighborhoods.find((item) => item.id === filters.neighborhoodId)?.name ?? "",
       }),
       onRemove: () => update({ neighborhood: null }),
     });
@@ -222,7 +222,7 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
                     ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
                     distance={session.lat != null && session.lng != null
                       ? t("common.distance", { value: formatDecimal(item.distanceKm) })
-                      : item.neighborhoodId ?? ""}
+                      : neighborhoods.find((neighborhood) => neighborhood.id === item.neighborhoodId)?.name ?? ""}
                     favorite={favorites.has(item.id)}
                     onToggleFavorite={() => toggle(item.id)}
                     onOpen={() => item.hasDetail && onOpenBusiness(item.id)}

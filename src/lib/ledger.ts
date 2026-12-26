@@ -1,5 +1,5 @@
 import { commissionForBooking } from "./booking";
-import type { Booking, FinanceData, FinancePeriod, LedgerEntry } from "@/types/models";
+import type { Booking, DashboardData, FinanceData, FinancePeriod, LedgerEntry } from "@/types/models";
 
 function entry(
   booking: Booking,
@@ -92,5 +92,39 @@ export function summarizeLedger(
     packageSales,
     businessShare,
     entries: [...visible].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  };
+}
+
+function shiftMonth(key: string, offset: number): string {
+  const [year, month] = key.split("-").map(Number);
+  if (!year || !month) return key;
+  const date = new Date(Date.UTC(year, month - 1 + offset, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** Owner income is the business's settled share, not platform commission or static fixture data. */
+export function dashboardIncome(
+  entries: readonly LedgerEntry[],
+  serverTime: string,
+): DashboardData["income"] {
+  const currentMonth = monthKey(serverTime);
+  const months = Array.from({ length: 7 }, (_, index) => shiftMonth(currentMonth, index - 6));
+  const totals = new Map(months.map((key) => [key, 0]));
+  for (const item of entries) {
+    if (item.status !== "settled" || item.type !== "business_share") continue;
+    const key = monthKey(item.createdAt);
+    if (totals.has(key)) totals.set(key, (totals.get(key) ?? 0) + item.amount);
+  }
+  const amount = totals.get(currentMonth) ?? 0;
+  const previous = totals.get(shiftMonth(currentMonth, -1)) ?? 0;
+  const growthPercent = previous === 0
+    ? amount === 0 ? 0 : 100
+    : Math.round(((amount - previous) / Math.abs(previous)) * 100);
+  const hasVisibleFinance = entries.some((item) =>
+    item.status === "settled" && item.type === "business_share" && totals.has(monthKey(item.createdAt)));
+  return {
+    amount,
+    growthPercent,
+    monthlySeries: hasVisibleFinance ? months.map((key) => totals.get(key) ?? 0) : [],
   };
 }

@@ -1,4 +1,5 @@
 import { scenarioNow } from "./scenario";
+import { mockBookingStatus } from "./bookingFixtures";
 import type { MockAccount } from "./authAccounts";
 import type { Booking, BookingStatus, BusinessDetail, BusinessStatus, Service } from "@/types/models";
 
@@ -187,7 +188,7 @@ export function generatedBookings(): Booking[] {
       staffId: business.staff?.[0]?.id,
       startsAt: start,
       endsAt: end,
-      status,
+      status: mockBookingStatus({ status, startsAt: start, endsAt: end }, scenarioNow()),
       source: index % 5 === 0 ? "manual" : "online",
       serviceName: service.name,
       businessName: business.name,

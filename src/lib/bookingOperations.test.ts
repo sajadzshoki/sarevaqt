@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyBookingTransition, createBookingRecord, findAvailableBookingSlot } from "./bookingOperations";
+import { applyBookingTransition, canCustomerCancel, createBookingRecord, findAvailableBookingSlot, showVenueBalance } from "./bookingOperations";
 import type { Booking, BusinessDetail, Service } from "@/types/models";
 
 const service: Service = {
@@ -95,6 +95,26 @@ describe("booking status transitions", () => {
     expect(noShow).toMatchObject({ status: "no_show", refundedAmount: 25_000 });
     expect(() => applyBookingTransition(noShow, "completed", "business", "2025-12-13T11:00:00+03:30"))
       .toThrow("booking:invalid_transition");
+  });
+
+  it("blocks customer cancellation at and after the start but preserves business refunds", () => {
+    const beforeStart = "2025-12-13T09:59:59+03:30";
+    expect(canCustomerCancel(booking(), beforeStart)).toBe(true);
+    expect(() => applyBookingTransition(booking(), "cancelled", "customer", beforeStart))
+      .not.toThrow();
+    for (const serverTime of ["2025-12-13T10:00:00+03:30", "2025-12-13T10:00:01+03:30"]) {
+      expect(canCustomerCancel(booking(), serverTime)).toBe(false);
+      expect(() => applyBookingTransition(booking(), "cancelled", "customer", serverTime))
+        .toThrow("booking:not_cancellable");
+      expect(applyBookingTransition(booking(), "cancelled", "business", serverTime))
+        .toMatchObject({ status: "cancelled", refundedAmount: 100_000 });
+    }
+  });
+
+  it("does not present a venue remainder for cancelled or completed bookings", () => {
+    expect(showVenueBalance(booking({ status: "confirmed" }))).toBe(true);
+    expect(showVenueBalance(booking({ status: "cancelled" }))).toBe(false);
+    expect(showVenueBalance(booking({ status: "completed" }))).toBe(false);
   });
 
   it("uses the same overlap check for online and manual creation", () => {

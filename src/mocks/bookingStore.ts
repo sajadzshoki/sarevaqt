@@ -1,6 +1,6 @@
-import seedBookings from "./bookings.json";
 import { readJson, writeJson } from "./store";
 import { scenarioNow } from "./scenario";
+import { rebaseBookingFixture, relativeSeedBookings } from "./bookingFixtures";
 import { findBusinessDetail } from "./businessDirectory";
 import { publishBookingNotification } from "@/lib/notifications";
 import type { Booking, Payment } from "@/types/models";
@@ -8,7 +8,10 @@ import type { Booking, Payment } from "@/types/models";
 export type PaymentOutcome = "succeeded" | "failed";
 
 export function readBookings(): Booking[] {
-  return readJson<Booking[]>("bookings", seedBookings as Booking[]);
+  const stored = readJson<Booking[] | null>("bookings", null);
+  return Array.isArray(stored)
+    ? stored.map((booking) => rebaseBookingFixture(booking))
+    : relativeSeedBookings();
 }
 
 export function writeBookings(bookings: Booking[]): void {

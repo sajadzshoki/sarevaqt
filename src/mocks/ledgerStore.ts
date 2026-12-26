@@ -1,18 +1,22 @@
-import seedBookings from "./bookings.json";
 import { readJson, writeJson } from "./store";
+import { relativeSeedBookings } from "./bookingFixtures";
 import { paymentLedgerEntries, refundLedgerEntries } from "@/lib/ledger";
 import type { Booking, LedgerEntry } from "@/types/models";
 
-const bookings = seedBookings as Booking[];
-
-/** Backfill the original paid/refunded fixtures without contacting a provider. */
-const seedLedger: LedgerEntry[] = bookings.flatMap((booking) => [
-  ...(booking.paidTotal > 0 ? paymentLedgerEntries(booking, booking.createdAt) : []),
-  ...(booking.refundedAmount ? refundLedgerEntries(booking, booking.refundedAmount, booking.createdAt) : []),
-]);
+function ledgerForBookings(bookings: readonly Booking[]): LedgerEntry[] {
+  return bookings.flatMap((booking) => [
+    ...(booking.paidTotal > 0 ? paymentLedgerEntries(booking, booking.createdAt) : []),
+    ...(booking.refundedAmount ? refundLedgerEntries(booking, booking.refundedAmount, booking.createdAt) : []),
+  ]);
+}
 
 export function readLedgerEntries(): LedgerEntry[] {
-  return readJson<LedgerEntry[]>("ledger", seedLedger);
+  const stored = readJson<LedgerEntry[] | null>("ledger", null);
+  if (Array.isArray(stored)) return stored;
+  // An explicitly stored booking collection is authoritative; never mix its
+  // finance with unrelated seed bookings. Untouched mocks use rebased seeds.
+  const bookings = readJson<Booking[] | null>("bookings", null);
+  return ledgerForBookings(Array.isArray(bookings) ? bookings : relativeSeedBookings());
 }
 
 export function writeLedgerEntries(entries: LedgerEntry[]): void {
