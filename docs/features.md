@@ -342,8 +342,12 @@ provided `SarVaght-features.md`; only the IDs were added.
 
 ### G. Android و PWA
 
-- پروژهٔ Capacitor Android و PWA قابل نصب اضافه می‌شود. build بررسی می‌شود و موارد نیازمند دستگاه
-  واقعی (نصب، SMS autofill/consent، share sheet، deep link و safe area) در گزارش جدا می‌شوند.
+- پروژهٔ Capacitor Android با شناسهٔ `ir.sarevaqt.app` و PWA قابل نصب اضافه می‌شود. manifest، آیکون‌ها
+  و service worker آفلاین دارند؛ `npm run cap:sync` وب و افزونه‌های native را همگام می‌کند.
+- برای ساخت APK در محیط دارای JDK 21 و Android SDK 36 از `npm run build:android` استفاده می‌شود. نتیجهٔ
+  build وب و sync با نتیجهٔ Gradle/APK یکسان فرض نمی‌شود.
+- بررسی‌های نیازمند دستگاه واقعی، جدا از build گزارش می‌شوند: نصب PWA و APK، SMS autofill و consent،
+  native share sheet، deep link، safe area و وضعیت تم/نوار وضعیت.
 
 ---
 

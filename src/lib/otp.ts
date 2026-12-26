@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { normalizePhone } from "@/lib/phone";
 
 /** Extract exactly four ASCII digits from SMS OTP text; Persian digits are accepted. */
@@ -9,14 +10,22 @@ export function extractOtp(value: string): string {
 
 /** Request a native Android SMS fetch only after the user explicitly enables it. */
 export async function requestSmsOtp(): Promise<string | null> {
-  const capacitor = (window as unknown as {
+  if (typeof window === "undefined") return null;
+  // Support older injected plugins while using the real Android user-consent
+  // plugin in the Capacitor project.
+  const legacyCapacitor = (window as unknown as {
     Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { SmsRetriever?: { getMessage: () => Promise<{ message?: string }> } } };
   }).Capacitor;
-  const plugin = capacitor?.Plugins?.SmsRetriever;
-  if (!capacitor?.isNativePlatform?.() || !plugin) return null;
+  const legacyPlugin = legacyCapacitor?.Plugins?.SmsRetriever;
   try {
-    const result = await plugin.getMessage();
-    return extractOtp(result.message ?? "");
+    if (legacyCapacitor?.isNativePlatform?.() && legacyPlugin) {
+      const result = await legacyPlugin.getMessage();
+      return extractOtp(result.message ?? "");
+    }
+    if (!Capacitor.isNativePlatform()) return null;
+    const { AndroidSmsRetriever } = await import("@capawesome/capacitor-android-sms-retriever");
+    const result = await AndroidSmsRetriever.retrieveSms();
+    return extractOtp(result.message);
   } catch {
     return null;
   }

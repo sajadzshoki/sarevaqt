@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { t } from "@/i18n";
 import { formatDecimal } from "@/lib/format";
 import type { BusinessDetail } from "@/types/models";
@@ -42,9 +43,19 @@ interface CapacitorSharePlugin {
   share: (options: BusinessSharePayload) => Promise<void>;
 }
 
-function capacitorShare(): CapacitorSharePlugin | undefined {
-  if (typeof window === "undefined") return undefined;
-  return (window as unknown as { Capacitor?: { Plugins?: { Share?: CapacitorSharePlugin } } }).Capacitor?.Plugins?.Share;
+async function shareWithCapacitor(payload: BusinessSharePayload): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  if (Capacitor.isNativePlatform()) {
+    const { Share } = await import("@capacitor/share");
+    await Share.share(payload);
+    return true;
+  }
+  // Keep compatibility with older Capacitor webview injections.
+  const legacy = (window as unknown as { Capacitor?: { Plugins?: { Share?: CapacitorSharePlugin } } })
+    .Capacitor?.Plugins?.Share;
+  if (!legacy) return false;
+  await legacy.share(payload);
+  return true;
 }
 
 async function copyText(text: string): Promise<void> {
@@ -66,11 +77,7 @@ async function copyText(text: string): Promise<void> {
 /** Capacitor Share → Web Share API → clipboard/copy fallback. */
 export async function shareBusiness(payload: BusinessSharePayload): Promise<ShareResult> {
   try {
-    const native = capacitorShare();
-    if (native) {
-      await native.share(payload);
-      return "shared";
-    }
+    if (await shareWithCapacitor(payload)) return "shared";
     if (navigator.share) {
       await navigator.share(payload);
       return "shared";

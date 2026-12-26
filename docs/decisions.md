@@ -460,7 +460,10 @@ Each decision: date, decision, reason. Visual decisions live in
   SMS retriever extracts the last four digits; web uses the standard OTP credential transport.
   Real-device installation, Android share/SMS consent/autofill, PWA install and
   deep-link/safe-area behavior require physical-device verification and are not claimed from a
-  container build alone.
+  container build alone. The implementation uses Capacitor 8 with `ir.sarevaqt.app`, the official
+  Share plugin and Android SMS User Consent; `public/sw.js` provides the installable PWA shell and
+  offline navigation fallback without intercepting API requests. `npm run cap:sync` verifies the
+  web/native plugin sync, while `npm run build:android` additionally requires JDK and Android SDK.
 
 ## Earlier (Stage 1–2, before this document existed)
 
