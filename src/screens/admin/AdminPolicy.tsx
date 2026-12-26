@@ -52,6 +52,14 @@ function PolicyForm({ policy, onSaved }: { policy: PlatformPolicy; onSaved: () =
         {field("noShowRefundPercent", t("admin.policy.noShowRefundPercent"))}
         {field("commissionRateDefault", t("admin.policy.commissionDefault"))}
       </div>
+      <label className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 text-body text-text">
+        <input
+          type="checkbox"
+          checked={value.businessDocumentRequired}
+          onChange={(event) => setValue((current) => ({ ...current, businessDocumentRequired: event.target.checked }))}
+        />
+        {t("admin.policy.businessDocumentRequired")}
+      </label>
       <fieldset className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4">
         <legend className="px-2 text-body font-bold text-text">{t("admin.policy.depositLimits")}</legend>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

@@ -1,28 +1,34 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { Input } from "@/components/base/Input";
 import { PageHeader } from "@/components/base/PageHeader";
+import { Select } from "@/components/base/Select";
 import { BusinessLocationEditor, type BusinessLocationValue } from "@/components/management/BusinessLocationEditor";
+import { BusinessMediaInputs, type BusinessDocumentDraft } from "@/components/management/BusinessMediaInputs";
 import { BusinessModeSelect } from "@/components/profile/BusinessModeSelect";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
-import { businessManagementService } from "@/services";
-import type { BusinessMode } from "@/types/models";
+import { businessManagementService, homeService } from "@/services";
+import type { BusinessMode, Category } from "@/types/models";
 
 /** Real owner-created business flow; no seeded business is assigned during onboarding. */
 export function BusinessNewScreen() {
   const navigate = useNavigate();
-  const { session } = useSession();
+  const { session, replace } = useSession();
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
+  const [categories, setCategories] = useState<Category[]>([]);
   const [address, setAddress] = useState("");
+  const [about, setAbout] = useState("");
   const [phone, setPhone] = useState(session.phone ?? "");
   const [mode, setMode] = useState<BusinessMode>(session.businessMode ?? "booking");
+  const [images, setImages] = useState<string[]>([]);
+  const [documents, setDocuments] = useState<BusinessDocumentDraft[]>([]);
   const [location, setLocation] = useState<BusinessLocationValue>({
     provinceId: session.cityId === "shiraz" ? "province-shiraz" : session.cityId === "isfahan" ? "province-isfahan" : "province-tehran",
-    cityId: session.cityId,
+    cityId: session.cityId || "tehran",
     neighborhoodId: session.neighborhoodId ?? (session.cityId === "tehran" ? "tehran-central" : ""),
     mapPin: "",
     addressText: "",
@@ -31,6 +37,14 @@ export function BusinessNewScreen() {
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve(homeService.getHome(session.cityId || "tehran")).then((home) => {
+      if (active) setCategories(home.categories.filter((item) => item.id !== "all"));
+    }).catch(() => { if (active) setCategories([]); });
+    return () => { active = false; };
+  }, [session.cityId]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -47,6 +61,7 @@ export function BusinessNewScreen() {
         name,
         category,
         address,
+        about,
         phone,
         provinceId: location.provinceId,
         cityId: location.cityId,
@@ -56,12 +71,17 @@ export function BusinessNewScreen() {
         lat: location.lat,
         lng: location.lng,
         mode,
+        ...(images.length ? { gallery: { coverUrl: images[0] ?? "", images } } : {}),
+        documents,
       });
+      replace({ ...session, role: "business", businessId: business.id, businessMode: business.mode ?? mode });
       navigate(`/business/${encodeURIComponent(business.id)}/manage/settings`, { replace: true });
     } catch (reason) {
       const code = reason instanceof Error ? reason.message : "";
       setError(t(code === "business:invalid_location" ? "frontend.business.invalidLocation"
-        : code === "business:invalid_phone" ? "frontend.business.invalidPhone" : "manage.panel.error"));
+        : code === "business:invalid_phone" ? "frontend.business.invalidPhone"
+          : code === "business:document_required" ? "frontend.business.documentRequired"
+            : code === "business:already_exists" ? "frontend.business.alreadyExists" : "manage.panel.error"));
     } finally {
       setSaving(false);
     }
@@ -69,21 +89,29 @@ export function BusinessNewScreen() {
 
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader title={t("frontend.business.newTitle")} onBack={() => navigate("/")} />
+      <PageHeader title={t("frontend.business.newTitle")} onBack={() => navigate("/profile")} />
       <p className="text-small text-text-muted">{t("frontend.business.newDescription")}</p>
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <Card className="flex flex-col gap-3 p-4">
           <Input label={t("manage.panel.name")} value={name} onChange={(event) => setName(event.target.value)} required />
-          <Input label={t("manage.panel.category")} value={category} onChange={(event) => setCategory(event.target.value)} required />
+          <Select label={t("manage.panel.category")} value={category || null} options={categories.map((item) => ({ value: item.name, label: item.name }))} onChange={setCategory} />
           <Input label={t("manage.panel.address")} value={address} onChange={(event) => setAddress(event.target.value)} required />
+          <Input label={t("frontend.business.about")} value={about} onChange={(event) => setAbout(event.target.value)} />
           <Input label={t("manage.panel.phone")} value={phone} onChange={(event) => setPhone(event.target.value)} dir="ltr" required />
           <BusinessModeSelect value={mode} onChange={setMode} />
         </Card>
+
+        <BusinessMediaInputs
+          images={images}
+          onImagesChange={setImages}
+          documents={documents}
+          onDocumentsChange={setDocuments}
+          onError={setError}
+        />
+
         <BusinessLocationEditor value={location} onChange={setLocation} />
         {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
-        <Button type="submit" block disabled={saving}>
-          {saving ? t("common.loading") : t("frontend.business.create")}
-        </Button>
+        <Button type="submit" block disabled={saving}>{saving ? t("common.loading") : t("frontend.business.create")}</Button>
       </form>
     </section>
   );

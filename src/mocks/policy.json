@@ -6,5 +6,6 @@
   "depositMinPercent": 0,
   "depositMaxPercent": 50,
   "depositMinFixed": 0,
-  "depositMaxFixed": 5000000
+  "depositMaxFixed": 5000000,
+  "businessDocumentRequired": false
 }

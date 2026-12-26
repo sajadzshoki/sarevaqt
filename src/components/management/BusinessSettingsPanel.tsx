@@ -4,6 +4,7 @@ import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { Input } from "@/components/base/Input";
 import { BusinessLocationEditor, type BusinessLocationValue } from "@/components/management/BusinessLocationEditor";
+import { BusinessMediaInputs, type BusinessDocumentDraft } from "@/components/management/BusinessMediaInputs";
 import { ManagementPanel } from "@/components/management/ManagementPanel";
 import { BusinessModeSettings } from "@/components/profile/BusinessModeSettings";
 import { useSession } from "@/composables/session";
@@ -32,11 +33,21 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
   });
   const [horizon, setHorizon] = useState(String(business.bookingHorizonDays ?? 30));
   const [commission, setCommission] = useState(String(business.commissionRate ?? 0));
+  const [images, setImages] = useState<string[]>(() => {
+    const existing = business.gallery.images?.length ? business.gallery.images : business.gallery.coverUrl ? [business.gallery.coverUrl] : [];
+    return existing;
+  });
+  const [documents, setDocuments] = useState<BusinessDocumentDraft[]>(() => (business.documents ?? []).map((document) => ({
+    id: document.id,
+    kind: document.kind,
+    name: document.name,
+    dataUrl: document.dataUrl,
+  })));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
-  const save = async () => {
+  const save = async (resubmit = false) => {
     setSaving(true);
     setError("");
     setSaved(false);
@@ -53,11 +64,15 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
         addressText: address,
         lat: location.lat,
         lng: location.lng,
+        ...(images.length ? { gallery: { coverUrl: images[0] ?? "", images } } : {}),
+        documents: documents.map(({ kind, name, dataUrl, id }) => ({ ...(id ? { id } : {}), kind, name, dataUrl })),
+        ...(resubmit ? { resubmit: true } : {}),
         ...(bookingMode ? { bookingHorizonDays: Number(horizon) } : {}),
         ...(bookingMode && isAdmin ? { commissionRate: Number(commission) } : {}),
       });
       onSaved(detail);
-      setSaved(true);
+      if (resubmit) navigate("/business");
+      else setSaved(true);
     } catch (reason) {
       const code = reason instanceof Error ? reason.message : "";
       setError(t(code === "business:invalid_location" ? "frontend.business.invalidLocation"
@@ -99,13 +114,32 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
         ) : null}
       </Card>
       <BusinessLocationEditor value={location} onChange={setLocation} />
+      <BusinessMediaInputs
+        images={images}
+        onImagesChange={setImages}
+        documents={documents}
+        onDocumentsChange={setDocuments}
+        onError={setError}
+      />
       {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
       {saved ? <p role="status" className="text-small text-success">{t("manage.panel.saved")}</p> : null}
-      <Button onClick={save} disabled={saving}>{saving ? t("common.loading") : t("common.save")}</Button>
-      <BusinessModeSettings businessId={business.id} />
-      <Button variant="soft" onClick={() => navigate(`/business/${encodeURIComponent(business.id)}/manage/packages`)}>
-        {t("manage.panel.packagesTitle")}
-      </Button>
+      {business.status === "rejected" && business.rejectionReason ? (
+        <p role="alert" className="rounded-md bg-danger-bg p-3 text-small text-danger">
+          {t("frontend.business.rejectionReason")}: {business.rejectionReason}
+        </p>
+      ) : null}
+      <Button onClick={() => void save()} disabled={saving}>{saving ? t("common.loading") : t("common.save")}</Button>
+      {business.status === "rejected" ? (
+        <Button variant="soft" onClick={() => void save(true)} disabled={saving}>{t("frontend.business.editResubmit")}</Button>
+      ) : null}
+      {business.status !== "rejected" ? (
+        <>
+          <BusinessModeSettings businessId={business.id} />
+          <Button variant="soft" onClick={() => navigate(`/business/${encodeURIComponent(business.id)}/manage/packages`)}>
+            {t("manage.panel.packagesTitle")}
+          </Button>
+        </>
+      ) : null}
     </div>
   );
 }

@@ -105,12 +105,11 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
       navigate(`/business/${encodeURIComponent(session.businessId)}/manage/schedule`);
       return;
     }
-    if (!session.phone) {
-      navigate(loginPath("/business"));
+    if (!session.phone || !session.userId) {
+      navigate(loginPath("/business/new"));
       return;
     }
-    const query = new URLSearchParams({ phone: session.phone, returnTo: "/business" });
-    navigate(`/auth/role?${query.toString()}`);
+    navigate("/business/new");
   };
 
   const linkRow = (to: string, icon: Icon, title: string, subtitle: ReactNode, dot = false) => {

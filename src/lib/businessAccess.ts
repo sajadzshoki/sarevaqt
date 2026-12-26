@@ -64,9 +64,10 @@ export function scopeBusinessPayload(
   }
   const ids = ownStaffIds(access);
   const staffDetail = { ...detail };
-  // Commission and its override are finance configuration, not staff schedule data.
+  // Commission and registration documents are not staff schedule data.
   delete staffDetail.commissionRate;
   delete staffDetail.commissionRateOverride;
+  delete staffDetail.documents;
   return {
     ...staffDetail,
     bookings: bookings.filter((booking) => booking.staffId != null && ids.has(booking.staffId)),

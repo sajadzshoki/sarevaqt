@@ -79,6 +79,7 @@ function validatePolicy(policy: PlatformPolicy): PlatformPolicy {
   if (!validRate(policy.commissionRateDefault)) invalid("admin:invalid_policy");
   if (!validRate(policy.depositMinPercent) || !validRate(policy.depositMaxPercent)
     || policy.depositMinPercent > policy.depositMaxPercent) invalid("admin:invalid_policy");
+  if (typeof policy.businessDocumentRequired !== "boolean") invalid("admin:invalid_policy");
   if (!Number.isInteger(policy.depositMinFixed) || !Number.isInteger(policy.depositMaxFixed)
     || policy.depositMinFixed < 0 || policy.depositMaxFixed < 0
     || policy.depositMinFixed > policy.depositMaxFixed) invalid("admin:invalid_policy");

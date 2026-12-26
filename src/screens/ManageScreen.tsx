@@ -32,6 +32,7 @@ import { StatusBadge } from "@/components/base/StatusBadge";
 import { useDashboardData } from "@/composables/useDashboardData";
 import { useSession } from "@/composables/session";
 import { bookingStatusLabel, bookingStatusTone } from "@/components/management/bookingPresentation";
+import { BusinessApprovalStatus } from "@/components/management/BusinessApprovalStatus";
 import { t } from "@/i18n";
 import {
   formatDecimal,
@@ -58,6 +59,10 @@ function ManageDashboard({ entering }: ManageScreenProps) {
   const growth = formatPercent(income.growthPercent);
   const incomeAmount = formatNumber(income.amount);
   const countedAmount = useCountUp(income.amount, entering);
+
+  if (business.status === "pending" || business.status === "rejected" || business.status === "suspended") {
+    return <main className="flex flex-col gap-5"><PageHeader title={t("manage.title")} /><BusinessApprovalStatus business={business} /></main>;
+  }
 
   const dateLabel = (iso: string) => {
     const date = formatJalaliDayMonth(iso);

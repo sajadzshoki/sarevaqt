@@ -31,7 +31,7 @@ import {
   validateDepositConfiguration,
 } from "@/lib/booking";
 import { invalidateBusinessCache } from "@/lib/businessCache";
-import { canBookBusiness } from "@/lib/businessStatus";
+import { businessStatus, canBookBusiness } from "@/lib/businessStatus";
 import { invalidateHomeCache } from "@/lib/homeCache";
 import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, Payment, Service, Session, Staff } from "@/types/models";
 import type {
@@ -61,6 +61,9 @@ function readableBusiness(businessId: string): BusinessDetail {
   if (!detail) throw new Error("business:not_found");
   const session = currentSession();
   if (!businessAccess(detail, session).allowed) throw new Error("business:forbidden");
+  if (businessStatus(detail.status) !== "approved" && session.role === "staff") {
+    throw new Error("business:forbidden");
+  }
   return {
     ...detail,
     mode: readBusinessMode(detail.id, detail.mode ?? "booking"),
@@ -159,6 +162,19 @@ export function validBusinessPatch(
     throw new Error("business:invalid_commission");
   }
   const location = locationPatch(current, input, requireLocation);
+  const documents = input.documents
+    ? input.documents.map((document, index) => ({
+        ...document,
+        id: document.id ?? `document-${Date.now()}-${index}`,
+        createdAt: scenarioNow().toISOString(),
+      }))
+    : current.documents;
+  if (documents?.some((document) => !document.name.trim() || !document.dataUrl)) {
+    throw new Error("business:invalid_document");
+  }
+  if ((requireLocation || input.resubmit === true) && readPolicy().businessDocumentRequired && !documents?.length) {
+    throw new Error("business:document_required");
+  }
   return {
     ...current,
     ...location,
@@ -167,6 +183,14 @@ export function validBusinessPatch(
     address,
     addressText: location.addressText ?? address,
     phone,
+    gallery: input.gallery
+      ? {
+          coverUrl: input.gallery.coverUrl || current.gallery.coverUrl,
+          images: input.gallery.images ?? current.gallery.images ?? [],
+          count: Math.max(input.gallery.images?.length ?? 0, current.gallery.count ?? 0),
+        }
+      : current.gallery,
+    documents,
     about: input.about !== undefined ? input.about.trim() : current.about,
     bookingHorizonDays: horizon,
     commissionRate,
@@ -321,7 +345,9 @@ export const mockBusinessManagementService: BusinessManagementService = {
   async createBusiness(input: CreateBusinessInput): Promise<BusinessDetail> {
     await ready();
     const session = currentSession();
-    if (session.role !== "business" || !session.userId) throw new Error("business:forbidden");
+    if (!session.userId || (session.role !== "customer" && session.role !== "business")) {
+      throw new Error("business:forbidden");
+    }
     if (listBusinessDetails().some((business) => business.ownerId === session.userId)) {
       throw new Error("business:already_exists");
     }
@@ -363,7 +389,7 @@ export const mockBusinessManagementService: BusinessManagementService = {
     const detail = validBusinessPatch(base, input, true);
     writeCustomBusiness(detail);
     writeBusinessMode(id, mode);
-    const nextSession: Session = { ...session, businessId: id, businessMode: mode };
+    const nextSession: Session = { ...session, role: "business", businessId: id, businessMode: mode };
     writeJson("session", nextSession);
     updateMockAccountProfile(nextSession);
     invalidateBusinessCache();

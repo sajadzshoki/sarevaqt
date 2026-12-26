@@ -72,9 +72,12 @@ export interface CreateBusinessInput {
   neighborhoodId: string;
   mapPin: string;
   addressText?: string;
+  about?: string;
   lat: number;
   lng: number;
   mode?: BusinessMode;
+  gallery?: { coverUrl: string; images?: string[] };
+  documents?: Array<{ id?: string; kind: "license" | "other"; name: string; dataUrl: string }>;
 }
 
 export interface BusinessUpdateInput {
@@ -92,6 +95,8 @@ export interface BusinessUpdateInput {
   about?: string;
   bookingHorizonDays?: number;
   commissionRate?: number;
+  gallery?: { coverUrl: string; images?: string[] };
+  documents?: Array<{ id?: string; kind: "license" | "other"; name: string; dataUrl: string }>;
   /** Owner resubmission is explicit; ordinary approved edits do not change approval. */
   resubmit?: boolean;
 }

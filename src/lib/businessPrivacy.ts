@@ -98,8 +98,11 @@ export function projectBusinessPrivacy(
   session: Session,
   bookings: readonly ModeBooking[],
 ): BusinessDetail {
+  const mayViewDocuments = businessAccess(detail, session).owner;
   if (canViewBusinessContact(detail, session, bookings)) {
-    return { ...detail, contactVisibility: "full" };
+    const full: BusinessDetail = { ...detail, contactVisibility: "full" };
+    if (!mayViewDocuments) delete full.documents;
+    return full;
   }
   const projected: BusinessDetail = { ...detail, contactVisibility: "public" };
   delete projected.phone;
@@ -107,6 +110,7 @@ export function projectBusinessPrivacy(
   delete projected.mapPin;
   delete projected.lat;
   delete projected.lng;
+  delete projected.documents;
   // `address` is the public city/neighborhood label in the business contract;
   // exact street data lives only in addressText and is removed above.
   return projected;

@@ -9,11 +9,14 @@ import {
   IconUsers,
   IconWallet,
 } from "@tabler/icons-react";
+import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router";
 import { BottomNav, type NavItem } from "@/components/base/BottomNav";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
 import { homeForRole, loginPath } from "@/lib/routes";
+import { businessManagementService } from "@/services";
+import type { BusinessStatus } from "@/types/models";
 
 const navItems: NavItem[] = [
   { id: "home", label: t("manage.nav.home"), icon: IconHome, activeIcon: IconHomeFilled },
@@ -36,6 +39,22 @@ export function BusinessManagementLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { id = "" } = useParams();
+  const isNewBusiness = location.pathname === "/business/new";
+  const businessId = id || session.businessId || "";
+  const [approval, setApproval] = useState<{ id: string; status: BusinessStatus | null } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setApproval(null);
+    if (!isNewBusiness && businessId) {
+      void Promise.resolve(businessManagementService.getBusiness(businessId)).then((business) => {
+        if (active) setApproval({ id: businessId, status: business.status ?? "approved" });
+      }).catch(() => {
+        if (active) setApproval({ id: businessId, status: null });
+      });
+    }
+    return () => { active = false; };
+  }, [businessId, isNewBusiness]);
 
   if (!session.userId) {
     const returnTo = `${location.pathname}${location.search}`;
@@ -44,21 +63,26 @@ export function BusinessManagementLayout() {
   if (session.role === "admin" && !session.adminAuthenticated) {
     return <Navigate to="/admin" replace />;
   }
-  if (session.role !== "business" && session.role !== "staff" && session.role !== "admin") {
+  if (!isNewBusiness && session.role !== "business" && session.role !== "staff" && session.role !== "admin") {
     return <Navigate to={homeForRole(session.role)} replace />;
   }
 
-  const businessId = id || session.businessId || "";
-  const isNewBusiness = location.pathname === "/business/new";
   const panelPath = (section: string) => `/business/${encodeURIComponent(businessId)}/manage/${section}`;
   const section = location.pathname.match(/\/manage\/([^/]+)/)?.[1] ?? "home";
-  const items = session.role === "staff"
-    ? [
-        navItems[0]!,
-        navItems[1]!,
-        { id: "schedule", label: t("manage.quick.schedule"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
-      ]
-    : navItems;
+  const approvalStatus = approval?.id === businessId ? approval.status : null;
+  const approvalReady = approvalStatus !== null;
+  const rejected = approvalStatus === "rejected";
+  const locked = !approvalReady || approvalStatus === "pending" || approvalStatus === "suspended"
+    || (rejected && session.role === "staff");
+  const items = rejected
+    ? [navItems.find((item) => item.id === "settings")!]
+    : session.role === "staff"
+      ? [
+          navItems[0]!,
+          navItems[1]!,
+          { id: "schedule", label: t("manage.quick.schedule"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
+        ]
+      : navItems;
   const active = items.some((item) => item.id === section) ? section : "home";
   const changeNav = (next: string) => {
     if (next === "home") {
@@ -73,7 +97,7 @@ export function BusinessManagementLayout() {
       <div className="px-4 pb-nav">
         <Outlet />
       </div>
-      {!isNewBusiness ? (
+      {!isNewBusiness && !locked ? (
         <BottomNav
           label={t("manage.nav.label")}
           items={items}

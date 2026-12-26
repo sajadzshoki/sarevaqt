@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { useSession } from "@/composables/session";
 import { BusinessAppointmentsPanel } from "@/components/management/BusinessAppointmentsPanel";
@@ -8,6 +9,10 @@ import { BusinessSchedulePanel } from "@/components/management/BusinessScheduleP
 import { BusinessServicesPanel } from "@/components/management/BusinessServicesPanel";
 import { BusinessSettingsPanel } from "@/components/management/BusinessSettingsPanel";
 import { BusinessStaffPanel } from "@/components/management/BusinessStaffPanel";
+import { BusinessApprovalStatus } from "@/components/management/BusinessApprovalStatus";
+import { businessManagementService } from "@/services";
+import { t } from "@/i18n";
+import type { BusinessDetail } from "@/types/models";
 
 const sections = ["settings", "services", "schedule", "staff", "appointments", "customers", "finance", "packages"] as const;
 type ManagementSection = (typeof sections)[number];
@@ -21,12 +26,33 @@ export function BusinessManagementScreen() {
   const { id = "", section = "" } = useParams();
   const navigate = useNavigate();
   const { session } = useSession();
+  const [approval, setApproval] = useState<BusinessDetail | null>(null);
+  const [approvalError, setApprovalError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setApproval(null);
+    setApprovalError(false);
+    if (id) {
+      void Promise.resolve(businessManagementService.getBusiness(id)).then((business) => {
+        if (active) setApproval(business);
+      }).catch(() => { if (active) setApprovalError(true); });
+    }
+    return () => { active = false; };
+  }, [id]);
   if (!id) return <Navigate to="/business" replace />;
   const businessId = encodeURIComponent(id);
   const onBack = () => navigate("/business");
   if (!isSection(section)) {
     const fallback = session.role === "staff" ? "schedule" : "settings";
     return <Navigate to={`/business/${businessId}/manage/${fallback}`} replace />;
+  }
+  if (approvalError) return <p role="alert" className="text-small text-danger">{t("manage.panel.error")}</p>;
+  if (!approval || approval.id !== id) {
+    return <p role="status" className="text-small text-text-muted">{t("common.loading")}</p>;
+  }
+  if (approval && (approval.status === "pending" || approval.status === "suspended"
+    || (approval.status === "rejected" && section !== "settings"))) {
+    return <BusinessApprovalStatus business={approval} />;
   }
   if (section === "settings") return <BusinessSettingsPanel businessId={id} onBack={onBack} />;
   if (section === "services") return <BusinessServicesPanel businessId={id} onBack={onBack} />;

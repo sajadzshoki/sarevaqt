@@ -84,6 +84,7 @@ export function updateMockAccountProfile(session: Session): void {
   if (!account) return;
   saveMockAccount({
     ...account,
+    role: session.role,
     name: session.name ?? account.name,
     phone: session.phone ?? account.phone,
     cityId: session.cityId,

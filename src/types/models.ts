@@ -112,6 +112,17 @@ export interface PlatformPolicy {
   depositMaxPercent: number;
   depositMinFixed: number;
   depositMaxFixed: number;
+  /** Require at least one registration document before admin review; off by default. */
+  businessDocumentRequired: boolean;
+}
+
+export interface BusinessDocument {
+  id: string;
+  kind: "license" | "other";
+  name: string;
+  /** Local data URL in mock mode; the API receives the uploaded document reference. */
+  dataUrl: string;
+  createdAt?: string;
 }
 
 export interface BusinessReview {
@@ -352,6 +363,8 @@ export interface BusinessDetail {
   distanceKm: number;
   isOpen: boolean;
   gallery: { coverUrl: string; count: number; images?: string[] };
+  /** Registration documents are projected only to the owner and authenticated admin. */
+  documents?: BusinessDocument[];
   /** Set by the service projection; absent in older API payloads means full. */
   contactVisibility?: "full" | "public";
   about: string;
