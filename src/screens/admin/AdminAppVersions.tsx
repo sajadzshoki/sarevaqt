@@ -94,7 +94,7 @@ export function AdminAppVersions() {
     return <div className="flex flex-col gap-5">
       <AdminPageHeader breadcrumb={[t("versions.title")]} title={t("versions.title")} description={t("versions.description")} actions={<><AdminButton tone="soft" onClick={reload}><IconRefresh className="icon-sm" />{t("content.refresh")}</AdminButton><AdminButton onClick={() => openEdit()}><IconPlus className="icon-sm" />{t("versions.add")}</AdminButton></>} />
       <DataTable<AppVersion>
-        title={t("versions.title")} rows={versions} columns={columns} pageSize={10}
+        title={t("versions.title")} rows={versions} columns={columns} pageSize={10} mobileCards
         search={(version) => `${version.versionName} ${version.versionCode} ${version.platform}`}
         actions={(version) => [{ label: t("versions.edit"), icon: IconEdit, run: () => openEdit(version) }]}
         detail={(version) => <div className="flex flex-col gap-4"><Markdown source={version.releaseNotesMarkdown} className="text-text" /><a href={version.storeUrl} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-2 text-sm text-primary"><IconExternalLink className="icon-sm" />{t("versions.storeLink")}</a></div>}

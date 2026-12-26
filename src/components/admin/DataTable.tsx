@@ -11,6 +11,7 @@ import {
 import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { formatNumber } from "@/lib/format";
+import { t } from "@/i18n";
 import { cn } from "@/utils/cn";
 import { AdminBadge, AdminButton, AdminDrawer, AdminIconButton, AdminState } from "./AdminPrimitives";
 
@@ -55,6 +56,7 @@ interface DataTableProps<T extends { id: string }> {
   loading?: boolean;
   error?: unknown;
   onRetry?: () => void;
+  mobileCards?: boolean;
 }
 
 function downloadCsv<T>(name: string, columns: AdminColumn<T>[], rows: T[]) {
@@ -98,6 +100,7 @@ export function DataTable<T extends { id: string }>({
   loading = false,
   error,
   onRetry,
+  mobileCards = false,
 }: DataTableProps<T>) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selected, setSelected] = useState<string[]>([]);
@@ -167,7 +170,17 @@ export function DataTable<T extends { id: string }>({
       </div>
       {selectedRows.length && bulk.length ? <div className="flex flex-wrap items-center gap-2 border-b border-[var(--admin-line)] bg-[var(--admin-soft)] px-4 py-2"><span className="text-xs font-bold">{formatNumber(selectedRows.length)} ردیف انتخاب شد</span>{bulk.map((action, index) => <AdminButton key={`${action.label}-${index}`} tone={action.danger ? "danger" : "ghost"} size="sm" onClick={() => action.run(selectedRows)}>{action.label}</AdminButton>)}<button type="button" className="ms-auto text-xs text-[var(--admin-muted)]" onClick={() => setSelected([])}>لغو انتخاب</button></div> : null}
       </> : null}
-      <div className="admin-scrollbar max-w-full overflow-x-auto">
+      {mobileCards ? <div className="divide-y divide-border sm:hidden">{visible.map((row) => <article key={row.id} className="p-4">
+        {!compact && (actions || detail || onOpen) ? <div className="mb-3 flex items-center justify-between gap-2">
+          <input type="checkbox" aria-label={t("admin.common.selectRow", { title })} checked={selected.includes(row.id)} onChange={() => setSelected((current) => current.includes(row.id) ? current.filter((id) => id !== row.id) : [...current, row.id])} className="size-4" />
+          <RowMenu row={row} actions={rowActions(row)} onView={detail || onOpen ? () => openDetail(row) : undefined} viewLabel={t("admin.common.view")} />
+        </div> : null}
+        <dl className="grid gap-3">{columns.map((column) => <div key={column.key} className="flex items-start justify-between gap-3">
+          <dt className="w-1/3 shrink-0 text-xs font-bold text-text-muted">{column.label}</dt>
+          <dd className="w-2/3 min-w-0 text-end text-xs">{column.render ? column.render(row) : column.value?.(row) ?? "—"}</dd>
+        </div>)}</dl>
+      </article>)}{!visible.length && rows.length > 0 ? <div className="p-8 text-center text-sm text-text-muted">{t("admin.common.noFilterResults")}<button type="button" className="ms-2 text-primary" onClick={clearFilters}>{t("admin.common.clearFilters")}</button></div> : null}</div> : null}
+      <div className={cn("admin-scrollbar max-w-full overflow-x-auto", mobileCards && "hidden sm:block")}>
         <table className="w-full min-w-[44rem] border-collapse text-start text-xs" aria-label={title}>
           <thead className="bg-[var(--admin-canvas)] text-[0.6875rem] text-[var(--admin-muted)]"><tr>{!compact ? <th className="w-10 px-3 py-3"><input type="checkbox" aria-label="انتخاب همه ردیف‌های صفحه" checked={allVisible} ref={(element) => { if (element) element.indeterminate = !allVisible && visible.some((row) => selected.includes(row.id)); }} onChange={() => setSelected(allVisible ? selected.filter((id) => !visible.some((row) => row.id === id)) : Array.from(new Set([...selected, ...visible.map((row) => row.id)])))} className="size-4 accent-[var(--admin-primary)]" /></th> : null}{columns.map((column) => <th key={column.key} scope="col" aria-sort={sortColumn?.key === column.key ? get("order") === "desc" ? "descending" : "ascending" : "none"} className={cn("whitespace-nowrap px-3 py-3 text-start font-bold", column.hideBelowXl && "hidden xl:table-cell", column.className)}><button type="button" className="inline-flex items-center gap-1" onClick={() => patch({ sort: column.key, order: sortColumn?.key === column.key && get("order") !== "desc" ? "desc" : "asc" })}>{column.label}{sortColumn?.key === column.key ? <span>{get("order") === "desc" ? <IconChevronLeft className="icon-sm" /> : <IconChevronRight className="icon-sm" />}</span> : null}</button></th>)}{!compact && (actions || detail || onOpen) ? <th className="w-12 px-2 py-3"><span className="sr-only">عملیات</span></th> : null}</tr></thead>
           <tbody className="divide-y divide-[var(--admin-line)]">{visible.map((row) => <tr key={row.id} onClick={() => (detail || onOpen) && openDetail(row)} className={cn("transition-colors hover:bg-[var(--admin-soft)]", (detail || onOpen) && "cursor-pointer")}>{!compact ? <td className="px-3 py-3" onClick={(event) => event.stopPropagation()}><input type="checkbox" aria-label={`انتخاب ${title}`} checked={selected.includes(row.id)} onChange={() => setSelected((current) => current.includes(row.id) ? current.filter((id) => id !== row.id) : [...current, row.id])} className="size-4 accent-[var(--admin-primary)]" /></td> : null}{columns.map((column) => <td key={column.key} className={cn("whitespace-nowrap px-3 py-3", column.hideBelowXl && "hidden xl:table-cell", column.className)}>{column.render ? column.render(row) : column.value?.(row) ?? "—"}</td>)}{!compact && (actions || detail || onOpen) ? <td className="px-2 py-2" onClick={(event) => event.stopPropagation()}><RowMenu row={row} actions={rowActions(row)} onView={detail || onOpen ? () => openDetail(row) : undefined} viewLabel="مشاهده جزئیات" /></td> : null}</tr>)}</tbody>

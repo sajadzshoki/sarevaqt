@@ -49,7 +49,7 @@ import { adminService } from "@/services";
 import type { BusinessDetail, Booking, AdminUser } from "@/types/models";
 import { cn } from "@/utils/cn";
 
-interface AdminNavItem { to: string; label: string; icon: Icon; badge?: "businesses" | "notifications" }
+interface AdminNavItem { to: string; label: string; icon: Icon; badge?: "businesses" | "notifications" | "feedback" }
 interface AdminNavGroup { label: string; items: AdminNavItem[] }
 
 const groups: AdminNavGroup[] = [
@@ -71,6 +71,8 @@ const groups: AdminNavGroup[] = [
   ] },
   { label: "انتشار", items: [
     { to: "/admin/app-versions", label: "نسخه‌های اپ", icon: IconRefresh },
+    { to: "/admin/feedback", label: "پیشنهادات و انتقادها", icon: IconMessageStar, badge: "feedback" },
+    { to: "/admin/feedback-categories", label: "دسته‌بندی بازخورد", icon: IconSettings },
   ] },
   { label: "مدیریت محتوا", items: [
     { to: "/admin/locations", label: "مدیریت مناطق", icon: IconMapPin },
@@ -88,13 +90,13 @@ const groups: AdminNavGroup[] = [
 
 const navLabels: Record<string, string> = Object.fromEntries(groups.flatMap((group) => group.items.map((item) => [item.to, item.label])));
 
-function AdminNavigation({ collapsed, onNavigate, pending, unread }: { collapsed: boolean; onNavigate?: () => void; pending: number; unread: number }) {
+function AdminNavigation({ collapsed, onNavigate, pending, unread, feedbackNew }: { collapsed: boolean; onNavigate?: () => void; pending: number; unread: number; feedbackNew: number }) {
   return <nav aria-label="منوی پنل ادمین" className="admin-scrollbar flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-4">
     {groups.map((group) => <section key={group.label}>
       {!collapsed ? <p className="px-3 pb-2 pt-1 text-[0.625rem] font-medium text-[var(--admin-muted)]">{group.label}</p> : <hr className="mb-2 border-[var(--admin-line)]" />}
       <div className="flex flex-col gap-1">{group.items.map((item) => {
         const Glyph = item.icon;
-        const count = item.badge === "businesses" ? pending : item.badge === "notifications" ? unread : 0;
+        const count = item.badge === "businesses" ? pending : item.badge === "notifications" ? unread : item.badge === "feedback" ? feedbackNew : 0;
         return <NavLink key={item.to} to={item.to} end={item.to === "/admin"} title={collapsed ? item.label : undefined} onClick={onNavigate} className={({ isActive }) => cn("pressable flex min-h-10 items-center gap-3 rounded-lg px-3 text-xs font-medium transition-colors", collapsed && "justify-center px-0", isActive ? "bg-[var(--admin-primary)] font-bold text-white" : "text-[var(--admin-muted)] hover:bg-[var(--admin-soft)] hover:text-[var(--admin-primary)]")}>
           <Glyph className="icon-md shrink-0" />{!collapsed ? <span className="truncate">{item.label}</span> : null}{!collapsed && count > 0 ? <span className={cn("ms-auto grid min-w-5 place-items-center rounded-full px-1.5 py-0.5 text-[0.625rem] font-bold", "bg-[var(--admin-soft)] text-[var(--admin-primary)]")}>{formatNumber(count)}</span> : null}
         </NavLink>;
@@ -134,6 +136,9 @@ export function AdminLayout({ theme, onToggleTheme }: { theme: Theme; onToggleTh
   const businesses = useAdminData("layout-businesses", () => adminService.getBusinesses());
   const pending = (businesses.data ?? []).filter((business) => business.status === "pending").length;
   const unread = session.userId ? listNotifications(session.userId).filter((item) => !item.read).length : 0;
+  const feedback = useAdminData(`layout-feedback-${session.userId ?? "guest"}`, () =>
+    session.role === "admin" && session.adminAuthenticated ? adminService.getFeedback() : Promise.resolve([]));
+  const feedbackNew = (feedback.data ?? []).filter((item) => item.status === "new").length;
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -172,7 +177,7 @@ export function AdminLayout({ theme, onToggleTheme }: { theme: Theme; onToggleTh
         {!collapsed ? <NavLink to="/admin" aria-label="داشبورد ادمین"><Logo /></NavLink> : <span className="text-lg font-extrabold text-[var(--admin-primary)]">س</span>}
         <AdminIconButton label={collapsed ? "باز کردن منو" : "جمع کردن منو"} onClick={toggleCollapsed}><IconLayoutSidebarRight className="icon-md" /></AdminIconButton>
       </div>
-      <AdminNavigation collapsed={collapsed} pending={pending} unread={unread} />
+      <AdminNavigation collapsed={collapsed} pending={pending} unread={unread} feedbackNew={feedbackNew} />
       <button type="button" onClick={() => go("/")} className="flex min-h-14 shrink-0 items-center gap-3 border-t border-[var(--admin-line)] px-6 text-xs font-bold text-[var(--admin-muted)] hover:text-[var(--admin-primary)]"><IconExternalLink className="icon-md" />{!collapsed ? "مشاهده اپلیکیشن" : null}</button>
     </aside>
     <div className="flex min-w-0 flex-1 flex-col">
@@ -192,7 +197,7 @@ export function AdminLayout({ theme, onToggleTheme }: { theme: Theme; onToggleTh
       </header>
       <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6 xl:px-8"><Outlet /></main>
     </div>
-    <AdminDrawer open={mobileOpen} onOpenChange={setMobileOpen} title="منوی پنل ادمین"><AdminNavigation collapsed={false} pending={pending} unread={unread} onNavigate={() => setMobileOpen(false)} /><AdminButton tone="soft" className="mt-4 w-full" onClick={() => go("/")}><IconExternalLink className="icon-sm" />مشاهده اپلیکیشن</AdminButton></AdminDrawer>
+    <AdminDrawer open={mobileOpen} onOpenChange={setMobileOpen} title="منوی پنل ادمین"><AdminNavigation collapsed={false} pending={pending} unread={unread} feedbackNew={feedbackNew} onNavigate={() => setMobileOpen(false)} /><AdminButton tone="soft" className="mt-4 w-full" onClick={() => go("/")}><IconExternalLink className="icon-sm" />مشاهده اپلیکیشن</AdminButton></AdminDrawer>
     <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} onNavigate={go} />
   </div></AdminToastProvider>;
 }

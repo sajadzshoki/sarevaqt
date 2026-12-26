@@ -38,6 +38,28 @@ export interface ReleaseRuntime {
   canCheckUpdate: boolean;
 }
 
+export type FeedbackStatus = "new" | "reviewed" | "done";
+
+export interface FeedbackCategory {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
+export interface FeedbackItem {
+  id: string;
+  userId: string;
+  userName: string;
+  userPhone: string;
+  categoryId: string;
+  description: string;
+  status: FeedbackStatus;
+  /** Admin-only; customer create/read projections omit this field. */
+  internalNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Category {
   id: string;
   name: string;

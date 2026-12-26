@@ -1,4 +1,4 @@
-import type { AppVersion, Booking, BusinessDetail, ContentPage, FinancePeriod, PlatformPolicy } from "@/types/models";
+import type { AppVersion, Booking, BusinessDetail, ContentPage, FeedbackCategory, FeedbackItem, FinancePeriod, PlatformPolicy } from "@/types/models";
 import type {
   AdminBookingUpdate,
   AdminBusinessCreateInput,
@@ -6,6 +6,8 @@ import type {
   AdminCategoryInput,
   AdminContentPageInput,
   AdminAppVersionInput,
+  AdminFeedbackCategoryInput,
+  AdminFeedbackUpdate,
   AdminFinanceOverview,
   AdminLocationData,
   AdminLocationInput,
@@ -80,6 +82,18 @@ export const apiAdminService: AdminService = {
       method: input.id ? "PATCH" : "POST",
       body: JSON.stringify(input),
     });
+  },
+  getFeedbackCategories(): Promise<FeedbackCategory[]> {
+    return request("/admin/feedback/categories");
+  },
+  saveFeedbackCategory(input: AdminFeedbackCategoryInput): Promise<FeedbackCategory[]> {
+    return request(`/admin/feedback/categories/${encodeURIComponent(input.id)}`, { method: "PATCH", body: JSON.stringify(input) });
+  },
+  getFeedback(): Promise<FeedbackItem[]> {
+    return request("/admin/feedback");
+  },
+  updateFeedback(feedbackId: string, input: AdminFeedbackUpdate): Promise<FeedbackItem> {
+    return request(`/admin/feedback/${encodeURIComponent(feedbackId)}`, { method: "PATCH", body: JSON.stringify(input) });
   },
   getBookings(): Promise<Booking[]> {
     return request("/admin/bookings");

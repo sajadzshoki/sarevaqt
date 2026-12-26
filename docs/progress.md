@@ -9,6 +9,7 @@ as front-end decisions only; no native Android distribution or backend implement
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Group C feedback workflows: added signed-in customer suggestions/criticism with editable categories, persistent mock/API services, admin filtered list/detail/status/internal-note editing, category management, new-item badge and activity-log writes. Customer projections omit internal notes in both implementations. Added opt-in mobile admin cards for feedback and app versions while preserving desktop tables; verified customer submission, filtering, note/category writes, activity and desktop behavior in the browser. Final gates: TypeScript, focused ESLint, **32 Vitest files / 122 tests**, API/Myket/Bazaar builds and Capacitor sync passed. Required 390px light/dark screenshot captures are in `artifacts/` (verification artifacts, not committed); legacy full-repo/DataTable lint debt remains unchanged.
 - 2026-12-24 — Completed the approved front-end review pass and Phase 7 mock scope. Added data-backed
   Home discovery rows and working Search/category/promotion navigation, explicit-permission approximate
   nearest-business map, account-scoped recent activity, recipient-scoped local booking notifications with

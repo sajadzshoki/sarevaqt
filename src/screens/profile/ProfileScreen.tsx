@@ -11,6 +11,7 @@ import {
   IconInfoCircle,
   IconLock,
   IconMapPin,
+  IconMessageCircle,
   IconMoon,
   IconStar,
   IconShieldCheck,
@@ -195,6 +196,7 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
           {linkRow("/appointments", IconCalendarEvent, t("profile.activity.appointments"), appointmentCount)}
           {linkRow("/profile/favorites", IconHeart, t("profile.activity.favorites"), favoriteCount)}
           {linkRow("/profile/reviews", IconStar, t("profile.activity.reviews"), reviewCount)}
+          {linkRow("/profile/feedback", IconMessageCircle, t("feedback.title"), t("feedback.description"))}
           {session.role === "customer" ? linkRow("/profile/offers", IconGift, t("offers.title"), t("offers.description")) : null}
         </ProfileSection>
 

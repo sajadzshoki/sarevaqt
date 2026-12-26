@@ -2,6 +2,7 @@
 export { mockHomeService as homeService } from "../home/mock";
 export { mockContentService as contentService } from "../content/mock";
 export { mockReleaseService as releaseService } from "../releases/mock";
+export { mockFeedbackService as feedbackService } from "../feedback/mock";
 export { mockBusinessService as businessService } from "../business/mock";
 export { mockBookingService as bookingService } from "../booking/mock";
 export { mockDashboardService as dashboardService } from "../dashboard/mock";

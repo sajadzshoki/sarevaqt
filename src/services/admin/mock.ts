@@ -5,6 +5,7 @@ import { listMockAccounts, saveMockAccount } from "@/mocks/authAccounts";
 import { readAdminCategories, readAdminLocations, readAdminUsers, writeAdminCategories, writeAdminLocations } from "@/mocks/adminStore";
 import { readContentPages, writeContentPage } from "@/mocks/contentStore";
 import { readAppVersions, writeAppVersions } from "@/mocks/releaseStore";
+import { readFeedbackCategories, readFeedbackItems, writeFeedbackCategories, writeFeedbackItem } from "@/mocks/feedbackStore";
 import { writeBusinessDetail, writeCustomBusiness } from "@/mocks/businessStore";
 import { appendLedgerEntries, ensureLedgerForBookings } from "@/mocks/ledgerStore";
 import { readSettlements, readSettlementReversals, writeSettlements, writeSettlementReversals } from "@/mocks/settlementStore";
@@ -30,6 +31,8 @@ import type {
   Category,
   ContentPage,
   AppVersion,
+  FeedbackCategory,
+  FeedbackItem,
   CategoryIcon,
   FinancePeriod,
   PlatformPolicy,
@@ -44,6 +47,8 @@ import type {
   AdminCategoryInput,
   AdminContentPageInput,
   AdminAppVersionInput,
+  AdminFeedbackCategoryInput,
+  AdminFeedbackUpdate,
   AdminFinanceOverview,
   AdminLocationData,
   AdminLocationInput,
@@ -464,6 +469,52 @@ export const mockAdminService: AdminService = {
       });
       return next;
     }, "app-versions", "edit");
+  },
+
+  getFeedbackCategories(): MaybePromise<FeedbackCategory[]> {
+    return ready(() => readFeedbackCategories(), "feedback", "view");
+  },
+
+  saveFeedbackCategory(input: AdminFeedbackCategoryInput): MaybePromise<FeedbackCategory[]> {
+    return ready(() => {
+      const current = readFeedbackCategories();
+      const existing = current.find((item) => item.id === input.id);
+      if (!existing || !input.name.trim()) invalid("admin:invalid_feedback_category");
+      const next = writeFeedbackCategories(current.map((item) => item.id === input.id
+        ? { ...item, name: input.name.trim(), active: input.active } : item));
+      const session = currentSession();
+      appendAdminActivity({
+        actorId: session.userId ?? "unknown", actorName: session.name ?? session.phone ?? session.userId ?? "admin",
+        section: "feedback", action: "feedbackCategory.updated", subjectId: existing.id, subjectName: existing.name,
+      });
+      return next;
+    }, "feedback", "edit");
+  },
+
+  getFeedback(): MaybePromise<FeedbackItem[]> {
+    return ready(() => [...readFeedbackItems()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), "feedback", "view");
+  },
+
+  updateFeedback(feedbackId: string, input: AdminFeedbackUpdate): MaybePromise<FeedbackItem> {
+    return ready(() => {
+      const current = readFeedbackItems();
+      const existing = current.find((item) => item.id === feedbackId);
+      if (!existing) invalid("admin:not_found");
+      if (input.status && !["new", "reviewed", "done"].includes(input.status)) invalid("admin:invalid_feedback");
+      const updated: FeedbackItem = {
+        ...existing,
+        status: input.status ?? existing.status,
+        internalNote: input.internalNote === undefined ? existing.internalNote ?? "" : input.internalNote.trim(),
+        updatedAt: scenarioNow().toISOString(),
+      };
+      writeFeedbackItem(updated);
+      const session = currentSession();
+      appendAdminActivity({
+        actorId: session.userId ?? "unknown", actorName: session.name ?? session.phone ?? session.userId ?? "admin",
+        section: "feedback", action: "feedback.updated", subjectId: updated.id, subjectName: updated.userName,
+      });
+      return updated;
+    }, "feedback", "edit");
   },
 
   saveCategory(input: AdminCategoryInput): MaybePromise<Category[]> {

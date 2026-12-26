@@ -10,6 +10,9 @@ import type {
   AppVersion,
   ReleaseRuntime,
   StorePlatform,
+  FeedbackCategory,
+  FeedbackItem,
+  FeedbackStatus,
   AdminUser,
   Booking,
   BookingStatus,
@@ -67,6 +70,16 @@ export interface ReleaseService {
   getUpdate(runtime: ReleaseRuntime): MaybePromise<AppVersion | null>;
   listRecentReleaseNotes(platform?: StorePlatform): MaybePromise<AppVersion[]>;
   dismissOptional(versionId: string): MaybePromise<void>;
+}
+
+export interface CreateFeedbackInput {
+  categoryId: string;
+  description: string;
+}
+
+export interface FeedbackService {
+  listCategories(): MaybePromise<FeedbackCategory[]>;
+  create(input: CreateFeedbackInput): MaybePromise<FeedbackItem>;
 }
 
 export interface DiscoveryService {
@@ -351,6 +364,17 @@ export interface AdminAppVersionInput {
   published: boolean;
 }
 
+export interface AdminFeedbackCategoryInput {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
+export interface AdminFeedbackUpdate {
+  status?: FeedbackStatus;
+  internalNote?: string;
+}
+
 export interface AdminFinanceRow {
   businessId: string;
   businessName: string;
@@ -391,6 +415,10 @@ export interface AdminService {
   saveContentPage(input: AdminContentPageInput): MaybePromise<ContentPage[]>;
   getAppVersions(): MaybePromise<AppVersion[]>;
   saveAppVersion(input: AdminAppVersionInput): MaybePromise<AppVersion[]>;
+  getFeedbackCategories(): MaybePromise<FeedbackCategory[]>;
+  saveFeedbackCategory(input: AdminFeedbackCategoryInput): MaybePromise<FeedbackCategory[]>;
+  getFeedback(): MaybePromise<FeedbackItem[]>;
+  updateFeedback(feedbackId: string, input: AdminFeedbackUpdate): MaybePromise<FeedbackItem>;
   getBookings(): MaybePromise<Booking[]>;
   updateBooking(businessId: string, bookingId: string, input: AdminBookingUpdate): MaybePromise<Booking>;
   updateBookingStatus(businessId: string, bookingId: string, status: BookingStatus): MaybePromise<Booking>;
