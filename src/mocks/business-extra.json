@@ -1,0 +1,105 @@
+[
+  {
+    "id": "health-plus",
+    "name": "کلینیک سلامت پلاس",
+    "category": "سلامت و تغذیه",
+    "isVerified": true,
+    "rating": 4.8,
+    "reviewCount": 64,
+    "address": "تهران، شریعتی",
+    "addressText": "تهران، خیابان شریعتی، پلاک ۲۴",
+    "mapPin": "تهران، شریعتی، کلینیک سلامت پلاس",
+    "distanceKm": 2.4,
+    "isOpen": true,
+    "gallery": {
+      "coverUrl": "/media/businesses/sportlife-cover.jpg",
+      "count": 3,
+      "images": [
+        "/media/businesses/sportlife-cover.jpg",
+        "/media/services/makeup.jpg",
+        "/media/services/nails.jpg"
+      ]
+    },
+    "about": "کلینیک سلامت پلاس با مشاوره‌های تخصصی سلامت و تغذیه در خدمت شماست.",
+    "serviceCount": 1,
+    "services": [
+      { "id": "svc-nutrition", "name": "مشاوره تغذیه", "durationMinutes": 30, "price": 350000, "imageUrl": "/media/services/makeup.jpg", "paymentMode": "none", "active": true }
+    ],
+    "amenities": ["wifi", "parking"],
+    "mode": "booking",
+    "phone": "02188776656",
+    "lat": 35.7151,
+    "lng": 51.4251,
+    "scheduleRules": [{ "id": "schedule-health", "weekday": 0, "startMinute": 600, "endMinute": 1200, "active": true }],
+    "bookings": []
+  },
+  {
+    "id": "auto-care",
+    "name": "سرویس خودرو آتوکار",
+    "category": "خدمات خودرو",
+    "isVerified": false,
+    "rating": 4.5,
+    "reviewCount": 39,
+    "address": "تهران، ونک",
+    "addressText": "تهران، خیابان ونک، پلاک ۸",
+    "mapPin": "تهران، ونک، آتوکار",
+    "distanceKm": 3.1,
+    "isOpen": true,
+    "gallery": {
+      "coverUrl": "/media/businesses/aria-cover.jpg",
+      "count": 3,
+      "images": [
+        "/media/businesses/aria-cover.jpg",
+        "/media/services/hair.jpg",
+        "/media/services/nails.jpg"
+      ]
+    },
+    "about": "آتوکار خدمات کارواش و تعمیر خودرو را با وقت قبلی ارائه می‌دهد.",
+    "serviceCount": 2,
+    "services": [
+      { "id": "svc-wash", "name": "کارواش", "durationMinutes": 45, "price": 250000, "imageUrl": "/media/services/hair.jpg", "paymentMode": "none", "active": true },
+      { "id": "svc-repair", "name": "تعمیر خودرو", "imageUrl": "/media/services/hair.jpg", "active": true }
+    ],
+    "amenities": ["parking"],
+    "mode": "showcase",
+    "phone": "02188776657",
+    "lat": 35.7201,
+    "lng": 51.4101,
+    "scheduleRules": [],
+    "bookings": []
+  },
+  {
+    "id": "aria-shiraz",
+    "name": "زیبایی آریای شیراز",
+    "category": "خدمات زیبایی و آرایشی",
+    "isVerified": true,
+    "rating": 4.6,
+    "reviewCount": 42,
+    "address": "شیراز، فردوسی",
+    "addressText": "شیراز، خیابان فردوسی، پلاک ۱۸",
+    "mapPin": "شیراز، فردوسی، زیبایی آریا",
+    "distanceKm": 1.4,
+    "isOpen": true,
+    "gallery": {
+      "coverUrl": "/media/businesses/aria-cover.jpg",
+      "count": 3,
+      "images": [
+        "/media/businesses/aria-cover.jpg",
+        "/media/services/nails.jpg",
+        "/media/services/hair.jpg"
+      ]
+    },
+    "about": "سالن زیبایی آریای شیراز با خدمات ناخن و مراقبت پوست.",
+    "serviceCount": 1,
+    "services": [
+      { "id": "svc-shiraz-nails", "name": "کاشت ناخن", "durationMinutes": 60, "price": 700000, "imageUrl": "/media/services/nails.jpg", "paymentMode": "deposit", "depositKind": "fixed", "depositValue": 100000, "active": true }
+    ],
+    "amenities": ["online_booking", "refreshments"],
+    "mode": "booking",
+    "phone": "07132223344",
+    "lat": 29.6001,
+    "lng": 52.5401,
+    "scheduleRules": [{ "id": "schedule-shiraz", "weekday": 0, "startMinute": 600, "endMinute": 1200, "active": true }],
+    "bookings": []
+  }
+]

@@ -1,0 +1,237 @@
+# Progress
+
+**Phase:** Front-end work complete for the approved BIZ/ADM/FIN scope and Phase 7 mock scope; physical-device, real-API and undecided package questions remain open.
+The roadmap now distinguishes verified mock workflows from open items instead of treating whole
+BIZ/ADM/FIN groups as complete. The approved mobile UI lock and admin desktop are preserved.
+The real API-server contract was expressly deferred; OQ-17 final package contents and the price/duration
+matrix remain undecided, and OQ-23 server-side privacy enforcement remains open. OQ-18..22 are reviewed
+as front-end decisions only; no native Android distribution or backend implementation is claimed.
+
+## Changes (newest on top)
+
+- 2026-12-24 — Completed the approved front-end review pass and Phase 7 mock scope. Added data-backed
+  Home discovery rows and working Search/category/promotion navigation, explicit-permission approximate
+  nearest-business map, account-scoped recent activity, recipient-scoped local booking notifications with
+  read controls and unread indicators, and Android manifest/icons/safe-area/WebView routing readiness.
+  Completed the separate FIN-7 settlement regression and preserved original booking snapshots during
+  combined ADM-2 schedule/status edits. Updated the feature/decision/roadmap documents and added
+  `docs/review-checklist.md`. Browser checks passed: `AUTH_FINAL_OK`, `HOME_FINAL_OK`,
+  `HOME_CONTROLS_OK`, `NOTIFICATIONS_FINAL_OK`, and `API_PRIVACY_BROWSER_OK` (the last used intercepted
+  API responses, not a backend). Final gates: **23 Vitest files / 89 tests**, TypeScript, full ESLint,
+  diff check, API build, and mock build; API artifact credential/mock-graph absence and manifest/icons
+  checks passed. Physical Android, real API-server enforcement, push, store publication, and OQ-17 remain
+  explicitly open.
+- 2026-12-24 — Focused Phase 5/6 implementation audit (mock/browser scope only): split the roadmap
+  into per-ID statuses and verified owner service/schedule/staff/payment writes, manual booking and
+  customer/finance workflows, staff own-only authorization, admin dual-factor authorization, and
+  admin location/policy/booking/finance persistence. Current browser regressions include
+  `PHASE5_6_AUDIT_OK`, `PHASE5_6_STATES_AUDIT_OK`, `AUDIT_OWNER_LOCATION_CONTRACT_OK`,
+  `AUDIT_ADMIN_LOCATION_POLICY_FINANCE_CONTRACTS_OK`, `AUDIT_PAYMENT_MODE_WRITES_OK`,
+  `PHASE4_BUSINESS_OK`, `PHASE5A_WORKFLOWS_OK`, `PHASE5B_STAFF_OK`, `PHASE5B_SHOWCASE_OK`,
+  `PHASE4_APPOINTMENTS_OK`, `PHASE5B_FINAL_OK`, and `PHASE6A_DATA_STATES_OK`. Light/dark management,
+  showcase, dashboard, and admin scenario matrices also passed (`AUDIT_MANAGEMENT_*`,
+  `AUDIT_SHOWCASE_*`, `AUDIT_DASHBOARD_*`, and `AUDIT_ADMIN_LIGHT_OK`/`AUDIT_ADMIN_DARK_OK`).
+  The audit does not claim real API-server behavior. Remaining roadmap gaps are explicit: BIZ-1/2/3
+  creation and owner location editing; empty service/schedule/staff collection states for BIZ-4..9;
+  the distinct BIZ-7b quick-entry workflow; BIZ-20 and FIN-1/2 nested customer/finance errors render
+  through `EmptyState` without retry; ADM-2 is not complete all-data management; and FIN-7 has ledger
+  status display but no settlement-transition workflow. BIZ-10/10b are checked for their verified
+  appointment/authorization scope, not as a claim that the staff list/schedule empty states are complete.
+  FIN-3 is checked independently for the dashboard trend and its states. BIZ-15 and all Phase 7 work
+  remain untouched; OQ-23 and OQ-17 remain open. Final gates passed: TypeScript, full ESLint,
+  20 Vitest files / 77 tests, production build, and preview build.
+- 2026-12-24 — Phase 6(c) group D, shared mobile refinements: added deterministic per-user
+  gradient avatar fallbacks with the first name character or phone digit, shared by Profile,
+  reviews, appointments and customer rows; enhanced the existing Jalali `DatePicker` with direct
+  year/month/day selection and migrated management plus the dev date/time controls without changing
+  the booking day strip; increased `--container-app` from 430px to 470px through the token while
+  leaving the separate admin desktop width unchanged. Verification: TypeScript, full ESLint,
+  20 Vitest files / 77 tests, both production and preview builds, `PHASE6D_AVATAR_OK`,
+  `PHASE6D_PHONE_AVATAR_OK`, `PHASE6D_DATEPICKER_OK`, `PHASE6D_MANAGEMENT_DATE_OK`, and
+  `PHASE6D_WIDTH_AND_ADMIN_OK`. The subsequent focused Phase 5/6 audit is recorded above.
+- 2026-12-24 — Phase 6(c) group C, search filters: added a draft-based full-screen scalable sheet
+  for query, neighborhood, category, mode, rating, review count, verified/open status, amenities and
+  sort; removable active-filter chips with count and clear-all; URL parsing/serialization with legacy
+  `online=true` support; read-only city scope with Profile → Location as the only city-change path;
+  and removal of the Search category row. Mock/API discovery contracts share the new fields, custom
+  URL values remain visible in the editor, and booking summaries use the D63 public projection after
+  distance calculation. Verification: TypeScript, full ESLint, 18 Vitest files / 72 tests, both
+  production and preview builds, `PHASE6C_C_OK`, `PHASE6C_C_STATES_OK`, and the A/B regressions.
+  Real API-server filtering and privacy enforcement remain open; the client projection is not a
+  substitute.
+- 2026-12-24 — Phase 6(c) group B, business/booking: preserved the pushed booking/contact privacy,
+  full-screen booking, gallery and service-chevron work; added the list-payload privacy regression
+  coverage and verified booking payment → Back → selection → Back/close, forward history, and guest
+  login draft return. Verification includes `PHASE6C_B_OK`, `PHASE6C_B_BOOKING_FLOW_OK`, and
+  `PHASE6C_B_HISTORY_DRAFT_OK`. The real API server must enforce the same privacy rules.
+- 2026-12-24 — Phase 6(c) group A, mobile header/navigation: preserved the pushed header-only
+  controls, centered-to-right scrolling Home logo, navigation-only role switch, persistent first-use
+  city gate, Profile → Location city changes, notifications destination, and untouched admin desktop.
+  Verification includes `PHASE6C_A_OK` and `PHASE6C_A_VISUAL_OK`.
+- 2026-12-24 — Phase 6(b) campaigns/packages: added persistent admin campaign and generic package
+  management with navigation; deterministic first-N customer eligibility, customer self-redemption
+  and explicit admin manual recording; idempotent package assignment/sales with signed business
+  ledger entries and positive package-sale reporting totals; central entitlement resolution and
+  online/manual booking `maxServices` enforcement; deterministic account timestamps; customer offer,
+  business package-status and finance displays; loading/empty/error/slow states and both themes.
+  D56–D60 and the data-model/booking-rule contracts are recorded. No package contents are seeded;
+  OQ-17 remains open. Verification: TypeScript, full ESLint, 12 Vitest files / 50 tests, both
+  production and preview builds, `PHASE6B_BROWSER_OK`, `PHASE6B_STATES_AND_DARK_OK`,
+  `MOBILE_UI_OK`, `MOBILE_UI_EXTENDED_OK`, `PHASE6A_BROWSER_OK`, and `MANAGEMENT_GUARD_OK`.
+  Real API-server behavior remains unverified and must enforce the same authorization,
+  idempotency, ledger and entitlement contracts.
+- 2026-12-24 — Approved mobile UI lock: added restrained tokenized shared-button gradients,
+  highlights and pressed depth; neutral charcoal dark surfaces with faint violet tint; one shared
+  sticky/scroll-glass `PageHeader` across mobile auth, customer, business and staff screens; history-
+  aware Login/OTP/role Back with Home fallback and preserved booking drafts; and one persistent
+  business bottom nav plus shared `px-4` / `pb-nav` padding in `BusinessManagementLayout`. Admin
+  desktop structure and routes are unchanged. D53–D55 and the design-system tables record the lock.
+  Verification: TypeScript, full ESLint, both builds, `MOBILE_UI_OK`, `MOBILE_UI_EXTENDED_OK`, and
+  the existing Phase 6(a)/management browser regressions. Real API-server behavior remains
+  unverified. The subsequent Phase 6(b) implementation is recorded above; OQ-17 final contents and
+  price/duration decisions remain open.
+- 2026-12-24 — Phase 6(a) admin core: added the desktop authenticated shell and combined OTP +
+  password login; persistent business/user/location/category/booking/finance/policy management;
+  platform and per-business commission/cancellation policies with new-booking snapshots; customer
+  read-path overrides; loading/empty/error states and both themes. Strengthened business-management
+  authorization so admin sessions require the dedicated dual-factor flag. Verification: TypeScript,
+  full ESLint, 10 Vitest files / 43 tests, both production and preview builds,
+  `PHASE6A_BROWSER_OK`, `PHASE6A_WRITES_AND_CUSTOMER_READS_OK`, `PHASE6A_DATA_STATES_OK`, and
+  `MANAGEMENT_GUARD_OK`. Real API-server behavior remains unverified. The originally reported
+  management-page error had no captured message; the authorization guard regression passes, but a
+  different reproduction would need its error details. Phase 6(a) remains implemented and pushed;
+  the subsequent approved mobile UI lock is recorded above.
+- 2026-12-24 — Phase 5(b) management workflows: added routed appointments, manual-customer and
+  finance panels; status transitions with the user-confirmed D47 strictly-after-`startsAt` boundary;
+  persistent phone/name customers; deposit payment/refunds and proportional commission ledger entries
+  (D48); staff own-only
+  appointments and manual booking; owner/admin customer and finance authorization; showcase hiding;
+  and scoped dashboard counts/list rows with booking-write cache invalidation; guest/customer dashboard
+  reads are rejected as well. The shared customer navigation remains mounted across tabs, including
+  trailing-slash URLs. D51/D52 record the routed workflow and cancellation/ledger contracts. Verification:
+  TypeScript, full ESLint, 9 Vitest files / 36 tests, both production and preview builds,
+  `PHASE5B_OWNER_OK`, `PHASE5B_STAFF_OK`,
+  `PHASE5B_SHOWCASE_OK`, `PHASE5B_FINAL_OK`, `PHASE5B_DARK_OK`, `PHASE5B_STATES_OK`,
+  `CUSTOMER_NAV_PERSISTENT_OK`, Phase 5(a), pre-Phase-5 and Phase 3/4 regressions. BIZ-15 notifications
+  remain Phase 7; the real API server must still enforce the documented authorization and persistence
+  contracts rather than relying on the mock.
+- 2026-12-24 — Phase 5(a) scaffolding: added persistent editable business overrides, typed
+  management mock/API contracts, settings/services/schedule/staff panels, booking-horizon editing,
+  deep links and dashboard shortcuts. Added session-scoped management reads/writes: owners/admins
+  retain full business access, while staff receive only their own bookings and staff-specific
+  schedules; shared hours are read-only. Staff schedule creation/editing is restricted to their own
+  staff record. Public business detail no longer exposes appointments. Showcase editing keeps
+  optional catalog fields and hides booking-only controls. Booking cancellation now derives its
+  actor from the session instead of trusting a client-supplied role claim. Verification: TypeScript,
+  ESLint, 20 Vitest tests, both builds, `PHASE5A_AUTH_ROUTES_OK`, `PHASE5A_WORKFLOWS_OK`,
+  `PHASE5A_ONBOARDING_MODE_OK`, the pre-Phase-5 booking/navigation suites, and Phase 4 business and
+  appointments regressions. Phase 5 feature checkboxes remain open until the later
+  appointment/customer/finance parts are complete.
+- 2026-12-24 — Pre-Phase-5 customer refinements: replaced the separate booking route with a
+  modal sheet on the business page; added ordered multi-service item snapshots, aggregate duration/
+  price/deposit/payment/refund/commission math, capable-staff filtering, a Jalali-day horizon strip
+  with closed/full/past-time states, Back/step history, and login return with draft preservation and
+  stale-slot recheck. Profile now follows the supplied grouped reference with live counts, edit,
+  account/program rows and business CTA; bottom navigation remains on all five main pages. CUS-22,
+  CUS-23 and CUS-24 are checked; D41–D45 record the decisions. Verification: 12 Vitest tests,
+  TypeScript, ESLint, both builds, `PRE5_MULTI_BACK_OK`, `PRE5_AUTH_NAV_PROFILE_OK`,
+  `PRE5_STALE_SLOT_OK`, and `PRE5_STAFF_DARK_OK`; unaffected Phase 4 discovery, business and
+  appointments suites also pass (`PHASE4_DISCOVERY_OK`, `PHASE4_BUSINESS_OK`, `PHASE4_APPOINTMENTS_OK`).
+- 2026-12-24 — Phase 4 complete: discovery/search, business/showcase, deposit-only booking/payment,
+  and appointments/reviews are implemented in four part commits. Final verification passed TypeScript,
+  ESLint, seven Vitest tests, all four Phase 4 browser suites, Phase 3 smoke/edge/responsive/API
+  regressions, both builds, and approved-screen visual comparison (known raster-noise floor only).
+- 2026-12-24 — Phase 4 (d) appointments/reviews: added the protected customer appointments route with
+  own-only booking/review data, statuses, checkout retry, cancellation confirmation and deposit-only
+  refund messaging, plus completed-booking review creation. Showcase reviews use the manual-customer
+  eligibility path and refresh public reviews immediately; duplicate booking reviews are rejected.
+  CUS-17 through CUS-20 and CUS-21 are checked; BIZ-20 management and business no-show marking remain
+  later-phase work. Verification: `PHASE4_APPOINTMENTS_OK`; D40 records the UI defaults.
+- 2026-12-24 — Phase 4 (c) booking/deposit mock: added service/date/time and optional-staff
+  selection, schedule/overlap slot calculation, authenticated booking creation, automatic confirmation
+  for no-online-payment services, and percent/fixed deposit checkout with local success/failure and
+  retry. Bookings keep service, price, deposit, paid amount, remainder, policy and commission snapshots;
+  no card data or provider call is used. Persisted bookings now participate in showcase switch guards.
+  CUS-10 through CUS-16b are checked. Verification: seven Vitest booking tests, `PHASE4_BOOKING_OK`,
+  TypeScript, ESLint and both builds. D38/D39 record rounding, slot and checkout defaults.
+- 2026-12-24 — Phase 4 (b) business/showcase: preserved the approved booking-mode layout and added
+  functional services/reviews/info tabs, public business reviews, shared favorites, detail pages for
+  all discovery fixtures, and conditional showcase contact/directions plus an optional catalog with
+  optional durations/prices. Showcase removes booking/payment actions and amenities. CUS-6 through
+  CUS-9 and the customer portion of BIZ-17 are checked; CUS-21 remains open for review creation.
+  Browser verification: `PHASE4_BUSINESS_OK`; approved-screen visual comparison remains at the known
+  ≤0.0063% raster-noise floor.
+- 2026-12-24 — Phase 4 (a) discovery/search: added a typed mock/API discovery service and URL-driven
+  city, neighborhood, text, category, online-booking and sort filters; added the customer search
+  screen and connected customer navigation. Rating/review-count sorting is the default; distance
+  sorting uses browser coordinates only. CUS-1 through CUS-5 are checked; CUS-21 remains open until
+  showcase review creation is complete. Browser verification: `PHASE4_DISCOVERY_OK`.
+- 2026-12-24 — Phase 4 question policy and payment correction recorded: questions are limited to
+  money, refunds, permissions, user data/privacy, or costly-to-reverse changes; other defaults are
+  recorded in decisions. The payment model is now only `none` or `deposit`: only the deposit is paid
+  online, the remainder at the business, and cancellation/refunds apply only to the deposit. OQ-15
+  is resolved as 100% of the deposit inside the free window; OQ-14 remains deferred to finance.
+- 2026-12-24 — Phase 3 implementation completed within the confirmed scope: added auth/profile/
+  settings routes and layouts; mock + API OTP, first-time password setup and password login; account
+  role detection and new-account role/mode onboarding; device avatar preview/resize and persistence;
+  favorites/reviews, required city/optional neighborhood, optional geolocation and distance sorting;
+  business-mode settings, exact switch guards, and the new-screen online-booking filter. Password
+  forgot/reset/change flows are not included. Loading, empty and error states are covered.
+  Verification passed: `npx tsc --noEmit && npx eslint .`, `npm run build:preview`, `npm run build`,
+  Phase 3 browser smoke/edge/responsive suites, and controlled API-production smoke
+  (`PHASE3_SMOKE_OK`, `PHASE3_EDGE_OK`, `PHASE3_RESPONSIVE_OK`, `PHASE3_API_PRODUCTION_OK`).
+  API artifact: `/tmp/sarevaqt-api-phase3.html`; mock artifact: `/tmp/sarevaqt-preview-phase3.html`.
+  Approved screen source files were not changed; repeat visual captures showed only the known
+  ≤0.0063% raster-noise floor. Full CUS-21 discovery/review creation remains later-phase work and
+  is intentionally not checked off in the roadmap.
+- 2026-12-24 — Phase 3 scope confirmed: mock auth with role detection; device avatar upload with
+  preview/resize; manual location with optional geolocation; password setup/login only; mode
+  settings/switch guards and online-booking filter in new screens only. Recorded D29–D31 and resolved
+  OQ-18..22. Implementation has started; no approved screen restyle is intended.
+- 2026-12-24 — Phase 2 approved. Documented the new `booking`/`showcase` business-mode rule in
+  features, data model, booking rules, roadmap and decisions; tracked review/switch/contact/scope
+  questions as OQ-18..22. Phase 3 is planning only; no Phase 3 code has been written.
+- 2026-12-24 — Phase 2 UI kit: added `Input`, searchable `Select` (Radix popover), Jalali
+  `DatePicker`, `TimeSlotGrid`, `BottomSheet`, `Dialog`, `Toast`/`ToastProvider`, `NoResults`, and
+  the pulsing `Skeleton` variant. Added the lazy dev-only `/dev/ui` gallery covering the visual §9
+  primitives, data states, forms, overlays and feedback in both themes, including disabled and
+  bounded-date examples. Verified interactions at 360/390/430px, Jalali month boundaries, toast and
+  overlay dismissal, and production gallery/dev-message exclusion; mock preview retains the gallery.
+  The final six-screen baseline comparison matched exactly in both themes.
+
+- 2026-12-24 — Step 1.5: dev panel — lazy `DevPanel` replaces the screen switcher; roles/test
+  users, city, theme, scenarios, reset, route jump, custom Tehran "now" and persisted mock
+  simulations. Added basic loading/empty/error states after scenario testing; normal baseline
+  remains within the proven edge-noise floor; gates green.
+- 2026-12-24 — Step 1.4: modes — `dev`, `dev:api`, `build:preview`, `build` scripts and Vite
+  mock/API alias. Verified `dev:api` calls `/api/*`; `build:preview` contains mocks/panel, while
+  `build` contains neither; baseline remains within the proven edge-noise floor.
+- 2026-12-24 — Step 1.3: data layer — JSON/types moved to `mocks/` + `types/`, typed mock/API
+  services, React resources/providers/composables, relative mock dates and localStorage writes.
+  Screens no longer import `@/data`; baseline with the pinned visual clock differs only by the
+  proven ≤~102px edge antialiasing noise.
+
+- 2026-12-24 — Step 1.2: shared components — `AmenityTile` (renders the `li` itself so tiles keep
+  equal height; first extraction broke it, caught by the baseline, fixed), `PricePill`; added to
+  design-system §9. Verified: current code reproduces the baseline exactly (within the proven
+  raster noise: ≤250px edge AA + a bimodal 126k gradient-dither pattern on business-dark, both
+  reproduced between identical-code runs).
+
+- 2026-12-24 — Step 1.1: layouts + routing — react-router v7, `AppLayout`, URL-driven screens
+  (`/`, `/business/:id`, `/business`), view transitions + scroll restore kept, popstate handled;
+  gates green; baseline compare within the proven raster noise floor (≤0.012% edge AA).
+
+- 2026-12-24 — Phase 0 report delivered: audit, refactor plan, design-system conflicts, open
+  questions; awaiting approval.
+- 2026-12-24 — Docs set created/updated: features (IDs), roadmap, decisions, open-questions,
+  architecture, data-model, booking-rules; rules.md unscoped from "three screens" and direct JSON
+  imports; design-system.md merged states/forms/admin rules + conflict list; AGENTS/CLAUDE updated;
+  root `progress.md` moved here.
+- 2026-12-24 — Visual baseline: 3 screens × 2 themes at 390px → `docs/reference/baseline/`
+  (+ deterministic `take-baseline.mjs`); gates re-verified: tsc, eslint, build all pass.
+- 2026-12-24 — Housekeeping: `.gitignore` added (node_modules, dist); `vite.config.ts`
+  `server.allowedHosts` so the preview proxy can reach the dev server.
+- Stage 2 (earlier) — polish and motion pass done: hero/depth/nav/promo/radius/motion tokens,
+  verified headless at 360+430px both themes; known trade-offs moved to open-questions.md.
+- Stage 1 (earlier) — look and feel of the three approved screens done: tokens, i18n, API-shaped
+  data, formatters, base components, Home/Business/Manage, screen switcher (now the dev panel).

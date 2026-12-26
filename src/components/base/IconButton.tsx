@@ -39,7 +39,7 @@ export function IconButton({
       type="button"
       aria-label={label}
       className={cn(
-        "pressable relative inline-flex shrink-0 items-center justify-center rounded-full",
+        "pressable relative inline-flex shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-60",
         overPhoto ? "text-on-primary" : "text-text",
         sizeClass[size],
         className,

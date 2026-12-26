@@ -1,0 +1,421 @@
+import type {
+  BusinessDetail,
+  BusinessMode,
+  BusinessStatus,
+  BusinessReview,
+  BusinessCustomer,
+  Category,
+  AdminUser,
+  Booking,
+  BookingStatus,
+  CancellationPolicy,
+  CategoryIcon,
+  FinanceData,
+  FinancePeriod,
+  AdminSettlementOverview,
+  SettlementData,
+  BookingAvailability,
+  BookingSlot,
+  CancellationResult,
+  PaymentResult,
+  Campaign,
+  PackageDefinition,
+  PackageLimits,
+  BusinessPackage,
+  Entitlements,
+  BusinessModeStatus,
+  City,
+  DashboardData,
+  DiscoveryFilters,
+  DiscoveryResult,
+  HomeData,
+  Neighborhood,
+  OnboardingRole,
+  PlatformPolicy,
+  ProfileReview,
+  Province,
+  Role,
+  Session,
+} from "@/types/models";
+
+/** Mock services may answer synchronously; API services return promises. */
+export type MaybePromise<T> = T | Promise<T>;
+
+/** Typed service interfaces. Each domain has a `mock` and an `api` implementation. */
+export interface HomeOrigin {
+  lat: number;
+  lng: number;
+}
+
+export interface HomeService {
+  /** The optional user origin is used for distance sorting before public projection. */
+  getHome(cityId: string, origin?: HomeOrigin | null): MaybePromise<HomeData>;
+}
+
+export interface DiscoveryService {
+  search(filters: DiscoveryFilters): MaybePromise<DiscoveryResult>;
+}
+
+export interface BusinessService {
+  /** `null` when no detail page exists for the id. */
+  getBusinessDetail(id: string): MaybePromise<BusinessDetail | null>;
+}
+
+export interface CreateBusinessInput {
+  name: string;
+  category: string;
+  address: string;
+  phone: string;
+  provinceId: string;
+  cityId: string;
+  neighborhoodId: string;
+  mapPin: string;
+  addressText?: string;
+  lat: number;
+  lng: number;
+  mode?: BusinessMode;
+}
+
+export interface BusinessUpdateInput {
+  name?: string;
+  category?: string;
+  address?: string;
+  phone?: string;
+  provinceId?: string;
+  cityId?: string;
+  neighborhoodId?: string;
+  mapPin?: string;
+  addressText?: string;
+  lat?: number | null;
+  lng?: number | null;
+  about?: string;
+  bookingHorizonDays?: number;
+  commissionRate?: number;
+}
+
+export interface ServiceInput {
+  id?: string;
+  name: string;
+  durationMinutes?: number | null;
+  price?: number | null;
+  paymentMode?: "none" | "deposit";
+  depositKind?: "percent" | "fixed";
+  depositValue?: number;
+  active?: boolean;
+}
+
+export interface ScheduleRuleInput {
+  id?: string;
+  weekday: number;
+  startMinute: number;
+  endMinute: number;
+  active?: boolean;
+  staffId?: string;
+}
+
+export interface StaffInput {
+  id?: string;
+  name: string;
+  active?: boolean;
+  serviceIds: string[];
+  userId?: string;
+}
+
+export interface CreateManualBookingInput {
+  customerName: string;
+  /** Optional for a walk-in; when supplied it must be a valid Iranian mobile number. */
+  customerPhone?: string;
+  serviceIds: string[];
+  startsAt: string;
+  staffId?: string;
+}
+
+export interface AddBusinessCustomerInput {
+  phone: string;
+  name?: string;
+}
+
+export interface BusinessManagementService {
+  createBusiness(input: CreateBusinessInput): MaybePromise<BusinessDetail>;
+  getBusiness(businessId: string): MaybePromise<BusinessDetail>;
+  updateBusiness(businessId: string, input: BusinessUpdateInput): MaybePromise<BusinessDetail>;
+  saveService(businessId: string, input: ServiceInput): MaybePromise<BusinessDetail>;
+  saveSchedule(businessId: string, input: ScheduleRuleInput): MaybePromise<BusinessDetail>;
+  saveStaff(businessId: string, input: StaffInput): MaybePromise<BusinessDetail>;
+  getAppointments(businessId: string, date?: string): MaybePromise<Booking[]>;
+  updateBookingStatus(businessId: string, bookingId: string, status: BookingStatus): MaybePromise<Booking>;
+  createManualBooking(businessId: string, input: CreateManualBookingInput): MaybePromise<Booking>;
+  listCustomers(businessId: string): MaybePromise<BusinessCustomer[]>;
+  addCustomer(businessId: string, input: AddBusinessCustomerInput): MaybePromise<BusinessCustomer>;
+  getFinance(businessId: string, period?: FinancePeriod): MaybePromise<FinanceData>;
+  /** Owner/admin read-only settlement status and history; staff are forbidden. */
+  getSettlements(businessId: string): MaybePromise<SettlementData>;
+}
+
+export interface SlotRequest {
+  businessId: string;
+  /** Legacy single-service slot endpoint. */
+  serviceId: string;
+  date: string;
+  staffId?: string;
+}
+
+export interface AvailabilityRequest {
+  businessId: string;
+  serviceIds: string[];
+  /** Tehran calendar day (YYYY-MM-DD); omitted selects the first available day. */
+  date?: string;
+  staffId?: string;
+}
+
+export interface CreateBookingInput {
+  businessId: string;
+  /** Ordered consecutive services. */
+  serviceIds: string[];
+  /** Legacy optional single-service field; new clients use `serviceIds`. */
+  serviceId?: string;
+  startsAt: string;
+  staffId?: string;
+}
+
+export interface BookingService {
+  getSlots(request: SlotRequest): MaybePromise<BookingSlot[]>;
+  getAvailability(request: AvailabilityRequest): MaybePromise<BookingAvailability>;
+  create(input: CreateBookingInput): MaybePromise<Booking>;
+  pay(bookingId: string): MaybePromise<PaymentResult>;
+  listMine(): MaybePromise<Booking[]>;
+  cancel(bookingId: string, by: "customer" | "business" | "staff"): MaybePromise<CancellationResult>;
+}
+
+export interface DashboardService {
+  getDashboard(): MaybePromise<DashboardData>;
+}
+
+export interface FavoritesService {
+  list(): MaybePromise<string[]>;
+  toggle(businessId: string): MaybePromise<string[]>;
+}
+
+export interface SessionService {
+  get(): MaybePromise<Session>;
+  update(patch: Partial<Session>): MaybePromise<Session>;
+  /** Replace all account fields after login, so a previous account cannot leak through. */
+  replace(session: Session): MaybePromise<Session>;
+}
+
+export interface LocationService {
+  listProvinces(): MaybePromise<Province[]>;
+  listCities(): MaybePromise<City[]>;
+  listNeighborhoods(cityId: string): MaybePromise<Neighborhood[]>;
+}
+
+export interface OtpRequest {
+  requestId: string;
+  expiresIn: number;
+  /** Mock only; the real API does not return a code. */
+  demoCode?: string;
+}
+
+export interface AuthResult {
+  session: Session;
+  isNewUser: boolean;
+}
+
+export interface AdminLoginInput {
+  requestId: string;
+  phone: string;
+  code: string;
+  password: string;
+}
+
+export interface AdminBusinessUpdate {
+  name?: string;
+  category?: string;
+  address?: string;
+  phone?: string;
+  provinceId?: string;
+  cityId?: string;
+  neighborhoodId?: string;
+  mapPin?: string;
+  addressText?: string;
+  lat?: number | null;
+  lng?: number | null;
+  about?: string;
+  bookingHorizonDays?: number;
+  status?: BusinessStatus;
+  /** Null clears the override and makes new bookings use the platform default. */
+  commissionRateOverride?: number | null;
+  /** Null clears the policy override and makes new bookings use platform cancellation defaults. */
+  cancellationPolicy?: CancellationPolicy | null;
+}
+
+export interface AdminUserUpdate {
+  name?: string;
+  phone?: string;
+  role?: Role;
+  cityId?: string;
+  businessId?: string | null;
+  active?: boolean;
+}
+
+export interface AdminBookingUpdate {
+  startsAt?: string;
+  customerName?: string;
+  customerPhone?: string | null;
+  staffId?: string | null;
+  status?: BookingStatus;
+}
+
+export interface AdminLocationData {
+  provinces: Province[];
+  cities: City[];
+  neighborhoods: Neighborhood[];
+}
+
+export interface AdminLocationInput {
+  kind: "province" | "city" | "neighborhood";
+  id?: string;
+  name: string;
+  provinceId?: string;
+  cityId?: string;
+  active?: boolean;
+}
+
+export interface AdminCategoryInput {
+  id?: string;
+  name: string;
+  icon: CategoryIcon;
+  active?: boolean;
+}
+
+export interface AdminFinanceRow {
+  businessId: string;
+  businessName: string;
+  finance: FinanceData;
+}
+
+export interface AdminFinanceOverview {
+  total: FinanceData;
+  rows: AdminFinanceRow[];
+}
+
+export interface RecordSettlementInput {
+  businessId: string;
+  /** Selected complete booking groups; every eligible row in each group is required. */
+  bookingIds: string[];
+  settlementDate: string;
+  bankReference: string;
+  note?: string;
+}
+
+export interface ReverseSettlementInput {
+  settlementId: string;
+  reason: string;
+}
+
+export interface AdminService {
+  getBusinesses(): MaybePromise<BusinessDetail[]>;
+  updateBusiness(businessId: string, input: AdminBusinessUpdate): MaybePromise<BusinessDetail>;
+  getUsers(): MaybePromise<AdminUser[]>;
+  updateUser(userId: string, input: AdminUserUpdate): MaybePromise<AdminUser>;
+  getLocations(): MaybePromise<AdminLocationData>;
+  saveLocation(input: AdminLocationInput): MaybePromise<AdminLocationData>;
+  getCategories(): MaybePromise<Category[]>;
+  saveCategory(input: AdminCategoryInput): MaybePromise<Category[]>;
+  getBookings(): MaybePromise<Booking[]>;
+  updateBooking(businessId: string, bookingId: string, input: AdminBookingUpdate): MaybePromise<Booking>;
+  updateBookingStatus(businessId: string, bookingId: string, status: BookingStatus): MaybePromise<Booking>;
+  getFinance(period?: FinancePeriod): MaybePromise<AdminFinanceOverview>;
+  getSettlements(): MaybePromise<AdminSettlementOverview>;
+  recordSettlement(input: RecordSettlementInput): MaybePromise<AdminSettlementOverview>;
+  reverseSettlement(input: ReverseSettlementInput): MaybePromise<AdminSettlementOverview>;
+  getPolicy(): MaybePromise<PlatformPolicy>;
+  updatePolicy(patch: Partial<PlatformPolicy>): MaybePromise<PlatformPolicy>;
+}
+
+export interface CampaignInput {
+  id?: string;
+  title: string;
+  limit: number;
+  active?: boolean;
+}
+
+export interface CampaignOffer extends Campaign {
+  /** Whether this customer is in the campaign's first-N eligible cohort. */
+  eligible: boolean;
+  /** Whether this customer has already redeemed. */
+  redeemed: boolean;
+  remaining: number;
+  canRedeem: boolean;
+}
+
+export interface CampaignService {
+  /** Admin-only campaign management list. */
+  list(): MaybePromise<Campaign[]>;
+  /** Active offers for the signed-in customer, including eligibility state. */
+  listAvailable(): MaybePromise<CampaignOffer[]>;
+  save(input: CampaignInput): MaybePromise<Campaign[]>;
+  /** Customer self-redemption; admin may record for a specific eligible customer. */
+  redeem(campaignId: string, customerId?: string): MaybePromise<Campaign>;
+}
+
+export interface PackageInput {
+  id?: string;
+  name: string;
+  price: number;
+  durationDays: number;
+  limits: PackageLimits;
+  featureFlags: string[];
+  active?: boolean;
+}
+
+export interface AssignPackageInput {
+  businessId: string;
+  packageId: string;
+  /** Optional client retry key; the server must also make assignment/sale idempotent. */
+  idempotencyKey?: string;
+}
+
+export interface PackageService {
+  list(): MaybePromise<PackageDefinition[]>;
+  save(input: PackageInput): MaybePromise<PackageDefinition[]>;
+  listAssignments(): MaybePromise<BusinessPackage[]>;
+  /** Member/admin assignment history, including expired assignments for status display. */
+  getAssignments(businessId: string): MaybePromise<BusinessPackage[]>;
+  /** Admin-confirmed sale/assignment; the mock records a settled package_sale ledger entry. */
+  assign(input: AssignPackageInput): MaybePromise<BusinessPackage>;
+  getEntitlements(businessId: string): MaybePromise<Entitlements>;
+}
+
+export interface AuthService {
+  requestOtp(phone: string): MaybePromise<OtpRequest>;
+  verifyOtp(requestId: string, code: string): MaybePromise<AuthResult>;
+  loginWithPassword(phone: string, password: string): MaybePromise<AuthResult>;
+  loginAdmin(input: AdminLoginInput): MaybePromise<AuthResult>;
+  completeOnboarding(
+    phone: string,
+    role: OnboardingRole,
+    businessMode?: BusinessMode,
+  ): MaybePromise<AuthResult>;
+  setPassword(phone: string, password: string): MaybePromise<void>;
+  logout(): MaybePromise<void>;
+}
+
+export interface CreateReviewInput {
+  businessId: string;
+  bookingId?: string;
+  rating: number;
+  text: string;
+  source?: "booking" | "manual_customer";
+}
+
+export interface ReviewService {
+  listMine(): MaybePromise<ProfileReview[]>;
+  listForBusiness(businessId: string): MaybePromise<BusinessReview[]>;
+  create(input: CreateReviewInput): MaybePromise<BusinessReview>;
+}
+
+export interface BusinessModeService {
+  getStatus(businessId: string): MaybePromise<BusinessModeStatus>;
+  updateMode(businessId: string, mode: BusinessMode): MaybePromise<BusinessModeStatus>;
+}

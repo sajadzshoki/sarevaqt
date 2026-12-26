@@ -1,37 +1,38 @@
 import {
   IconArrowLeft,
   IconBarbellFilled,
-  IconBell,
-  IconCalendarEvent,
-  IconCalendarEventFilled,
   IconCarFilled,
-  IconChevronDown,
-  IconHeart,
+  IconClock,
   IconHeartFilled,
-  IconHome,
-  IconHomeFilled,
+  IconHistory,
   IconLayoutGridFilled,
   IconMapPin,
   IconScissors,
-  IconSearch,
-  IconUser,
-  IconUserFilled,
+  IconStarFilled,
   type Icon,
 } from "@tabler/icons-react";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import calendarIllustration from "@/assets/media/illustrations/calendar.webp";
-import { BottomNav, type NavItem } from "@/components/base/BottomNav";
+import { NearestBusinessMap } from "@/components/home/NearestBusinessMap";
 import { BusinessCard } from "@/components/base/BusinessCard";
 import { Button } from "@/components/base/Button";
 import { CategoryTile } from "@/components/base/CategoryTile";
-import { Chip } from "@/components/base/Chip";
 import { CloudBackdrop } from "@/components/base/CloudBackdrop";
-import { IconButton } from "@/components/base/IconButton";
+import { EmptyState } from "@/components/base/EmptyState";
+import { ErrorState } from "@/components/base/ErrorState";
 import { Logo } from "@/components/base/Logo";
+import { PageHeader } from "@/components/base/PageHeader";
 import { PromoBanner } from "@/components/base/PromoBanner";
 import { SearchField } from "@/components/base/SearchField";
 import { SectionHeader } from "@/components/base/SectionHeader";
-import { home, type CategoryIcon } from "@/data";
+import { Skeleton } from "@/components/base/Skeleton";
+import { useFavorites } from "@/composables/favorites";
+import { useHomeData } from "@/composables/useHomeData";
+import { useHomeDiscovery } from "@/composables/useHomeDiscovery";
+import { useNotifications } from "@/composables/useNotifications";
+import { useSession } from "@/composables/session";
+import type { CategoryIcon, BusinessSummary } from "@/types/models";
 import { t } from "@/i18n";
 import { formatDecimal, formatPercent } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
@@ -44,47 +45,94 @@ const categoryIcons: Record<CategoryIcon, Icon> = {
   car: IconCarFilled,
 };
 
-const navItems: NavItem[] = [
-  { id: "home", label: t("home.nav.home"), icon: IconHome, activeIcon: IconHomeFilled },
-  { id: "search", label: t("home.nav.search"), icon: IconSearch },
-  { id: "appointments", label: t("home.nav.appointments"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
-  { id: "favorites", label: t("home.nav.favorites"), icon: IconHeart, activeIcon: IconHeartFilled },
-  { id: "profile", label: t("home.nav.profile"), icon: IconUser, activeIcon: IconUserFilled },
-];
-
 interface HomeScreenProps {
-  favorites: ReadonlySet<string>;
-  onToggleFavorite: (businessId: string) => void;
   onOpenBusiness: (businessId: string) => void;
-  /** The one business that has a page at this stage: its card photo grows into the cover. */
-  detailBusinessId: string;
 }
 
-export function HomeScreen({ favorites, onToggleFavorite, onOpenBusiness, detailBusinessId }: HomeScreenProps) {
-  // The nav changes its active item only; it opens no pages at this stage.
-  const [navId, setNavId] = useState("home");
-  const { city, categories, promotion, nearbyBusinesses, hasUnreadNotifications } = home;
+interface BusinessCarouselProps {
+  items: BusinessSummary[];
+  favorites: ReadonlySet<string>;
+  toggle: (businessId: string) => void;
+  onOpenBusiness: (businessId: string) => void;
+  showDistance: boolean;
+}
+
+function BusinessCarousel({ items, favorites, toggle, onOpenBusiness, showDistance }: BusinessCarouselProps) {
+  return (
+    <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2">
+      {items.map((item) => (
+        <li key={item.id} className="w-40 shrink-0">
+          <BusinessCard
+            name={item.name}
+            imageUrl={mediaUrl(item.coverUrl)}
+            rating={formatDecimal(item.rating)}
+            ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
+            distance={showDistance
+              ? t("common.distance", { value: formatDecimal(item.distanceKm) })
+              : item.neighborhoodId ?? ""}
+            favorite={favorites.has(item.id)}
+            onToggleFavorite={() => toggle(item.id)}
+            onOpen={() => { if (item.hasDetail) onOpenBusiness(item.id); }}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface DiscoverySectionProps extends BusinessCarouselProps {
+  title: string;
+  icon: Icon;
+}
+
+function DiscoverySection({ title, icon, ...carouselProps }: DiscoverySectionProps) {
+  if (carouselProps.items.length === 0) return null;
+  return (
+    <section className="enter enter-5 flex flex-col gap-3">
+      <SectionHeader title={title} icon={icon} />
+      <BusinessCarousel {...carouselProps} />
+    </section>
+  );
+}
+
+export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const { favorites, toggle } = useFavorites();
+  const { session } = useSession();
+  const discovery = useHomeDiscovery();
+  const { hasUnread } = useNotifications();
+  const { categories, promotion, nearbyBusinesses } = useHomeData();
+  // The card photo grows into the cover only for businesses with a detail route.
+  const detailBusinessId = nearbyBusinesses.find((item) => item.hasDetail)?.id;
+  const showDistance = session.lat != null && session.lng != null;
+  const openSearch = (categoryId?: string, searchQuery = "") => {
+    const params = new URLSearchParams({ cityId: session.cityId });
+    if (categoryId && categoryId !== "all") params.set("category", categoryId);
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+    navigate(`/search?${params.toString()}`);
+  };
+  const carouselProps = { favorites, toggle, onOpenBusiness, showDistance };
+  const bestGroups = categories
+    .filter((category) => category.id !== "all")
+    .map((category) => ({
+      category,
+      items: discovery.businesses
+        .filter((business) => business.categoryId === category.id)
+        .sort((a, b) => b.rating - a.rating || (b.reviewCount ?? 0) - (a.reviewCount ?? 0))
+        .slice(0, 4),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <>
-      <main className="flex flex-col gap-5 px-4 pb-nav pt-safe">
-        <header className="enter enter-0 relative z-10 flex items-center">
-          <div className="flex flex-1 justify-start">
-            <IconButton label={t("common.notifications")} dot={hasUnreadNotifications} className="-ms-2.5">
-              <IconBell className="icon-lg" aria-hidden="true" />
-            </IconButton>
-          </div>
-          <Logo />
-          <div className="flex flex-1 justify-end">
-            <Chip
-              aria-label={t("home.city", { city: city.name })}
-              icon={<IconMapPin className="icon-sm text-primary" aria-hidden="true" />}
-              trailing={<IconChevronDown className="icon-sm" aria-hidden="true" />}
-            >
-              {city.name}
-            </Chip>
-          </div>
-        </header>
+      <main className="flex flex-col gap-5 px-4 pb-nav">
+        <PageHeader
+          home
+          className="enter enter-0"
+          title={<Logo />}
+          notificationDot={hasUnread}
+        />
 
         {/* As in the reference: illustration on the right, headline hugging the left edge. */}
         <section className="enter enter-1 relative isolate flex flex-row-reverse items-center gap-2">
@@ -109,20 +157,33 @@ export function HomeScreen({ favorites, onToggleFavorite, onOpenBusiness, detail
         </section>
 
         <div className="enter enter-2">
-          <SearchField placeholder={t("home.searchPlaceholder")} />
+          <SearchField
+            placeholder={t("home.searchPlaceholder")}
+            value={query}
+            onChange={setQuery}
+            onSubmit={() => openSearch(undefined, query)}
+            submitLabel={t("search.submit")}
+          />
         </div>
 
-        <ul aria-label={t("home.categories")} className="enter enter-3 grid grid-cols-5 gap-2">
-          {categories.map((category) => (
-            <li key={category.id}>
-              <CategoryTile
-                icon={categoryIcons[category.icon]}
-                label={category.name}
-                tone={category.icon === "heart" ? "health" : "violet"}
-              />
-            </li>
-          ))}
-        </ul>
+        {categories.length > 0 ? (
+          <ul aria-label={t("home.categories")} className="enter enter-3 grid grid-cols-5 gap-2">
+            {categories.map((category) => (
+              <li key={category.id}>
+                <CategoryTile
+                  icon={categoryIcons[category.icon]}
+                  label={category.name}
+                  tone={category.icon === "heart" ? "health" : "violet"}
+                  onClick={() => openSearch(category.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="enter enter-3">
+            <EmptyState message={t("home.emptyCategories")} />
+          </div>
+        )}
 
         <div className="enter enter-4">
           <PromoBanner
@@ -132,36 +193,72 @@ export function HomeScreen({ favorites, onToggleFavorite, onOpenBusiness, detail
             subtitle={promotion.subtitle}
             imageUrl={mediaUrl(promotion.imageUrl)}
             action={
-              <Button variant="accent" size="sm" iconEnd={<IconArrowLeft className="icon-sm" aria-hidden="true" />}>
+              <Button
+                variant="accent"
+                size="sm"
+                iconEnd={<IconArrowLeft className="icon-sm" aria-hidden="true" />}
+                onClick={() => navigate("/profile/offers")}
+              >
                 {t("home.promo.action")}
               </Button>
             }
           />
         </div>
 
-        <section className="enter enter-5 flex flex-col gap-3">
-          <SectionHeader title={t("home.nearby")} icon={IconMapPin} actionLabel={t("common.viewAll")} />
-          <ul className="grid grid-cols-2 gap-3">
-            {nearbyBusinesses.map((item) => (
-              <li key={item.id}>
-                <BusinessCard
-                  name={item.name}
-                  imageUrl={mediaUrl(item.coverUrl)}
-                  rating={formatDecimal(item.rating)}
-                  ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
-                  distance={t("common.distance", { value: formatDecimal(item.distanceKm) })}
-                  favorite={favorites.has(item.id)}
-                  onToggleFavorite={() => onToggleFavorite(item.id)}
-                  onOpen={() => onOpenBusiness(item.id)}
-                  sharedCover={item.id === detailBusinessId}
-                />
-              </li>
+        {discovery.error ? (
+          <ErrorState message={t("common.error")} retryLabel={t("common.retry")} onRetry={discovery.reload} />
+        ) : discovery.loading ? (
+          <Skeleton className="h-40 w-full rounded-lg" />
+        ) : (
+          <>
+            {bestGroups.map((group) => (
+              <DiscoverySection
+                key={group.category.id}
+                title={t("home.bestInCategory", { category: group.category.name })}
+                icon={IconStarFilled}
+                items={group.items}
+                {...carouselProps}
+              />
             ))}
-          </ul>
-        </section>
-      </main>
+            <DiscoverySection title={t("home.recentlyViewed")} icon={IconHistory} items={discovery.recentlyViewed} {...carouselProps} />
+            <DiscoverySection title={t("home.recentlyBooked")} icon={IconClock} items={discovery.recentlyBooked} {...carouselProps} />
+          </>
+        )}
 
-      <BottomNav label={t("home.nav.label")} items={navItems} value={navId} onChange={setNavId} />
+        <section className="enter enter-5 flex flex-col gap-3">
+          <SectionHeader
+            title={t("home.nearby")}
+            icon={IconMapPin}
+            actionLabel={t("common.viewAll")}
+            onAction={() => openSearch()}
+          />
+          {nearbyBusinesses.length > 0 ? (
+            <ul className="grid grid-cols-2 gap-3">
+              {nearbyBusinesses.map((item) => (
+                <li key={item.id}>
+                  <BusinessCard
+                    name={item.name}
+                    imageUrl={mediaUrl(item.coverUrl)}
+                    rating={formatDecimal(item.rating)}
+                    ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
+                    distance={t("common.distance", { value: formatDecimal(item.distanceKm) })}
+                    favorite={favorites.has(item.id)}
+                    onToggleFavorite={() => toggle(item.id)}
+                    onOpen={() => {
+                      if (item.hasDetail) onOpenBusiness(item.id);
+                    }}
+                    sharedCover={item.id === detailBusinessId}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState message={t("home.emptyNearby")} />
+          )}
+        </section>
+
+        <NearestBusinessMap key={session.cityId} cityId={session.cityId} onOpenBusiness={onOpenBusiness} />
+      </main>
     </>
   );
 }

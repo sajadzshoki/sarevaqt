@@ -1,0 +1,209 @@
+import { readPolicy } from "@/mocks/policyStore";
+import { findBusinessDetail } from "@/mocks/businessDirectory";
+import { readBookings, readPaymentOutcome, readPayments, writeBookings, writePayments } from "@/mocks/bookingStore";
+import { appendLedgerEntries } from "@/mocks/ledgerStore";
+import { paymentLedgerEntries, refundLedgerEntries } from "@/lib/ledger";
+import { applyBookingTransition, createBookingRecord } from "@/lib/bookingOperations";
+import { readBusinessMode } from "@/mocks/modeStore";
+import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
+import { readJson } from "@/mocks/store";
+import { canActOnBooking } from "@/lib/businessAccess";
+import { invalidateBusinessCache } from "@/lib/businessCache";
+import {
+  bookingHorizonDays,
+  calculateAvailability,
+  calculateSlots,
+  cancellationPolicyForBusiness,
+  capableStaffForServices,
+  commissionRateForBusiness,
+  isBookableService,
+  staffCanProvideServices,
+  validateDepositConfiguration,
+} from "@/lib/booking";
+import type { Booking, BusinessDetail, Payment, Session, Service } from "@/types/models";
+import type { BookingService, CreateBookingInput, SlotRequest } from "../types";
+import { guestSession } from "../session/defaults";
+import { assertBookingServiceLimit, bookingServiceLimitAllowed } from "../packages/mockShared";
+
+function context(
+  businessId: string,
+  serviceIds: readonly string[],
+): { business: BusinessDetail; services: Service[] } | null {
+  if (serviceIds.length === 0 || new Set(serviceIds).size !== serviceIds.length) return null;
+  const detail = findBusinessDetail(businessId);
+  if (!detail) return null;
+  const business = { ...detail, mode: readBusinessMode(detail.id, detail.mode ?? "booking") };
+  const services: Service[] = [];
+  for (const serviceId of serviceIds) {
+    const service = business.services.find((item) => item.id === serviceId && item.active !== false);
+    if (!service) return null;
+    services.push(service);
+  }
+  return { business, services };
+}
+
+function currentSession(): Session {
+  return readJson<Session>("session", guestSession());
+}
+
+function assertScenario(): void {
+  if (readScenario() === "error") throw new Error("scenario: error");
+}
+
+function emptyAvailability(business?: BusinessDetail) {
+  return {
+    serverTime: scenarioNow().toISOString(),
+    horizonDays: business ? bookingHorizonDays(business) : 30,
+    date: null,
+    days: [],
+    slots: [],
+  };
+}
+
+export const mockBookingService: BookingService = {
+  async getSlots(request: SlotRequest) {
+    assertScenario();
+    await scenarioDelay();
+    if (readScenario() === "empty") return [];
+    const value = context(request.businessId, [request.serviceId]);
+    if (!value || !bookingServiceLimitAllowed(request.businessId, 1)) return [];
+    if (request.staffId && !value.business.staff?.some((staff) => staff.id === request.staffId && staff.active)) return [];
+    const bookings = [...(value.business.bookings ?? []), ...readBookings()];
+    return calculateSlots({
+      business: value.business,
+      services: value.services,
+      date: request.date,
+      staffId: request.staffId,
+      serverTime: scenarioNow(),
+      bookings,
+    });
+  },
+
+  async getAvailability(request) {
+    assertScenario();
+    await scenarioDelay();
+    const value = context(request.businessId, request.serviceIds);
+    if (!value || readScenario() === "empty"
+      || !bookingServiceLimitAllowed(request.businessId, request.serviceIds.length)) {
+      return emptyAvailability(value?.business);
+    }
+    return calculateAvailability({
+      business: value.business,
+      services: value.services,
+      staffId: request.staffId,
+      requestedDate: request.date,
+      serverTime: scenarioNow(),
+      bookings: [...(value.business.bookings ?? []), ...readBookings()],
+    });
+  },
+
+  async create(input: CreateBookingInput) {
+    assertScenario();
+    await scenarioDelay();
+    const session = currentSession();
+    if (!session.userId || session.role !== "customer") throw new Error("booking:authentication_required");
+    const serviceIds = input.serviceIds.length > 0
+      ? input.serviceIds
+      : input.serviceId ? [input.serviceId] : [];
+    const value = context(input.businessId, serviceIds);
+    if (!value || (value.business.mode ?? "booking") === "showcase") throw new Error("booking:not_available");
+    const { business, services } = value;
+    assertBookingServiceLimit(input.businessId, services.length);
+    if (services.some((service) => !isBookableService(service))) throw new Error("booking:not_available");
+    if (services.some((service) => !validateDepositConfiguration(service, readPolicy()))) {
+      throw new Error("booking:invalid_deposit");
+    }
+    if (input.staffId) {
+      const staff = business.staff?.find((item) => item.id === input.staffId && item.active);
+      if (!staff || !staffCanProvideServices(staff, services)) throw new Error("booking:invalid_staff");
+    } else if ((business.staff?.length ?? 0) > 0 && capableStaffForServices(business, services).length === 0) {
+      throw new Error("booking:invalid_staff");
+    }
+    const bookings = [...readBookings()];
+    const serverTime = scenarioNow();
+    const booking = createBookingRecord({
+      id: `booking-${Date.now()}`,
+      business,
+      services,
+      startsAt: input.startsAt,
+      staffId: input.staffId,
+      customerId: session.userId,
+      source: "online",
+      serverTime,
+      bookings: [...(business.bookings ?? []), ...bookings],
+      cancellationPolicy: cancellationPolicyForBusiness(business, readPolicy()),
+      commissionRate: commissionRateForBusiness(business, readPolicy()),
+    });
+    writeBookings([...bookings, booking]);
+    invalidateBusinessCache();
+    if (booking.depositAmount > 0) {
+      const payment: Payment = {
+        id: `payment-${booking.id}`,
+        bookingId: booking.id,
+        amount: booking.depositAmount,
+        kind: "deposit",
+        status: "pending",
+      };
+      writePayments([...readPayments(), payment]);
+    }
+    return booking;
+  },
+
+  async pay(bookingId: string) {
+    assertScenario();
+    await scenarioDelay();
+    const session = currentSession();
+    if (!session.userId || session.role !== "customer") throw new Error("booking:authentication_required");
+    const bookings = readBookings();
+    const booking = bookings.find((item) => item.id === bookingId);
+    const payments = readPayments();
+    const payment = payments.find((item) => item.bookingId === bookingId);
+    if (!booking || booking.customerId !== session.userId || !payment || booking.status !== "checkout") {
+      throw new Error("booking:payment_unavailable");
+    }
+    const outcome = readPaymentOutcome();
+    const succeeded = outcome === "succeeded";
+    const paidAt = succeeded ? scenarioNow().toISOString() : undefined;
+    const updatedPayment: Payment = { ...payment, status: outcome, paidAt };
+    const updatedBooking: Booking = {
+      ...booking,
+      status: succeeded ? "confirmed" : "checkout",
+      paidTotal: succeeded ? booking.depositAmount : 0,
+    };
+    writePayments(payments.map((item) => item.id === payment.id ? updatedPayment : item));
+    writeBookings(bookings.map((item) => item.id === booking.id ? updatedBooking : item));
+    invalidateBusinessCache();
+    if (succeeded) appendLedgerEntries(paymentLedgerEntries(updatedBooking, paidAt ?? scenarioNow().toISOString()));
+    return { payment: updatedPayment, booking: updatedBooking };
+  },
+
+  async listMine() {
+    assertScenario();
+    await scenarioDelay();
+    const session = currentSession();
+    if (!session.userId || session.role !== "customer" || readScenario() === "empty") return [];
+    return readBookings()
+      .filter((booking) => booking.customerId === session.userId)
+      .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+  },
+
+  async cancel(bookingId: string, by: "customer" | "business" | "staff") {
+    assertScenario();
+    await scenarioDelay();
+    const session = currentSession();
+    const bookings = readBookings();
+    const booking = bookings.find((item) => item.id === bookingId);
+    if (!booking) throw new Error("booking:not_found");
+    const detail = findBusinessDetail(booking.businessId);
+    const allowed = detail ? canActOnBooking(detail, session, booking, by) : false;
+    if (!allowed) throw new Error(by === "customer" ? "booking:not_found" : "booking:forbidden");
+    const serverTime = scenarioNow();
+    const updated = applyBookingTransition(booking, "cancelled", by, serverTime);
+    const refundedAmount = updated.refundedAmount ?? 0;
+    writeBookings(bookings.map((item) => item.id === booking.id ? updated : item));
+    const ledger = refundLedgerEntries(updated, refundedAmount, serverTime.toISOString());
+    appendLedgerEntries(ledger);
+    invalidateBusinessCache();
+    return { booking: updated, refundedAmount, ledger };
+  },
+};

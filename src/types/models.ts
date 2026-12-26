@@ -1,0 +1,570 @@
+/**
+ * Entity types shared by services, composables and the UI.
+ * Shaped like the future API responses; see docs/data-model.md.
+ */
+
+export type CategoryIcon = "grid" | "barbell" | "scissors" | "heart" | "car";
+
+export interface Category {
+  id: string;
+  name: string;
+  icon: CategoryIcon;
+  active?: boolean;
+}
+
+export type BusinessMode = "booking" | "showcase";
+export type OnboardingRole = "customer" | "business";
+
+export interface DiscoveryFilters {
+  cityId: string;
+  neighborhoodId?: string;
+  query?: string;
+  categoryId?: string;
+  /** New explicit mode; `onlineBooking` remains for legacy API/URL clients. */
+  mode?: BusinessMode;
+  onlineBooking?: boolean;
+  minRating?: number;
+  minReviews?: number;
+  verified?: boolean;
+  open?: boolean;
+  amenities?: AmenityKey[];
+  sort?: "rating" | "distance";
+  lat?: number;
+  lng?: number;
+}
+
+export interface DiscoveryResult {
+  categories: Category[];
+  neighborhoods: Neighborhood[];
+  businesses: BusinessSummary[];
+}
+
+export interface BusinessSummary {
+  id: string;
+  name: string;
+  coverUrl: string;
+  rating: number;
+  reviewCount?: number;
+  distanceKm: number;
+  isFavorite: boolean;
+  categoryId?: string;
+  neighborhoodId?: string;
+  /** Public city scope; approximate map fields are derived separately. */
+  cityId?: string;
+  /** Deterministic neighborhood-level position for the public nearest map. */
+  mapLat?: number;
+  mapLng?: number;
+  /** Older API payloads may omit mode; the UI treats them as booking. */
+  mode?: BusinessMode;
+  isVerified?: boolean;
+  isOpen?: boolean;
+  amenities?: AmenityKey[];
+  lat?: number;
+  lng?: number;
+  /** Present when a detail page exists for this business. */
+  hasDetail?: boolean;
+}
+
+export interface HomeData {
+  city: { id: string; name: string };
+  hasUnreadNotifications: boolean;
+  categories: Category[];
+  promotion: { id: string; discountPercent: number; subtitle: string; imageUrl: string };
+  nearbyBusinesses: BusinessSummary[];
+}
+
+export type AmenityKey = "online_booking" | "card_payment" | "refreshments" | "wifi" | "parking";
+
+export type PaymentMode = "none" | "deposit";
+export type DepositKind = "percent" | "fixed";
+
+export interface Service {
+  id: string;
+  businessId?: string;
+  name: string;
+  /** Optional in the showcase catalog; required for booking entry. */
+  durationMinutes?: number;
+  /** Integer Toman; optional in the showcase catalog. */
+  price?: number;
+  imageUrl?: string;
+  paymentMode?: PaymentMode;
+  depositKind?: DepositKind;
+  /** Percent or fixed Toman; never greater than the service price. */
+  depositValue?: number;
+  /** Booking entry considers only active services (BIZ-19). */
+  active?: boolean;
+}
+
+export interface CancellationPolicy {
+  freeWindowHours: number;
+  depositRefundPercent: number;
+  noShowRefundPercent: number;
+}
+
+export interface PlatformPolicy {
+  cancellationFreeHours: number;
+  depositRefundPercent: number;
+  noShowRefundPercent: number;
+  commissionRateDefault: number;
+  depositMinPercent: number;
+  depositMaxPercent: number;
+  depositMinFixed: number;
+  depositMaxFixed: number;
+}
+
+export interface BusinessReview {
+  id: string;
+  businessId: string;
+  customerId?: string;
+  customerName: string;
+  customerAvatarUrl?: string;
+  bookingId?: string;
+  source: "booking" | "manual_customer";
+  rating: number;
+  text: string;
+  createdAt: string;
+}
+
+export interface ScheduleRule {
+  id: string;
+  businessId?: string;
+  staffId?: string;
+  /** 0=Saturday, matching the product convention. */
+  weekday: number;
+  startMinute: number;
+  endMinute: number;
+  active: boolean;
+}
+
+export type BookingStatus = "checkout" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show";
+
+export interface ModeBooking {
+  id: string;
+  businessId?: string;
+  customerId?: string;
+  serviceId?: string;
+  staffId?: string;
+  startsAt: string;
+  endsAt: string;
+  status: BookingStatus;
+  source: "online" | "manual";
+}
+
+export interface BookingItem {
+  serviceId: string;
+  serviceName: string;
+  /** Immutable service data at booking time; later service edits do not change it. */
+  serviceSnapshot: Service;
+  durationMinutes: number;
+  /** Integer Toman snapshots. */
+  servicePrice: number;
+  depositAmount: number;
+  balanceDueAtBusiness: number;
+}
+
+export interface Booking extends ModeBooking {
+  businessId: string;
+  customerId: string;
+  /** Ordered service ids; the first id is also retained in legacy `serviceId`. */
+  serviceIds: string[];
+  /** One snapshot per consecutive service, in selection order. */
+  items: BookingItem[];
+  staffId?: string;
+  /** Legacy first-item display fields, retained for old saved bookings and API consumers. */
+  serviceName: string;
+  businessName: string;
+  businessCoverUrl: string;
+  /** Customer snapshots let business management show phone/walk-in bookings. */
+  customerName?: string;
+  customerPhone?: string;
+  customerAvatarUrl?: string;
+  serviceSnapshot: Service;
+  /** Legacy first-item price; use `totalPrice` for the aggregate. */
+  servicePrice: number;
+  /** Aggregate booking totals in integer Toman/minutes. */
+  totalDurationMinutes: number;
+  totalPrice: number;
+  depositAmount: number;
+  paidTotal: number;
+  balanceDueAtBusiness: number;
+  createdAt: string;
+  cancellationPolicy: CancellationPolicy;
+  commissionRate: number;
+  cancelledBy?: "customer" | "business" | "staff";
+  refundedAmount?: number;
+}
+
+export interface Payment {
+  id: string;
+  bookingId: string;
+  /** The online deposit only, never the service balance. */
+  amount: number;
+  kind: "deposit";
+  status: "pending" | "succeeded" | "failed";
+  paidAt?: string;
+}
+
+export interface BookingSlot {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  staffId?: string;
+}
+
+export interface BookingDay {
+  /** Tehran calendar day as YYYY-MM-DD; Jalali formatting happens in the UI. */
+  date: string;
+  available: boolean;
+  reason?: "closed" | "full";
+  slotCount: number;
+}
+
+export interface BookingAvailability {
+  serverTime: string;
+  horizonDays: number;
+  /** Requested date, or the first available day when no valid date was requested. */
+  date: string | null;
+  days: BookingDay[];
+  slots: BookingSlot[];
+}
+
+export type LedgerType = "online_payment" | "commission" | "commission_reversal" | "business_share" | "refund" | "package_sale";
+
+export interface LedgerEntry {
+  id: string;
+  bookingId?: string;
+  businessId: string;
+  packageId?: string;
+  type: LedgerType;
+  /** Signed integer Toman from the business ledger's point of view. */
+  amount: number;
+  status: "pending" | "settled";
+  createdAt: string;
+}
+
+export type FinancePeriod = "month" | "all";
+
+export interface FinanceData {
+  serverTime: string;
+  period: FinancePeriod;
+  /** Positive online deposits received. */
+  onlinePayments: number;
+  /** Positive package-sale reporting total (absolute value), separate from booking commission. */
+  packageSales: number;
+  /** Gross commission before proportional reversals. */
+  grossCommission: number;
+  /** Positive commission returned because deposit was refunded. */
+  commissionReversed: number;
+  /** Net platform commission: gross commission minus reversals. */
+  commission: number;
+  /** Positive refunded deposit amount. */
+  refunds: number;
+  /** Net deposit retained by the business, including refund adjustments. */
+  businessShare: number;
+  entries: LedgerEntry[];
+}
+
+export interface SettlementRecord {
+  id: string;
+  businessId: string;
+  /** Complete booking groups are settled together; package sales are never included. */
+  ledgerEntryIds: string[];
+  /** Positive retained deposit minus net commission, integer Toman. */
+  amount: number;
+  /** Date chosen by the admin for the external bank payment. */
+  settlementDate: string;
+  bankReference: string;
+  note?: string;
+  createdAt: string;
+  createdBy: string;
+}
+
+export interface SettlementReversalRecord {
+  id: string;
+  settlementId: string;
+  reason: string;
+  createdAt: string;
+  createdBy: string;
+}
+
+export interface SettlementEligibleRow {
+  ledgerEntryId: string;
+  bookingId: string;
+  businessId: string;
+  bookingStatus: BookingStatus;
+  amount: number;
+  createdAt: string;
+}
+
+export interface SettlementHistoryItem {
+  settlement: SettlementRecord;
+  reversal?: SettlementReversalRecord;
+  status: "settled" | "reversed";
+}
+
+export interface SettlementData {
+  businessId: string;
+  businessName: string;
+  eligibleRows: SettlementEligibleRow[];
+  eligibleTotal: number;
+  history: SettlementHistoryItem[];
+}
+
+export interface AdminSettlementOverview {
+  businesses: SettlementData[];
+  totalEligible: number;
+}
+
+export interface PaymentResult {
+  payment: Payment;
+  booking: Booking;
+}
+
+export interface CancellationResult {
+  booking: Booking;
+  refundedAmount: number;
+  /** Refund and proportional commission-reversal entries written by this cancellation. */
+  ledger: LedgerEntry[];
+}
+
+export interface BusinessDetail {
+  id: string;
+  name: string;
+  category: string;
+  isVerified: boolean;
+  rating: number;
+  reviewCount: number;
+  address: string;
+  distanceKm: number;
+  isOpen: boolean;
+  gallery: { coverUrl: string; count: number; images?: string[] };
+  /** Set by the service projection; absent in older API payloads means full. */
+  contactVisibility?: "full" | "public";
+  about: string;
+  serviceCount: number;
+  services: Service[];
+  amenities: AmenityKey[];
+  mode?: BusinessMode;
+  ownerId?: string;
+  provinceId?: string;
+  cityId?: string;
+  neighborhoodId?: string;
+  status?: BusinessStatus;
+  commissionRateOverride?: number;
+  /** Number of calendar days including today; absent means the default of 30. */
+  bookingHorizonDays?: number;
+  phone?: string;
+  /** Future showcase/contact fields; address remains the approved screen's field. */
+  addressText?: string;
+  mapPin?: string;
+  lat?: number;
+  lng?: number;
+  scheduleRules?: ScheduleRule[];
+  bookings?: ModeBooking[];
+  reviews?: BusinessReview[];
+  staff?: Staff[];
+  serverTime?: string;
+  cancellationPolicy?: CancellationPolicy;
+  commissionRate?: number;
+}
+
+export type StaffPermission = "own_bookings";
+
+export interface Staff {
+  id: string;
+  businessId: string;
+  userId?: string;
+  name: string;
+  active: boolean;
+  /** Capable services; omitted/empty legacy data means all business services. */
+  serviceIds?: string[];
+  /** Phase 5 staff are own-only; owners do not use the staff permission list. */
+  permissions?: StaffPermission[];
+}
+
+export interface BusinessModeStatus {
+  businessId: string;
+  mode: BusinessMode;
+  hasQualifiedService: boolean;
+  hasWorkingSchedule: boolean;
+  futureBookings: number;
+  canSwitchToBooking: boolean;
+  canSwitchToShowcase: boolean;
+}
+
+export type BusinessStatus = "active" | "inactive";
+export type AppointmentStatus = BookingStatus;
+
+export interface Appointment {
+  id: string;
+  customer: { id?: string; name: string; avatarUrl?: string };
+  serviceName: string;
+  /** ISO 8601 */
+  startsAt: string;
+  status: AppointmentStatus;
+}
+
+export interface DashboardData {
+  /** ISO 8601; "today" is decided against this, not the device clock. */
+  serverTime: string;
+  hasUnreadNotifications: boolean;
+  business: {
+    id: string;
+    name: string;
+    category: string;
+    status: BusinessStatus;
+    rating: number;
+    reviewCount: number;
+    coverUrl: string;
+  };
+  /** Toman */
+  income: { amount: number; growthPercent: number; monthlySeries: number[] };
+  today: { total: number; pending: number; completed: number; cancelled: number };
+  latestAppointments: Appointment[];
+}
+
+export interface BusinessCustomer {
+  id: string;
+  businessId: string;
+  customerId?: string;
+  phone: string;
+  /** Optional display snapshot; phone remains the manual-add identity. */
+  name?: string;
+  avatarUrl?: string;
+  createdAt: string;
+}
+
+export interface ProfileReview {
+  id: string;
+  businessId: string;
+  businessName: string;
+  businessCoverUrl: string;
+  rating: number;
+  text: string;
+  createdAt: string;
+  bookingId?: string;
+  source: "booking" | "manual_customer";
+}
+
+export type Role = "guest" | "customer" | "business" | "staff" | "admin";
+
+export interface Session {
+  role: Role;
+  userId: string | null;
+  /** Set only by the dedicated OTP + password admin login flow. */
+  adminAuthenticated?: boolean;
+  cityId: string;
+  /** False/undefined means the one-time first-use city choice is still needed. */
+  citySelected?: boolean;
+  neighborhoodId: string | null;
+  phone?: string;
+  name?: string;
+  avatarUrl?: string | null;
+  addressText?: string;
+  lat?: number | null;
+  lng?: number | null;
+  passwordSet?: boolean;
+  businessId?: string | null;
+  businessMode?: BusinessMode | null;
+}
+
+export interface Province {
+  id: string;
+  name: string;
+  active?: boolean;
+}
+
+export interface City {
+  id: string;
+  name: string;
+  provinceId?: string;
+  active?: boolean;
+}
+
+export interface Neighborhood {
+  id: string;
+  name: string;
+  cityId: string;
+  active?: boolean;
+}
+
+export interface Campaign {
+  id: string;
+  title: string;
+  /** Maximum number of eligible customers who can redeem. */
+  limit: number;
+  usedCount: number;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface CampaignRedemption {
+  id: string;
+  campaignId: string;
+  customerId: string;
+  createdAt: string;
+}
+
+/** Admin-defined structural limits; no package-specific preset is assumed. */
+export interface PackageLimits {
+  maxServices?: number;
+  [key: string]: number | boolean | string | undefined;
+}
+
+export interface PackageDefinition {
+  id: string;
+  name: string;
+  /** Integer Toman, entered by the admin. */
+  price: number;
+  durationDays: number;
+  limits: PackageLimits;
+  /** Admin-defined feature keys; contents remain OQ-17. */
+  featureFlags: string[];
+  active: boolean;
+  createdAt: string;
+}
+
+export type BusinessPackageStatus = "active" | "expired";
+
+export interface BusinessPackage {
+  id: string;
+  businessId: string;
+  packageId: string;
+  /** Display/finance snapshots retained when the admin later edits the definition. */
+  packageName?: string;
+  packagePrice?: number;
+  /** Optional retry key used to make repeated assignment requests idempotent. */
+  saleKey?: string;
+  status: BusinessPackageStatus;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface Entitlements {
+  businessId: string;
+  features: string[];
+  limits: PackageLimits;
+  assignments: BusinessPackage[];
+}
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  phone: string;
+  role: Role;
+  cityId: string;
+  businessId?: string | null;
+  active?: boolean;
+  createdAt?: string;
+}
+
+/** Developer-only fixture used by the lazy dev panel to switch test sessions. */
+export interface TestUser {
+  id: string;
+  name: string;
+  role: Role;
+  cityId: string;
+  phone?: string;
+  businessId?: string | null;
+  businessMode?: BusinessMode | null;
+}

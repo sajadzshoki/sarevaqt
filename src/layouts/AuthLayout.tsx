@@ -1,0 +1,12 @@
+import { Outlet } from "react-router";
+
+/** Single-column layout for login, OTP and onboarding routes. */
+export function AuthLayout() {
+  return (
+    <main className="flex min-h-dvh items-center px-4 py-8">
+      <div className="mx-auto flex w-full max-w-app flex-col gap-5">
+        <Outlet />
+      </div>
+    </main>
+  );
+}

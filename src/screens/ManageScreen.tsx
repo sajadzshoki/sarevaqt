@@ -1,8 +1,6 @@
 import {
   IconArrowLeft,
-  IconArrowRight,
   IconArrowUp,
-  IconBell,
   IconBriefcaseFilled,
   IconCalendarEvent,
   IconCalendarEventFilled,
@@ -11,32 +9,29 @@ import {
   IconClock,
   IconCreditCardFilled,
   IconCrown,
-  IconHome,
-  IconHomeFilled,
-  IconSettings,
-  IconSettingsFilled,
   IconTrendingUp,
   IconUsers,
-  IconWallet,
   IconX,
 } from "@tabler/icons-react";
-import { useState } from "react";
-import { BottomNav, type NavItem } from "@/components/base/BottomNav";
+import { Navigate, useNavigate } from "react-router";
+import { Avatar } from "@/components/base/Avatar";
 import { BrandMark } from "@/components/base/BrandMark";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { CategoryTile } from "@/components/base/CategoryTile";
-import { IconButton } from "@/components/base/IconButton";
+import { EmptyState } from "@/components/base/EmptyState";
 import { ListRow } from "@/components/base/ListRow";
 import { Photo } from "@/components/base/Photo";
+import { PageHeader } from "@/components/base/PageHeader";
 import { PromoBanner } from "@/components/base/PromoBanner";
 import { Rating } from "@/components/base/Rating";
 import { SectionHeader } from "@/components/base/SectionHeader";
 import { Sparkline } from "@/components/base/Sparkline";
 import { StatTile } from "@/components/base/StatTile";
-import { StatusBadge, type StatusTone } from "@/components/base/StatusBadge";
-import { Thumb } from "@/components/base/Thumb";
-import { dashboard, type AppointmentStatus } from "@/data";
+import { StatusBadge } from "@/components/base/StatusBadge";
+import { useDashboardData } from "@/composables/useDashboardData";
+import { useSession } from "@/composables/session";
+import { bookingStatusLabel, bookingStatusTone } from "@/components/management/bookingPresentation";
 import { t } from "@/i18n";
 import {
   formatDecimal,
@@ -49,29 +44,17 @@ import {
 import { mediaUrl } from "@/lib/media";
 import { useCountUp } from "@/lib/useCountUp";
 
-const navItems: NavItem[] = [
-  { id: "home", label: t("manage.nav.home"), icon: IconHome, activeIcon: IconHomeFilled },
-  { id: "appointments", label: t("manage.nav.appointments"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
-  { id: "customers", label: t("manage.nav.customers"), icon: IconUsers },
-  { id: "finance", label: t("manage.nav.finance"), icon: IconWallet },
-  { id: "settings", label: t("manage.nav.settings"), icon: IconSettings, activeIcon: IconSettingsFilled },
-];
-
-const appointmentTone: Record<AppointmentStatus, StatusTone> = {
-  in_progress: "success",
-  confirmed: "info",
-  cancelled: "danger",
-};
-
 interface ManageScreenProps {
   /** First visit: the income counts up and the chart line draws, once. */
   entering: boolean;
 }
 
-export function ManageScreen({ entering }: ManageScreenProps) {
-  // The nav changes its active item only; it opens no pages at this stage.
-  const [navId, setNavId] = useState("home");
-  const { business, income, today, latestAppointments, serverTime, hasUnreadNotifications } = dashboard;
+function ManageDashboard({ entering }: ManageScreenProps) {
+  const navigate = useNavigate();
+  const { session } = useSession();
+  const { business, income, today, latestAppointments, serverTime } = useDashboardData();
+  const panelPath = (section: "settings" | "services" | "schedule" | "staff" | "appointments" | "customers" | "finance" | "packages") =>
+    `/business/${encodeURIComponent(business.id)}/manage/${section}`;
   const growth = formatPercent(income.growthPercent);
   const incomeAmount = formatNumber(income.amount);
   const countedAmount = useCountUp(income.amount, entering);
@@ -83,16 +66,8 @@ export function ManageScreen({ entering }: ManageScreenProps) {
 
   return (
     <>
-      <main className="flex flex-col gap-5 px-4 pb-nav pt-safe">
-        <header className="enter enter-0 flex items-center gap-1">
-          <IconButton label={t("common.back")} className="-ms-2.5">
-            <IconArrowRight className="icon-lg" aria-hidden="true" />
-          </IconButton>
-          <h1 className="flex-1 text-title text-text">{t("manage.title")}</h1>
-          <IconButton label={t("common.notifications")} dot={hasUnreadNotifications} className="-me-2.5">
-            <IconBell className="icon-lg" aria-hidden="true" />
-          </IconButton>
-        </header>
+      <main className="flex flex-col gap-5">
+        <PageHeader title={t("manage.title")} />
 
         <Card className="enter enter-1 relative flex min-h-40 overflow-hidden">
           <div className="relative z-10 flex w-3/5 flex-col items-start p-4">
@@ -138,30 +113,40 @@ export function ManageScreen({ entering }: ManageScreenProps) {
               <span className="text-body font-bold">{t("common.currency")}</span>
             </p>
           </div>
-          <Sparkline
-            series={income.monthlySeries}
-            label={t("manage.income.chart")}
-            className="h-auto min-w-0 flex-1"
-          />
+          {income.monthlySeries.length > 0 ? (
+            <Sparkline
+              series={income.monthlySeries}
+              label={t("manage.income.chart")}
+              className="h-auto min-w-0 flex-1"
+            />
+          ) : (
+            <EmptyState message={t("manage.emptyChart")} />
+          )}
         </Card>
 
-        <ul aria-label={t("manage.quick.label")} className="enter enter-3 grid grid-cols-4 gap-2">
+        <ul aria-label={t("manage.quick.label")} className={`enter enter-3 grid gap-2 ${session.role === "staff" ? "grid-cols-1" : "grid-cols-4"}`}>
+          {session.role !== "staff" ? (
+            <li>
+              <CategoryTile icon={IconBriefcaseFilled} label={t("manage.quick.services")} onClick={() => navigate(panelPath("services"))} />
+            </li>
+          ) : null}
           <li>
-            <CategoryTile icon={IconBriefcaseFilled} label={t("manage.quick.services")} />
+            <CategoryTile icon={IconCalendarEventFilled} label={t("manage.quick.schedule")} onClick={() => navigate(panelPath("schedule"))} />
           </li>
-          <li>
-            <CategoryTile icon={IconCalendarEventFilled} label={t("manage.quick.schedule")} />
-          </li>
-          <li>
-            <CategoryTile icon={IconUsers} label={t("manage.quick.staff")} />
-          </li>
-          <li>
-            <CategoryTile icon={IconCreditCardFilled} label={t("manage.quick.payments")} />
-          </li>
+          {session.role !== "staff" ? (
+            <li>
+              <CategoryTile icon={IconUsers} label={t("manage.quick.staff")} onClick={() => navigate(panelPath("staff"))} />
+            </li>
+          ) : null}
+          {session.role !== "staff" ? (
+            <li>
+                <CategoryTile icon={IconCreditCardFilled} label={t("manage.quick.payments")} onClick={() => navigate(panelPath("finance"))} />
+            </li>
+          ) : null}
         </ul>
 
         <section className="enter enter-4 flex flex-col gap-3">
-          <SectionHeader title={t("manage.today.title")} icon={IconCalendarEvent} actionLabel={t("common.viewAll")} />
+          <SectionHeader title={t("manage.today.title")} icon={IconCalendarEvent} actionLabel={t("common.viewAll")} onAction={() => navigate(panelPath("appointments"))} />
           <div className="grid grid-cols-4 gap-2">
             <StatTile icon={IconUsers} tone="primary" value={formatNumber(today.total)} label={t("manage.today.total")} />
             <StatTile icon={IconClock} tone="info" value={formatNumber(today.pending)} label={t("manage.today.pending")} />
@@ -170,51 +155,70 @@ export function ManageScreen({ entering }: ManageScreenProps) {
           </div>
         </section>
 
-        <div className="enter enter-5">
-          <PromoBanner
-            layout="inline"
-            title={t("manage.upgrade.title")}
-            subtitle={t("manage.upgrade.subtitle")}
-            icon={<IconCrown className="icon-lg text-accent-bright" aria-hidden="true" />}
-            action={
-              <Button variant="promo" size="sm" iconEnd={<IconArrowLeft className="icon-sm" aria-hidden="true" />}>
-                {t("manage.upgrade.action")}
-              </Button>
-            }
-          />
-        </div>
+        {session.role !== "staff" ? (
+          <div className="enter enter-5">
+            <PromoBanner
+              layout="inline"
+              title={t("manage.upgrade.title")}
+              subtitle={t("manage.upgrade.subtitle")}
+              icon={<IconCrown className="icon-lg text-accent-bright" aria-hidden="true" />}
+              action={
+                <Button variant="promo" size="sm" onClick={() => navigate(panelPath("packages"))} iconEnd={<IconArrowLeft className="icon-sm" aria-hidden="true" />}>
+                  {t("manage.upgrade.action")}
+                </Button>
+              }
+            />
+          </div>
+        ) : null}
 
         <section className="enter enter-6 flex flex-col gap-3">
-          <SectionHeader title={t("manage.latest")} icon={IconClock} actionLabel={t("common.viewAll")} />
-          <ul className="flex flex-col gap-2">
-            {latestAppointments.map((appointment) => (
-              <li key={appointment.id}>
-                <ListRow
-                  leading={<Thumb src={mediaUrl(appointment.customer.avatarUrl)} size="sm" />}
-                  title={appointment.customer.name}
-                  subtitle={appointment.serviceName}
-                  trailing={
-                    <>
-                      <div className="shrink-0">
-                        <p className="text-body font-bold text-text">{formatTime(appointment.startsAt)}</p>
-                        <p className="whitespace-nowrap text-small text-text-muted">
-                          {dateLabel(appointment.startsAt)}
-                        </p>
-                      </div>
-                      <StatusBadge tone={appointmentTone[appointment.status]}>
-                        {t(`manage.appointmentStatus.${appointment.status}`)}
-                      </StatusBadge>
-                      <IconChevronLeft className="icon-sm hidden text-text-muted xs:block" aria-hidden="true" />
-                    </>
-                  }
-                />
-              </li>
-            ))}
-          </ul>
+          <SectionHeader title={t("manage.latest")} icon={IconClock} actionLabel={t("common.viewAll")} onAction={() => navigate(panelPath("appointments"))} />
+          {latestAppointments.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {latestAppointments.map((appointment) => (
+                <li key={appointment.id}>
+                  <ListRow
+                    leading={<Avatar
+                      src={appointment.customer.avatarUrl}
+                      userId={appointment.customer.id}
+                      name={appointment.customer.name}
+                      size="sm"
+                      className="rounded-sm"
+                    />}
+                    title={appointment.customer.name}
+                    subtitle={appointment.serviceName}
+                    trailing={
+                      <>
+                        <div className="shrink-0">
+                          <p className="text-body font-bold text-text">{formatTime(appointment.startsAt)}</p>
+                          <p className="whitespace-nowrap text-small text-text-muted">
+                            {dateLabel(appointment.startsAt)}
+                          </p>
+                        </div>
+                        <StatusBadge tone={bookingStatusTone(appointment.status)}>
+                          {bookingStatusLabel(appointment.status)}
+                        </StatusBadge>
+                        <IconChevronLeft className="icon-sm hidden text-text-muted xs:block" aria-hidden="true" />
+                      </>
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState message={t("manage.emptyAppointments")} />
+          )}
         </section>
       </main>
 
-      <BottomNav label={t("manage.nav.label")} items={navItems} value={navId} onChange={setNavId} />
     </>
   );
+}
+
+export function ManageScreen(props: ManageScreenProps) {
+  const { session } = useSession();
+  if (session.role === "business" && !session.businessId) {
+    return <Navigate to="/business/new" replace />;
+  }
+  return <ManageDashboard {...props} />;
 }

@@ -1,0 +1,72 @@
+{
+  "id": "aria-beauty",
+  "ownerId": "owner-aria",
+  "name": "سالن زیبایی آریا",
+  "category": "خدمات زیبایی و آرایشی",
+  "isVerified": true,
+  "rating": 4.9,
+  "reviewCount": 386,
+  "address": "تهران، میدان انقلاب",
+  "distanceKm": 1.6,
+  "isOpen": true,
+  "gallery": {
+    "coverUrl": "/media/businesses/aria-cover.jpg",
+    "count": 4,
+    "images": [
+      "/media/businesses/aria-cover.jpg",
+      "/media/services/makeup.jpg",
+      "/media/services/nails.jpg",
+      "/media/services/hair.jpg"
+    ]
+  },
+  "about": "سالن زیبایی آریا با تیمی حرفه‌ای و استفاده از بهترین محصولات، خدمات متنوع آرایشی و زیبایی ارائه می‌دهد.",
+  "serviceCount": 12,
+  "services": [
+    {
+      "id": "svc-makeup",
+      "name": "میکاپ حرفه‌ای",
+      "durationMinutes": 90,
+      "price": 1250000,
+      "imageUrl": "/media/services/makeup.jpg",
+      "paymentMode": "deposit",
+      "depositKind": "percent",
+      "depositValue": 20,
+      "active": true
+    },
+    {
+      "id": "svc-nails",
+      "name": "خدمات ناخن",
+      "durationMinutes": 45,
+      "price": 650000,
+      "imageUrl": "/media/services/nails.jpg",
+      "paymentMode": "none",
+      "active": true
+    },
+    {
+      "id": "svc-haircut",
+      "name": "کوتاهی و براشینگ",
+      "durationMinutes": 60,
+      "price": 900000,
+      "imageUrl": "/media/services/hair.jpg",
+      "paymentMode": "deposit",
+      "depositKind": "fixed",
+      "depositValue": 100000,
+      "active": true
+    }
+  ],
+  "amenities": ["online_booking", "card_payment", "refreshments", "wifi", "parking"],
+  "mode": "booking",
+  "phone": "02188776655",
+  "addressText": "تهران، میدان انقلاب",
+  "mapPin": "تهران، میدان انقلاب، سالن زیبایی آریا",
+  "lat": 35.7001,
+  "lng": 51.4001,
+  "scheduleRules": [
+    { "id": "schedule-saturday", "weekday": 0, "startMinute": 600, "endMinute": 1200, "active": true }
+  ],
+  "staff": [
+    { "id": "staff-ali", "businessId": "aria-beauty", "userId": "staff-aria", "name": "علی رضایی", "active": true, "serviceIds": ["svc-makeup", "svc-nails", "svc-haircut"], "permissions": ["own_bookings"] },
+    { "id": "staff-maryam", "businessId": "aria-beauty", "userId": "staff-maryam", "name": "مریم احمدی", "active": true, "serviceIds": ["svc-nails", "svc-haircut"], "permissions": ["own_bookings"] }
+  ],
+  "bookings": []
+}

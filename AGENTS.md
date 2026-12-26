@@ -1,21 +1,24 @@
 # سر وقت (Sar Vaght) — agent guide
 
-Mobile appointment-booking app UI. Persian, RTL, light + dark.
+Appointment-booking product. Persian, RTL, light + dark. Stack: React 19 + Vite (decisions.md D1).
 
-Before writing or changing anything, read:
+## Questions and defaults
 
-1. [docs/rules.md](docs/rules.md) — scope, stack, structure, hard rules, quality gates
-2. [docs/design-system.md](docs/design-system.md) — tokens, depth, rhythm, icons, motion, components
-3. [progress.md](progress.md) — what is done and what is next; update it when you finish a step
+Stop and ask only about money, refunds, permissions, user data or privacy, or changes that are
+costly to reverse. For everything else choose a sensible default, record it in
+[docs/decisions.md](docs/decisions.md), and continue. Ask all questions once, at the start of a
+phase, and list them in your report with your recommendation.
 
-The rules that are broken most often:
+Read before changing anything:
 
-- No string literals in components (use `t()` or the data JSON).
-- No colour, radius, shadow, size, spacing or duration outside the tokens; no arbitrary Tailwind values.
-- Logical classes only (`ms- me- start- end-`), never left/right.
-- Motion: transform and opacity only, through the utilities in `tokens.css`; no new looping animation,
-  no second blurred layer on a screen.
+1. [docs/features.md](docs/features.md) — the scope; a new or changed feature is written there first
+2. [docs/rules.md](docs/rules.md) — hard rules, anti-drift rules, quality gates
+3. [docs/design-system.md](docs/design-system.md) — tokens, motion, components; the code is the visual truth
+4. [docs/progress.md](docs/progress.md) — current phase and latest changes; update it when you finish a step
 
-Checks: `npx tsc --noEmit && npx eslint . && npm run build`
-
-(In Claude Code, rename this file to `CLAUDE.md`.)
+Anti-drift: no string literals in components; no value outside the tokens; logical classes only;
+motion = transform/opacity via tokens.css utilities; UI never imports JSON. Follow the question
+rule above when a request conflicts with the docs. Never invent product rules: blocking questions
+go to docs/open-questions.md; non-blocking defaults go to docs/decisions.md.
+Checks: `npx tsc --noEmit && npx eslint . && npm run build`; compare shared-code changes with
+docs/reference/baseline/ (both themes). Claude Code: CLAUDE.md points here.

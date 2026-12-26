@@ -6,11 +6,11 @@ type Size = "sm" | "md" | "lg";
 
 // Weight belongs to the variant: `soft` is quiet, everything else is bold.
 const variantClass: Record<Variant, string> = {
-  cta: "bg-gradient-cta font-bold text-on-primary shadow-cta",
-  primary: "bg-primary-strong font-bold text-on-primary",
-  soft: "border border-border bg-surface-2 text-on-soft",
-  accent: "bg-accent font-bold text-on-primary",
-  promo: "bg-promo-action font-bold text-on-promo-action",
+  cta: "bg-gradient-cta font-bold text-on-primary",
+  primary: "bg-gradient-button-primary font-bold text-on-primary",
+  soft: "border border-border bg-gradient-button-soft text-on-soft",
+  accent: "bg-gradient-button-accent font-bold text-on-primary",
+  promo: "bg-gradient-button-promo font-bold text-on-promo-action",
 };
 
 // `sm` is visually 36px; the ::after extends the touch target to 44px.
@@ -46,7 +46,7 @@ export function Button({
     <button
       type="button"
       className={cn(
-        "pressable relative inline-flex items-center justify-center whitespace-nowrap rounded-full",
+        "pressable button-3d relative inline-flex items-center justify-center whitespace-nowrap rounded-full disabled:cursor-not-allowed disabled:opacity-60",
         variantClass[variant],
         sizeClass[size],
         block && "w-full",

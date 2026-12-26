@@ -1,0 +1,34 @@
+[
+  {
+    "id": "public-review-aria-1",
+    "businessId": "aria-beauty",
+    "customerName": "علی",
+    "customerAvatarUrl": "/media/customers/ali.jpg",
+    "rating": 5,
+    "text": "خدمات حرفه‌ای و برخورد بسیار خوب بود.",
+    "createdAt": "2025-12-08T18:30:00+03:30",
+    "bookingId": "booking-1041",
+    "source": "booking"
+  },
+  {
+    "id": "public-review-aria-2",
+    "businessId": "aria-beauty",
+    "customerName": "مریم",
+    "customerAvatarUrl": "/media/customers/maryam.jpg",
+    "rating": 4,
+    "text": "فضای تمیز و خدمات به‌موقع.",
+    "createdAt": "2025-12-06T16:00:00+03:30",
+    "source": "booking",
+    "bookingId": "booking-1042"
+  },
+  {
+    "id": "public-review-sport-1",
+    "businessId": "sport-life",
+    "customerName": "علی",
+    "customerAvatarUrl": "/media/customers/ali.jpg",
+    "rating": 4,
+    "text": "فضای تمیز و تجهیزات مناسب.",
+    "createdAt": "2025-12-05T19:00:00+03:30",
+    "source": "manual_customer"
+  }
+]

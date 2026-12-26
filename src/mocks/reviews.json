@@ -1,0 +1,29 @@
+[
+  {
+    "id": "review-1",
+    "customerId": "customer-ali",
+    "customerName": "علی مشتری",
+    "customerAvatarUrl": "/media/customers/ali.jpg",
+    "businessId": "aria-beauty",
+    "businessName": "سالن زیبایی آریا",
+    "businessCoverUrl": "/media/businesses/aria-cover.jpg",
+    "rating": 5,
+    "text": "خدمات حرفه‌ای و برخورد بسیار خوب بود.",
+    "createdAt": "2025-12-08T18:30:00+03:30",
+    "bookingId": "booking-1041",
+    "source": "booking"
+  },
+  {
+    "id": "review-2",
+    "customerId": "customer-ali",
+    "customerName": "علی مشتری",
+    "customerAvatarUrl": "/media/customers/ali.jpg",
+    "businessId": "sport-life",
+    "businessName": "باشگاه اسپرت لایف",
+    "businessCoverUrl": "/media/businesses/sportlife-cover.jpg",
+    "rating": 4,
+    "text": "فضای تمیز و تجهیزات مناسب.",
+    "createdAt": "2025-12-05T19:00:00+03:30",
+    "source": "manual_customer"
+  }
+]

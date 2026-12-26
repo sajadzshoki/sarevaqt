@@ -1,0 +1,33 @@
+[
+  {
+    "id": "aria-beauty", "name": "سالن زیبایی آریا", "coverUrl": "/media/businesses/aria-cover.jpg",
+    "rating": 4.9, "reviewCount": 128, "distanceKm": 1.6, "mode": "booking", "hasDetail": true,
+    "cityId": "tehran", "neighborhoodId": "shariati", "categoryId": "barber",
+    "serviceNames": ["کاشت ناخن", "مراقبت پوست"],
+    "lat": 35.7001, "lng": 51.4001
+  },
+  {
+    "id": "sport-life", "name": "باشگاه اسپرت لایف", "coverUrl": "/media/businesses/sportlife-cover.jpg",
+    "rating": 4.7, "reviewCount": 86, "distanceKm": 1.2, "mode": "showcase", "hasDetail": true,
+    "cityId": "tehran", "neighborhoodId": "vanak", "categoryId": "sport",
+    "serviceNames": ["بدنسازی", "یوگا"], "lat": 35.7101, "lng": 51.4101
+  },
+  {
+    "id": "health-plus", "name": "کلینیک سلامت پلاس", "coverUrl": "/media/businesses/sportlife-cover.jpg",
+    "rating": 4.8, "reviewCount": 64, "distanceKm": 2.4, "mode": "booking", "hasDetail": true,
+    "cityId": "tehran", "neighborhoodId": "shariati", "categoryId": "health",
+    "serviceNames": ["مشاوره تغذیه"], "lat": 35.7151, "lng": 51.4251
+  },
+  {
+    "id": "auto-care", "name": "سرویس خودرو آتوکار", "coverUrl": "/media/businesses/aria-cover.jpg",
+    "rating": 4.5, "reviewCount": 39, "distanceKm": 3.1, "mode": "showcase", "hasDetail": true,
+    "cityId": "tehran", "neighborhoodId": "vanak", "categoryId": "car",
+    "serviceNames": ["کارواش", "تعمیر خودرو"], "lat": 35.7201, "lng": 51.4101
+  },
+  {
+    "id": "aria-shiraz", "name": "زیبایی آریای شیراز", "coverUrl": "/media/businesses/aria-cover.jpg",
+    "rating": 4.6, "reviewCount": 42, "distanceKm": 1.4, "mode": "booking", "hasDetail": true,
+    "cityId": "shiraz", "neighborhoodId": "fardowsi", "categoryId": "barber",
+    "serviceNames": ["کاشت ناخن"], "lat": 29.6001, "lng": 52.5401
+  }
+]

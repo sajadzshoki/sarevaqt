@@ -1,0 +1,86 @@
+import {
+  IconCalendarEvent,
+  IconCalendarEventFilled,
+  IconHome,
+  IconHomeFilled,
+  IconPackage,
+  IconSettings,
+  IconSettingsFilled,
+  IconUsers,
+  IconWallet,
+} from "@tabler/icons-react";
+import { Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router";
+import { BottomNav, type NavItem } from "@/components/base/BottomNav";
+import { useSession } from "@/composables/session";
+import { t } from "@/i18n";
+import { homeForRole, loginPath } from "@/lib/routes";
+
+const navItems: NavItem[] = [
+  { id: "home", label: t("manage.nav.home"), icon: IconHome, activeIcon: IconHomeFilled },
+  { id: "appointments", label: t("manage.nav.appointments"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
+  { id: "customers", label: t("manage.nav.customers"), icon: IconUsers },
+  { id: "finance", label: t("manage.nav.finance"), icon: IconWallet },
+  { id: "packages", label: t("manage.nav.packages"), icon: IconPackage },
+  { id: "settings", label: t("manage.nav.settings"), icon: IconSettings, activeIcon: IconSettingsFilled },
+];
+
+const panelSections = new Set(["settings", "services", "schedule", "staff", "appointments", "customers", "finance", "packages"]);
+
+/**
+ * Business management is a protected role boundary. The navigation and page
+ * padding live here, outside the keyed route content, so every panel keeps the
+ * same shell while only its outlet changes.
+ */
+export function BusinessManagementLayout() {
+  const { session } = useSession();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { id = "" } = useParams();
+
+  if (!session.userId) {
+    const returnTo = `${location.pathname}${location.search}`;
+    return <Navigate to={loginPath(returnTo)} replace />;
+  }
+  if (session.role === "admin" && !session.adminAuthenticated) {
+    return <Navigate to="/admin" replace />;
+  }
+  if (session.role !== "business" && session.role !== "staff" && session.role !== "admin") {
+    return <Navigate to={homeForRole(session.role)} replace />;
+  }
+
+  const businessId = id || session.businessId || "";
+  const isNewBusiness = location.pathname === "/business/new";
+  const panelPath = (section: string) => `/business/${encodeURIComponent(businessId)}/manage/${section}`;
+  const section = location.pathname.match(/\/manage\/([^/]+)/)?.[1] ?? "home";
+  const items = session.role === "staff"
+    ? [
+        navItems[0]!,
+        navItems[1]!,
+        { id: "schedule", label: t("manage.quick.schedule"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
+      ]
+    : navItems;
+  const active = items.some((item) => item.id === section) ? section : "home";
+  const changeNav = (next: string) => {
+    if (next === "home") {
+      navigate("/business");
+      return;
+    }
+    if (panelSections.has(next)) navigate(panelPath(next));
+  };
+
+  return (
+    <>
+      <div className="px-4 pb-nav">
+        <Outlet />
+      </div>
+      {!isNewBusiness ? (
+        <BottomNav
+          label={t("manage.nav.label")}
+          items={items}
+          value={active}
+          onChange={changeNav}
+        />
+      ) : null}
+    </>
+  );
+}
