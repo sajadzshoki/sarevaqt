@@ -131,6 +131,8 @@ export interface BusinessUpdateInput {
   documents?: Array<{ id?: string; kind: "license" | "other"; name: string; dataUrl: string }>;
   /** Owner resubmission is explicit; ordinary approved edits do not change approval. */
   resubmit?: boolean;
+  /** Complete business-wide break collection; omitted leaves existing breaks unchanged. */
+  breaks?: ScheduleBreakInput[];
 }
 
 export interface ServiceInput {
@@ -154,12 +156,24 @@ export interface ScheduleRuleInput {
   staffId?: string;
 }
 
+export interface ScheduleBreakInput {
+  id?: string;
+  weekday: number;
+  startMinute: number;
+  endMinute: number;
+  active?: boolean;
+}
+
 export interface StaffInput {
   id?: string;
   name: string;
   active?: boolean;
   serviceIds: string[];
   userId?: string;
+  /** Defined staff hours replace business hours when supplied. */
+  scheduleRules?: ScheduleRuleInput[];
+  /** Breaks for the defined staff schedule; omitted preserves existing staff breaks. */
+  breaks?: ScheduleBreakInput[];
 }
 
 export interface CreateManualBookingInput {

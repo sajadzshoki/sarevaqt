@@ -475,6 +475,29 @@ Each decision: date, decision, reason. Visual decisions live in
 - **D95 — Launch checklist audit boundary.** The attached checklist is documentation, not a feature backlog to implement automatically. Its status is changed only from inspected code/tests, with a path or short note; UI/mock-only items remain `[~]`. The final audit does not create missing backend, store, payment, legal-acceptance or physical-device work. `AGENTS.md` must tell agents to update this checklist whenever a related item changes.
 - **D96 — API-family production boundary.** The `api`, `myket` and `bazaar` builds use API services without the dev panel, UI gallery, dev-only i18n or seeded mock media/graph. `src/lib/mediaApi.ts` leaves media paths to the backend/CDN; mock/preview retains bundled artwork and test accounts. Artifact scans for test credentials, seed IDs, mock service names and dev markers passed for all three builds, and manifest/icons were checked. This corrects the earlier mode guard that only excluded dev tools from plain `api`.
 
+## 2026-12-24 — Group A booking availability
+
+- **D97 — Working hours, breaks and resource capacity.** Business availability is the sum of active
+  Saturday-first working windows plus any number of valid, nonoverlapping breaks contained inside
+  those windows. A staff member with a defined schedule uses that schedule instead of the business
+  hours; the two are never unioned. With no staff, capacity is one business resource. “Any staff”
+  requires at least one active, fully capable free member and assigns that member when the booking
+  is created. A selected staff member remains bound to that member. The same rules apply to online
+  and manual bookings.
+- **D98 — Half-open service intervals and payment holds.** The complete summed service duration must
+  fit one working block and touch no break or booking. Intervals are half-open: for a 12:00–14:00
+  break and a one-hour service, 11:00 and 14:00 are valid while 11:30 and 12:30 are not. Deposit
+  checkout holds its resource for the admin-configurable `paymentHoldMinutes` (default 10 minutes);
+  failed or expired holds release it. Booking creation and payment success use the same atomic slot
+  recheck, including the current booking only as an exclusion for its own payment recheck. A real API
+  server must enforce the recheck in one transaction; the local mock serializes create/manual/payment
+  mutations with a shared queue and is not a production backend.
+- **D99 — Disabled taken times and non-destructive edits.** Taken times are visible, clearly labeled
+  and disabled/unselectable; breaks are hidden from the customer timeline. Schedule or duration edits
+  never cancel or rewrite existing bookings. Owners see affected existing bookings and a warning when
+  a service's duration exceeds every free working block. Pure-engine tests cover boundaries,
+  multi-service durations, two staff, held slots and two customers competing for one time.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - Hero follows the reference image (illustration physical right, headline left); the management

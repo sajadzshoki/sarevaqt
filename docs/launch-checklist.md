@@ -83,7 +83,7 @@
 
 ## ۹. کسب‌وکار و مالی (اگر پرداخت آنلاین دارد)
 - [ ] 🔴 F-01 نماد اعتماد الکترونیکی (شرط‌هایش را بررسی کن) — وضعیت قانونی/نیاز ای‌نماد باید قبل از اتصال پرداخت واقعی توسط مالک پروژه بررسی شود.
-- [~] 🔴 F-02 درگاه پرداخت و پیگیری تراکنش ناموفق — payment success/failure mock در `src/services/booking/` وجود دارد؛ gateway واقعی و reconciliation باقی است.
+- [~] 🔴 F-02 درگاه پرداخت و پیگیری تراکنش ناموفق — payment success/failure mock در `src/services/booking/` وجود دارد؛ `paymentHoldMinutes` و بازبینی همان موتور در creation/payment با `src/services/booking/availability.test.ts` تست شده‌اند؛ gateway واقعی، transaction server-side و reconciliation باقی است.
 - [~] 🔴 F-03 رسید و تاریخچه‌ی پرداخت — ledger/finance در `src/services/settlement/` و management وجود دارد؛ receipt قانونی/رسمی و backend payment history کامل نیست.
 - [~] 🔴 F-04 فرایند بازگشت وجه و تسویه — refund/settlement mock و تست‌ها وجود دارد؛ انتقال واقعی پول و تسویه backend/financial owner باقی است.
 - [ ] 🟡 F-05 پیگیری وضعیت مالیاتی و ثبت کسب‌وکار — workflow مالیاتی/ثبت کسب‌وکار در کد وجود ندارد.

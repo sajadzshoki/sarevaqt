@@ -48,6 +48,13 @@ export function formatTime(iso: string): string {
   return timeFormat.format(new Date(iso));
 }
 
+/** Schedule-minute value → Persian 24-hour time, including ۲۴:۰۰ for midnight. */
+export function formatMinuteTime(minute: number): string {
+  const hours = formatNumber(Math.floor(minute / 60)).padStart(2, "۰");
+  const minutes = formatNumber(minute % 60).padStart(2, "۰");
+  return `${hours}:${minutes}`;
+}
+
 /** ISO → ۱۹ آذر */
 export function formatJalaliDayMonth(iso: string): string {
   return jalaliDayMonthFormat.format(new Date(iso));

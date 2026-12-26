@@ -178,6 +178,8 @@ export interface PlatformPolicy {
   depositMaxFixed: number;
   /** Require at least one registration document before admin review; off by default. */
   businessDocumentRequired: boolean;
+  /** Minutes a deposit checkout holds its booking resource before release; seed default is 10. */
+  paymentHoldMinutes: number;
 }
 
 export interface BusinessDocument {
@@ -213,6 +215,15 @@ export interface ScheduleRule {
   active: boolean;
 }
 
+/** A break is contained in one active working window and cannot overlap another break. */
+export interface ScheduleBreak {
+  id: string;
+  weekday: number;
+  startMinute: number;
+  endMinute: number;
+  active: boolean;
+}
+
 export type BookingStatus = "checkout" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show";
 
 export interface ModeBooking {
@@ -225,6 +236,10 @@ export interface ModeBooking {
   endsAt: string;
   status: BookingStatus;
   source: "online" | "manual";
+  /** Optional on legacy ModeBooking records; full Booking records always persist it. */
+  createdAt?: string;
+  /** Explicit checkout release instant; absent legacy holds use createdAt + policy duration. */
+  paymentExpiresAt?: string;
 }
 
 export interface BookingItem {
@@ -303,6 +318,8 @@ export interface BookingAvailability {
   date: string | null;
   days: BookingDay[];
   slots: BookingSlot[];
+  /** Future occupied intervals for disabled, labeled customer cells; breaks are omitted. */
+  takenSlots: BookingSlot[];
 }
 
 export type LedgerType = "online_payment" | "commission" | "commission_reversal" | "business_share" | "refund" | "package_sale";
@@ -458,7 +475,10 @@ export interface BusinessDetail {
   mapPin?: string;
   lat?: number;
   lng?: number;
+  /** Business-wide working windows; staff-specific rules remain on legacy records too. */
   scheduleRules?: ScheduleRule[];
+  /** Business-wide breaks; each active break must fit an active working window. */
+  breaks?: ScheduleBreak[];
   bookings?: ModeBooking[];
   reviews?: BusinessReview[];
   staff?: Staff[];
@@ -479,6 +499,10 @@ export interface Staff {
   serviceIds?: string[];
   /** Phase 5 staff are own-only; owners do not use the staff permission list. */
   permissions?: StaffPermission[];
+  /** Defined staff hours replace business-wide hours; an empty array means closed. */
+  scheduleRules?: ScheduleRule[];
+  /** Staff breaks apply only when this staff schedule is defined. */
+  breaks?: ScheduleBreak[];
 }
 
 export interface BusinessModeStatus {

@@ -7,6 +7,8 @@ import { ListRow } from "@/components/base/ListRow";
 import { Select } from "@/components/base/Select";
 import { StatusBadge } from "@/components/base/StatusBadge";
 import { ManagementPanel } from "@/components/management/ManagementPanel";
+import { BookingImpactNotice } from "@/components/management/BookingImpactNotice";
+import { BusinessBreaksEditor } from "@/components/management/BusinessBreaksEditor";
 import { useSession } from "@/composables/session";
 import { t, type MessageKey } from "@/i18n";
 import { minutesToTime, timeToMinutes } from "@/lib/schedule";
@@ -231,6 +233,8 @@ function ScheduleForm({ business, onSaved }: { business: BusinessDetail; onSaved
           ))}
         </ul>
       )}
+      <BusinessBreaksEditor business={business} onSaved={onSaved} enabled={!staffOnly} />
+      <BookingImpactNotice business={business} enabled={!staffOnly} />
     </div>
   );
 }

@@ -10,10 +10,13 @@ import type {
   PlatformPolicy,
   Service,
   Staff,
+  ScheduleRule,
+  ScheduleBreak,
 } from "@/types/models";
 import { addDays, tehranDay, toTehranNoon } from "./jalali";
 
 const SLOT_STEP_MINUTES = 30;
+export const DEFAULT_PAYMENT_HOLD_MINUTES = 10;
 const DEFAULT_BOOKING_HORIZON_DAYS = 30;
 const TEHRAN_OFFSET = "+03:30";
 const tehranIsoParts = new Intl.DateTimeFormat("en-CA", {
@@ -150,28 +153,44 @@ function isoAt(day: Date, minute: number): string {
   return isoFromTimestamp(timestamp);
 }
 
-function overlaps(start: number, end: number, booking: ModeBooking): boolean {
-  const existingStart = new Date(booking.startsAt).getTime();
-  const existingEnd = new Date(booking.endsAt).getTime();
-  return existingStart < end && start < existingEnd;
-}
-
 function weekdayFor(day: Date): number {
   return (day.getUTCDay() + 1) % 7;
 }
 
-function hasWorkingWindow(
-  business: BusinessDetail,
-  day: Date,
-  staffId?: string,
+function validMinute(value: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value <= 1440;
+}
+
+function validRule(rule: ScheduleRule): boolean {
+  return Number.isInteger(rule.weekday) && rule.weekday >= 0 && rule.weekday <= 6
+    && validMinute(rule.startMinute) && validMinute(rule.endMinute)
+    && rule.startMinute < rule.endMinute;
+}
+
+function intervalsOverlap(startA: number, endA: number, startB: number, endB: number): boolean {
+  return startA < endB && startB < endA;
+}
+
+/** Validate active breaks against active working windows using half-open intervals. */
+export function scheduleBreaksAreValid(
+  breaks: readonly ScheduleBreak[],
+  rules: readonly ScheduleRule[],
 ): boolean {
-  const weekday = weekdayFor(day);
-  return (business.scheduleRules ?? []).some((rule) => {
-    if (!rule.active || rule.weekday !== weekday || rule.startMinute >= rule.endMinute) return false;
-    if (staffId && rule.staffId && rule.staffId !== staffId) return false;
-    if (!staffId && rule.staffId) return false;
-    return true;
-  });
+  const activeRules = rules.filter((rule) => rule.active && validRule(rule));
+  const activeBreaks = breaks.filter((item) => item.active);
+  for (let index = 0; index < activeBreaks.length; index += 1) {
+    const item = activeBreaks[index]!;
+    if (!Number.isInteger(item.weekday) || item.weekday < 0 || item.weekday > 6
+      || !validMinute(item.startMinute) || !validMinute(item.endMinute)
+      || item.startMinute >= item.endMinute) return false;
+    const contained = activeRules.some((rule) => rule.weekday === item.weekday
+      && rule.startMinute <= item.startMinute && item.endMinute <= rule.endMinute);
+    if (!contained) return false;
+    const overlapsEarlier = activeBreaks.slice(0, index).some((other) => other.weekday === item.weekday
+      && intervalsOverlap(item.startMinute, item.endMinute, other.startMinute, other.endMinute));
+    if (overlapsEarlier) return false;
+  }
+  return true;
 }
 
 export function tehranDayKey(date: Date | string): string {
@@ -180,6 +199,220 @@ export function tehranDayKey(date: Date | string): string {
 
 export function dateFromTehranDayKey(key: string): Date {
   return toTehranNoon(new Date(`${key}T00:00:00Z`));
+}
+
+interface ResourceSchedule {
+  staffId?: string;
+  rules: ScheduleRule[];
+  breaks: ScheduleBreak[];
+}
+
+function businessRules(business: BusinessDetail): ScheduleRule[] {
+  return (business.scheduleRules ?? []).filter((rule) => !rule.staffId);
+}
+
+function scheduleForStaff(business: BusinessDetail, staff: Staff): ResourceSchedule {
+  const legacyRules = (business.scheduleRules ?? []).filter((rule) => rule.staffId === staff.id);
+  if (staff.scheduleRules !== undefined || legacyRules.length > 0) {
+    return {
+      staffId: staff.id,
+      rules: staff.scheduleRules ?? legacyRules,
+      breaks: staff.breaks ?? [],
+    };
+  }
+  return { staffId: staff.id, rules: businessRules(business), breaks: business.breaks ?? [] };
+}
+
+/** Resolve independent staff resources; business hours are never added to a defined staff schedule. */
+function resourcesForSelection(
+  business: BusinessDetail,
+  services: readonly Service[],
+  staffId?: string,
+): ResourceSchedule[] {
+  if (staffId) {
+    const staff = (business.staff ?? []).find((item) => item.id === staffId && item.active);
+    if (!staff || !staffCanProvideServices(staff, services)) return [];
+    return [scheduleForStaff(business, staff)];
+  }
+  const staff = business.staff ?? [];
+  if (staff.length > 0) {
+    return capableStaffForServices(business, services).map((member) => scheduleForStaff(business, member));
+  }
+  return [{ rules: businessRules(business), breaks: business.breaks ?? [] }];
+}
+
+function resourceHasWorkingWindow(resource: ResourceSchedule, weekday: number): boolean {
+  return resource.rules.some((rule) => rule.active && validRule(rule) && rule.weekday === weekday);
+}
+
+/** True when no capable resource has a continuous free working block large enough for the services. */
+export function serviceExceedsEveryWorkingBlock(
+  business: BusinessDetail,
+  services: readonly Service[],
+): boolean {
+  const duration = services.reduce((total, item) => total + (item.durationMinutes ?? 0), 0);
+  if (!Number.isFinite(duration) || duration <= 0) return false;
+  const resources = resourcesForSelection(business, services);
+  // No capable resource is a staffing problem, not an oversized-duration warning.
+  if (resources.length === 0) return false;
+  return !resources.some((resource) => {
+    if (!scheduleBreaksAreValid(resource.breaks, resource.rules)) return false;
+    return resource.rules.some((rule) => {
+      if (!rule.active || !validRule(rule)) return false;
+      const breaks = resource.breaks
+        .filter((item) => item.active && item.weekday === rule.weekday
+          && item.startMinute >= rule.startMinute && item.endMinute <= rule.endMinute)
+        .sort((a, b) => a.startMinute - b.startMinute);
+      let cursor = rule.startMinute;
+      for (const item of breaks) {
+        if (item.startMinute - cursor >= duration) return true;
+        cursor = Math.max(cursor, item.endMinute);
+      }
+      return rule.endMinute - cursor >= duration;
+    });
+  });
+}
+
+function checkoutIsHeld(booking: ModeBooking, now: number, holdMinutes: number): boolean {
+  if (booking.status !== "checkout") return false;
+  const explicitExpiry = booking.paymentExpiresAt ? new Date(booking.paymentExpiresAt).getTime() : Number.NaN;
+  if (Number.isFinite(explicitExpiry)) return now < explicitExpiry;
+  const created = booking.createdAt ? new Date(booking.createdAt).getTime() : Number.NaN;
+  if (Number.isFinite(created)) return now < created + Math.max(0, holdMinutes) * 60_000;
+  // Conservative compatibility for old checkout rows without a timestamp.
+  return true;
+}
+
+function bookingIsActive(booking: ModeBooking, now: number, holdMinutes: number): boolean {
+  if (booking.status === "cancelled" || booking.status === "no_show") return false;
+  if (booking.status === "checkout") return checkoutIsHeld(booking, now, holdMinutes);
+  return true;
+}
+
+function bookingConflicts(
+  booking: ModeBooking,
+  resource: ResourceSchedule,
+  start: number,
+  end: number,
+  now: number,
+  holdMinutes: number,
+  ignoreBookingId?: string,
+): boolean {
+  if (booking.id === ignoreBookingId || !bookingIsActive(booking, now, holdMinutes)) return false;
+  const existingStart = new Date(booking.startsAt).getTime();
+  const existingEnd = new Date(booking.endsAt).getTime();
+  if (!Number.isFinite(existingStart) || !Number.isFinite(existingEnd)
+    || !intervalsOverlap(start, end, existingStart, existingEnd)) return false;
+  if (resource.staffId) return !booking.staffId || booking.staffId === resource.staffId;
+  return true;
+}
+
+interface Candidate {
+  resource: ResourceSchedule;
+  startMinute: number;
+  startsAt: string;
+  start: number;
+  end: number;
+  breakBlocked: boolean;
+}
+
+interface DayCalculation {
+  slots: BookingSlot[];
+  takenSlots: BookingSlot[];
+  working: boolean;
+}
+
+function calculateDay({
+  business,
+  services,
+  date,
+  staffId,
+  serverTime,
+  bookings,
+  paymentHoldMinutes,
+  ignoreBookingId,
+}: {
+  business: BusinessDetail;
+  services: readonly Service[];
+  date: Date | string;
+  staffId?: string;
+  serverTime: Date | string;
+  bookings: readonly ModeBooking[];
+  paymentHoldMinutes: number;
+  ignoreBookingId?: string;
+}): DayCalculation {
+  const empty = { slots: [], takenSlots: [], working: false };
+  if ((business.mode ?? "booking") === "showcase" || services.length === 0
+    || services.some((item) => !isBookableService(item))
+    || new Set(services.map((item) => item.id)).size !== services.length) return empty;
+  const duration = services.reduce((total, item) => total + (item.durationMinutes ?? 0), 0);
+  if (!Number.isFinite(duration) || duration <= 0) return empty;
+  const parsedDate = new Date(date);
+  const now = new Date(serverTime).getTime();
+  if (Number.isNaN(parsedDate.getTime()) || !Number.isFinite(now)) return empty;
+  const day = tehranDay(parsedDate);
+  const weekday = weekdayFor(day);
+  const resources = resourcesForSelection(business, services, staffId);
+  if (resources.length === 0) return empty;
+  const working = resources.some((resource) => resourceHasWorkingWindow(resource, weekday));
+  const candidates = new Map<number, Candidate[]>();
+  for (const resource of resources) {
+    if (!scheduleBreaksAreValid(resource.breaks, resource.rules)) continue;
+    for (const rule of resource.rules) {
+      if (!rule.active || !validRule(rule) || rule.weekday !== weekday) continue;
+      for (let startMinute = rule.startMinute; startMinute + duration <= rule.endMinute; startMinute += SLOT_STEP_MINUTES) {
+        const startsAt = isoAt(day, startMinute);
+        const start = new Date(startsAt).getTime();
+        if (!Number.isFinite(start) || start <= now) continue;
+        const end = start + duration * 60_000;
+        const endMinute = startMinute + duration;
+        const breakBlocked = resource.breaks.some((item) => item.active && item.weekday === weekday
+          && intervalsOverlap(startMinute, endMinute, item.startMinute, item.endMinute));
+        const candidate = { resource, startMinute, startsAt, start, end, breakBlocked };
+        const list = candidates.get(start) ?? [];
+        list.push(candidate);
+        candidates.set(start, list);
+      }
+    }
+  }
+  const slots = new Map<number, BookingSlot>();
+  const takenSlots = new Map<number, BookingSlot>();
+  for (const [start, list] of candidates) {
+    const free = list.filter((candidate) => !candidate.breakBlocked && !bookings.some((booking) =>
+      (!booking.businessId || booking.businessId === business.id)
+      && bookingConflicts(booking, candidate.resource, candidate.start, candidate.end, now, paymentHoldMinutes, ignoreBookingId)));
+    if (free.length > 0) {
+      const selected = free[0]!;
+      const id = `${selected.startsAt}:${selected.resource.staffId ?? "business"}`;
+      slots.set(start, {
+        id,
+        startsAt: selected.startsAt,
+        endsAt: isoFromTimestamp(selected.end),
+        staffId: selected.resource.staffId,
+      });
+      continue;
+    }
+    // A break-only cell is hidden. A visible occupied cell requires a non-break booking conflict.
+    const visibleConflict = list.some((candidate) => !candidate.breakBlocked && bookings.some((booking) =>
+      (!booking.businessId || booking.businessId === business.id)
+      && bookingConflicts(booking, candidate.resource, candidate.start, candidate.end, now, paymentHoldMinutes, ignoreBookingId)));
+    if (visibleConflict) {
+      const first = list[0]!;
+      takenSlots.set(start, {
+        id: `${first.startsAt}:taken`,
+        startsAt: first.startsAt,
+        endsAt: isoFromTimestamp(first.end),
+        staffId: staffId,
+      });
+    }
+  }
+  const byStart = (a: BookingSlot, b: BookingSlot) =>
+    new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
+  return {
+    slots: [...slots.values()].sort(byStart),
+    takenSlots: [...takenSlots.values()].sort(byStart),
+    working,
+  };
 }
 
 /**
@@ -194,6 +427,8 @@ export function calculateSlots({
   staffId,
   serverTime,
   bookings = [],
+  paymentHoldMinutes = DEFAULT_PAYMENT_HOLD_MINUTES,
+  ignoreBookingId,
 }: {
   business: BusinessDetail;
   service?: Service;
@@ -202,56 +437,20 @@ export function calculateSlots({
   staffId?: string;
   serverTime: Date | string;
   bookings?: readonly ModeBooking[];
+  paymentHoldMinutes?: number;
+  ignoreBookingId?: string;
 }): BookingSlot[] {
-  if ((business.mode ?? "booking") === "showcase") return [];
   const selectedServices = services ?? (service ? [service] : []);
-  if (
-    selectedServices.length === 0
-    || selectedServices.some((item) => !isBookableService(item))
-    || new Set(selectedServices.map((item) => item.id)).size !== selectedServices.length
-  ) return [];
-
-  if (staffId) {
-    const staff = business.staff?.find((item) => item.id === staffId && item.active);
-    if (!staff || !staffCanProvideServices(staff, selectedServices)) return [];
-  } else if ((business.staff?.length ?? 0) > 0 && capableStaffForServices(business, selectedServices).length === 0) {
-    return [];
-  }
-
-  const duration = selectedServices.reduce((total, item) => total + (item.durationMinutes ?? 0), 0);
-  if (duration <= 0) return [];
-  const parsedDate = new Date(date);
-  if (Number.isNaN(parsedDate.getTime())) return [];
-  const day = tehranDay(parsedDate);
-  const weekday = weekdayFor(day);
-  const now = new Date(serverTime).getTime();
-  if (Number.isNaN(now)) return [];
-  const activeBookings = bookings.filter((booking) =>
-    (!booking.businessId || booking.businessId === business.id)
-    && booking.status !== "cancelled"
-    && booking.status !== "no_show"
-    && booking.status !== "checkout",
-  );
-  const slots = new Map<string, BookingSlot>();
-  for (const rule of business.scheduleRules ?? []) {
-    if (!rule.active || rule.weekday !== weekday || rule.startMinute >= rule.endMinute) continue;
-    if (staffId && rule.staffId && rule.staffId !== staffId) continue;
-    if (!staffId && rule.staffId) continue;
-    for (let startMinute = rule.startMinute; startMinute + duration <= rule.endMinute; startMinute += SLOT_STEP_MINUTES) {
-      const startsAt = isoAt(day, startMinute);
-      const start = new Date(startsAt).getTime();
-      const end = start + duration * 60_000;
-      if (start <= now) continue;
-      const conflict = activeBookings.some((booking) => {
-        if (staffId) return (booking.staffId === staffId || !booking.staffId) && overlaps(start, end, booking);
-        return overlaps(start, end, booking);
-      });
-      if (conflict) continue;
-      const id = `${startsAt}:${staffId ?? "business"}`;
-      slots.set(id, { id, startsAt, endsAt: isoFromTimestamp(end), staffId });
-    }
-  }
-  return [...slots.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  return calculateDay({
+    business,
+    services: selectedServices,
+    date,
+    staffId,
+    serverTime,
+    bookings,
+    paymentHoldMinutes,
+    ignoreBookingId,
+  }).slots;
 }
 
 export function bookingHorizonDays(business: BusinessDetail): number {
@@ -272,6 +471,7 @@ export function calculateAvailability({
   serverTime,
   bookings = [],
   requestedDate,
+  paymentHoldMinutes = DEFAULT_PAYMENT_HOLD_MINUTES,
 }: {
   business: BusinessDetail;
   services: readonly Service[];
@@ -279,34 +479,36 @@ export function calculateAvailability({
   serverTime: Date | string;
   bookings?: readonly ModeBooking[];
   requestedDate?: string;
+  paymentHoldMinutes?: number;
 }): BookingAvailability {
   const now = new Date(serverTime);
   const horizonDays = bookingHorizonDays(business);
   if (Number.isNaN(now.getTime())) {
-    return { serverTime: "", horizonDays, date: null, days: [], slots: [] };
+    return { serverTime: "", horizonDays, date: null, days: [], slots: [], takenSlots: [] };
   }
   const today = tehranDay(now);
   const dayKeys = Array.from({ length: horizonDays }, (_, index) =>
     addDays(today, index).toISOString().slice(0, 10),
   );
   const slotsByDate = new Map<string, BookingSlot[]>();
+  const takenByDate = new Map<string, BookingSlot[]>();
   const days: BookingDay[] = dayKeys.map((key) => {
-    const day = dateFromTehranDayKey(key);
-    const slots = calculateSlots({
+    const result = calculateDay({
       business,
       services,
-      date: day,
+      date: dateFromTehranDayKey(key),
       staffId,
       serverTime: now,
       bookings,
+      paymentHoldMinutes,
     });
-    slotsByDate.set(key, slots);
-    const working = hasWorkingWindow(business, day, staffId);
+    slotsByDate.set(key, result.slots);
+    takenByDate.set(key, result.takenSlots);
     return {
       date: key,
-      available: slots.length > 0,
-      reason: slots.length > 0 ? undefined : working ? "full" : "closed",
-      slotCount: slots.length,
+      available: result.slots.length > 0,
+      reason: result.slots.length > 0 ? undefined : result.working ? "full" : "closed",
+      slotCount: result.slots.length,
     };
   });
   const requested = requestedDate ? new Date(requestedDate) : null;
@@ -321,6 +523,7 @@ export function calculateAvailability({
     date,
     days,
     slots: date ? slotsByDate.get(date) ?? [] : [],
+    takenSlots: date ? takenByDate.get(date) ?? [] : [],
   };
 }
 

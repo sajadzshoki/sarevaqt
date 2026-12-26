@@ -7,5 +7,6 @@
   "depositMaxPercent": 50,
   "depositMinFixed": 0,
   "depositMaxFixed": 5000000,
-  "businessDocumentRequired": false
+  "businessDocumentRequired": false,
+  "paymentHoldMinutes": 10
 }

@@ -26,7 +26,8 @@ export const apiBookingService: BookingService = {
     const params = new URLSearchParams({ serviceIds: request.serviceIds.join(",") });
     if (request.date) params.set("date", request.date);
     if (request.staffId) params.set("staffId", request.staffId);
-    return json(await fetch(`/api/businesses/${encodeURIComponent(request.businessId)}/availability?${params}`));
+    const result = await json<BookingAvailability>(await fetch(`/api/businesses/${encodeURIComponent(request.businessId)}/availability?${params}`));
+    return { ...result, takenSlots: result.takenSlots ?? [] };
   },
   async create(input: CreateBookingInput): Promise<Booking> {
     return mutation<Booking>(fetch("/api/bookings", {

@@ -7,6 +7,7 @@ import { ListRow } from "@/components/base/ListRow";
 import { Select } from "@/components/base/Select";
 import { StatusBadge } from "@/components/base/StatusBadge";
 import { ManagementPanel } from "@/components/management/ManagementPanel";
+import { BookingImpactNotice } from "@/components/management/BookingImpactNotice";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
 import { businessManagementService } from "@/services";
@@ -177,6 +178,7 @@ function ServicesForm({ business, onSaved, readOnly = false }: { business: Busin
         ))}
       </ul>
       )}
+      <BookingImpactNotice business={business} enabled={!readOnly} />
     </div>
   );
 }

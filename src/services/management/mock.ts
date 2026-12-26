@@ -1,11 +1,11 @@
 import { readPolicy } from "@/mocks/policyStore";
 import { findBusinessDetail, listBusinessDetails } from "@/mocks/businessDirectory";
-import { readBookings, readPayments, writeBookings, writePayments } from "@/mocks/bookingStore";
+import { readBookings, readPayments, withBookingMutationLock, writeBookings, writePayments } from "@/mocks/bookingStore";
 import { readBusinessCustomers, writeBusinessCustomers } from "@/mocks/reviewStore";
 import { appendLedgerEntries, ensureLedgerForBookings } from "@/mocks/ledgerStore";
 import { refundLedgerEntries, summarizeLedger } from "@/lib/ledger";
 import { settlementDataForBusiness } from "../settlement/shared";
-import { applyBookingTransition, createBookingRecord } from "@/lib/bookingOperations";
+import { applyBookingTransition, createBookingRecord, nextBookingId } from "@/lib/bookingOperations";
 import { listMockAccounts, updateMockAccountProfile } from "@/mocks/authAccounts";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { writeBusinessDetail, writeCustomBusiness } from "@/mocks/businessStore";
@@ -26,6 +26,7 @@ import {
   capableStaffForServices,
   commissionRateForBusiness,
   isBookableService,
+  scheduleBreaksAreValid,
   staffCanProvideServices,
   tehranDayKey,
   validateDepositConfiguration,
@@ -33,13 +34,14 @@ import {
 import { invalidateBusinessCache } from "@/lib/businessCache";
 import { businessStatus, canBookBusiness } from "@/lib/businessStatus";
 import { invalidateHomeCache } from "@/lib/homeCache";
-import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, Payment, Service, Session, Staff } from "@/types/models";
+import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, Payment, ScheduleBreak, Service, Session, Staff } from "@/types/models";
 import type {
   AddBusinessCustomerInput,
   BusinessManagementService,
   BusinessUpdateInput,
   CreateBusinessInput,
   CreateManualBookingInput,
+  ScheduleBreakInput,
   ScheduleRuleInput,
   ServiceInput,
   StaffInput,
@@ -178,6 +180,9 @@ export function validBusinessPatch(
   if ((requireLocation || input.resubmit === true) && readPolicy().businessDocumentRequired && !documents?.length) {
     throw new Error("business:document_required");
   }
+  const breaks = input.breaks === undefined
+    ? current.breaks
+    : breaksFromInput(current, input.breaks, (current.scheduleRules ?? []).filter((rule) => !rule.staffId));
   return {
     ...current,
     ...location,
@@ -197,6 +202,7 @@ export function validBusinessPatch(
     documents,
     about: input.about !== undefined ? input.about.trim() : current.about,
     bookingHorizonDays: horizon,
+    breaks,
     commissionRate,
     commissionRateOverride: input.commissionRate ?? current.commissionRateOverride,
   };
@@ -261,6 +267,37 @@ function scheduleFromInput(current: BusinessDetail, input: ScheduleRuleInput) {
   };
 }
 
+function breaksFromInput(
+  current: BusinessDetail,
+  input: readonly ScheduleBreakInput[],
+  rules: readonly import("@/types/models").ScheduleRule[],
+  existingBreaks: readonly ScheduleBreak[] = current.breaks ?? [],
+): ScheduleBreak[] {
+  const ids = new Set<string>();
+  const breaks = input.map((item, index) => {
+    const existing = item.id ? existingBreaks.find((breakItem) => breakItem.id === item.id) : undefined;
+    if (item.id && !existing) throw new Error("business:invalid_break");
+    if (!Number.isInteger(item.weekday) || item.weekday < 0 || item.weekday > 6
+      || !Number.isInteger(item.startMinute) || !Number.isInteger(item.endMinute)
+      || item.startMinute < 0 || item.endMinute > 1440 || item.startMinute >= item.endMinute) {
+      throw new Error("business:invalid_break");
+    }
+    const id = existing?.id ?? `break-${Date.now()}-${index}`;
+    if (ids.has(id)) throw new Error("business:invalid_break");
+    ids.add(id);
+    return {
+      ...existing,
+      id,
+      weekday: item.weekday,
+      startMinute: item.startMinute,
+      endMinute: item.endMinute,
+      active: item.active ?? existing?.active ?? true,
+    };
+  });
+  if (!scheduleBreaksAreValid(breaks, rules)) throw new Error("business:invalid_break");
+  return breaks;
+}
+
 function staffFromInput(current: BusinessDetail, input: StaffInput): Staff {
   const existing = input.id ? current.staff?.find((staff) => staff.id === input.id) : undefined;
   if (input.id && !existing) throw new Error("business:staff_not_found");
@@ -269,15 +306,58 @@ function staffFromInput(current: BusinessDetail, input: StaffInput): Staff {
   if (!name || serviceIds.some((id) => !current.services.some((service) => service.id === id))) {
     throw new Error("business:invalid_staff");
   }
+  const id = existing?.id ?? `staff-${Date.now()}`;
+  let scheduleRules = input.scheduleRules === undefined
+    ? existing?.scheduleRules
+    : input.scheduleRules.map((rule, index) => {
+        const existingRule = existing?.scheduleRules?.find((item) => item.id === rule.id);
+        if (rule.id && !existingRule) throw new Error("business:invalid_schedule");
+        if (!Number.isInteger(rule.weekday) || rule.weekday < 0 || rule.weekday > 6
+          || !Number.isInteger(rule.startMinute) || !Number.isInteger(rule.endMinute)
+          || rule.startMinute < 0 || rule.endMinute > 1440 || rule.startMinute >= rule.endMinute
+          || (rule.staffId && rule.staffId !== id)) {
+          throw new Error("business:invalid_schedule");
+        }
+        return {
+          ...existingRule,
+          id: existingRule?.id ?? `staff-schedule-${id}-${index}`,
+          businessId: current.id,
+          staffId: id,
+          weekday: rule.weekday,
+          startMinute: rule.startMinute,
+          endMinute: rule.endMinute,
+          active: rule.active ?? existingRule?.active ?? true,
+        };
+      });
+  if (input.breaks !== undefined && scheduleRules === undefined) {
+    const legacy = (current.scheduleRules ?? []).filter((rule) => rule.staffId === id);
+    const base = legacy.length > 0
+      ? legacy
+      : (current.scheduleRules ?? []).filter((rule) => !rule.staffId);
+    scheduleRules = base.map((rule, index) => ({
+      ...rule,
+      id: `staff-schedule-${id}-${index}`,
+      staffId: id,
+    }));
+  }
+  const breaks = input.breaks === undefined
+    ? existing?.breaks
+    : breaksFromInput(current, input.breaks, scheduleRules ?? [], existing?.breaks ?? []);
+  if ((input.scheduleRules !== undefined || input.breaks !== undefined)
+    && !scheduleBreaksAreValid(breaks ?? [], scheduleRules ?? [])) {
+    throw new Error("business:invalid_break");
+  }
   return {
     ...existing,
-    id: existing?.id ?? `staff-${Date.now()}`,
+    id,
     businessId: current.id,
     userId: input.userId ?? existing?.userId,
     name,
     active: input.active ?? existing?.active ?? true,
     serviceIds,
     permissions: ["own_bookings"],
+    scheduleRules,
+    breaks,
   };
 }
 
@@ -345,7 +425,7 @@ function assertBookingMode(detail: BusinessDetail): void {
   if ((detail.mode ?? "booking") === "showcase") throw new Error("business:showcase_hidden");
 }
 
-export const mockBusinessManagementService: BusinessManagementService = {
+const mockBusinessManagementServiceImpl: BusinessManagementService = {
   async createBusiness(input: CreateBusinessInput): Promise<BusinessDetail> {
     await ready();
     const session = currentSession();
@@ -456,6 +536,10 @@ export const mockBusinessManagementService: BusinessManagementService = {
     const rules = input.id
       ? (current.scheduleRules ?? []).map((item) => item.id === rule.id ? rule : item)
       : [...(current.scheduleRules ?? []), rule];
+    if (!input.staffId && !scheduleBreaksAreValid(
+      (current.breaks ?? []).filter((item) => item.active),
+      rules.filter((item) => !item.staffId),
+    )) throw new Error("business:invalid_break");
     return saved({ ...current, scheduleRules: rules });
   },
 
@@ -540,7 +624,7 @@ export const mockBusinessManagementService: BusinessManagementService = {
     const stored = readBookings();
     const serverTime = scenarioNow();
     const booking = createBookingRecord({
-      id: `booking-${Date.now()}`,
+      id: nextBookingId(),
       business,
       services,
       startsAt: input.startsAt,
@@ -554,6 +638,7 @@ export const mockBusinessManagementService: BusinessManagementService = {
       bookings: [...(business.bookings ?? []), ...stored],
       cancellationPolicy: bookingPolicy(business),
       commissionRate: commissionRateForBusiness(business, readPolicy()),
+      paymentHoldMinutes: readPolicy().paymentHoldMinutes,
     });
     writeBookings([...stored, booking]);
     invalidateBusinessCache();
@@ -632,4 +717,11 @@ export const mockBusinessManagementService: BusinessManagementService = {
     const entries = readScenario() === "empty" ? [] : ensureLedgerForBookings(bookings);
     return settlementDataForBusiness(detail, entries, bookings);
   },
+};
+
+export const mockBusinessManagementService: BusinessManagementService = {
+  ...mockBusinessManagementServiceImpl,
+  createManualBooking: (businessId, input) => withBookingMutationLock(
+    async () => mockBusinessManagementServiceImpl.createManualBooking(businessId, input),
+  ),
 };

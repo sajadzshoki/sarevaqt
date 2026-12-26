@@ -7,6 +7,18 @@ import type { Booking, Payment } from "@/types/models";
 
 export type PaymentOutcome = "succeeded" | "failed";
 
+let bookingMutationQueue: Promise<void> = Promise.resolve();
+
+/**
+ * Serialize mock booking read/check/write transactions. The API server must provide the equivalent
+ * database transaction; this queue only makes the local mock honor the same atomic contract.
+ */
+export function withBookingMutationLock<T>(operation: () => Promise<T>): Promise<T> {
+  const result = bookingMutationQueue.then(operation);
+  bookingMutationQueue = result.then(() => undefined, () => undefined);
+  return result;
+}
+
 export function readBookings(): Booking[] {
   const stored = readJson<Booking[] | null>("bookings", null);
   return Array.isArray(stored)

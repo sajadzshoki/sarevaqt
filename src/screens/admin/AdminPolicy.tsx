@@ -51,6 +51,7 @@ function PolicyForm({ policy, onSaved }: { policy: PlatformPolicy; onSaved: () =
         {field("depositRefundPercent", t("admin.policy.depositRefundPercent"))}
         {field("noShowRefundPercent", t("admin.policy.noShowRefundPercent"))}
         {field("commissionRateDefault", t("admin.policy.commissionDefault"))}
+        {field("paymentHoldMinutes", t("admin.policy.paymentHoldMinutes"))}
       </div>
       <label className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 text-body text-text">
         <input

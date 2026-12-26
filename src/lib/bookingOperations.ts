@@ -1,6 +1,7 @@
 import {
   bookingItemsForServices,
   calculateSlots,
+  DEFAULT_PAYMENT_HOLD_MINUTES,
   refundForBooking,
 } from "./booking";
 import type {
@@ -13,6 +14,14 @@ import type {
 } from "@/types/models";
 
 export type BookingActor = "customer" | "business" | "staff";
+
+let bookingSequence = 0;
+
+/** Unique ids even when two mock requests are created in the same millisecond. */
+export function nextBookingId(): string {
+  bookingSequence += 1;
+  return `booking-${Date.now()}-${bookingSequence}`;
+}
 
 /** Convert a date/time input to the same fixed-offset Tehran representation as slots. */
 export function tehranDateTimeToIso(date: string, time: string): string {
@@ -39,6 +48,7 @@ export interface BookingFactoryInput {
   bookings: readonly ModeBooking[];
   cancellationPolicy: CancellationPolicy;
   commissionRate: number;
+  paymentHoldMinutes?: number;
 }
 
 /** The single slot/overlap check used by both online and manual creation. */
@@ -49,7 +59,9 @@ export function findAvailableBookingSlot({
   staffId,
   serverTime,
   bookings,
-}: Pick<BookingFactoryInput, "business" | "services" | "startsAt" | "staffId" | "serverTime" | "bookings">): BookingSlot | null {
+  paymentHoldMinutes,
+  ignoreBookingId,
+}: Pick<BookingFactoryInput, "business" | "services" | "startsAt" | "staffId" | "serverTime" | "bookings" | "paymentHoldMinutes"> & { ignoreBookingId?: string }): BookingSlot | null {
   const start = new Date(startsAt);
   if (Number.isNaN(start.getTime())) return null;
   const slot = calculateSlots({
@@ -59,8 +71,50 @@ export function findAvailableBookingSlot({
     staffId,
     serverTime,
     bookings,
+    paymentHoldMinutes,
+    ignoreBookingId,
   }).find((item) => new Date(item.startsAt).getTime() === start.getTime());
   return slot ?? null;
+}
+
+/**
+ * Return saved bookings whose intervals no longer fit the supplied schedule or current service durations.
+ * This is read-only impact reporting; it never cancels or rewrites a booking.
+ */
+export function affectedBookingsForSchedule(
+  business: BusinessDetail,
+  bookings: readonly Booking[],
+  serverTime: Date | string,
+  paymentHoldMinutes = DEFAULT_PAYMENT_HOLD_MINUTES,
+): Booking[] {
+  const now = new Date(serverTime).getTime();
+  if (!Number.isFinite(now)) return [];
+  return bookings.filter((booking) => {
+    if (booking.status === "cancelled" || booking.status === "no_show" || booking.status === "completed") return false;
+    const endsAt = new Date(booking.endsAt).getTime();
+    if (!Number.isFinite(endsAt) || endsAt <= now) return false;
+    const snapshots = booking.items?.length > 0
+      ? booking.items.map((item) => item.serviceSnapshot)
+      : booking.serviceSnapshot ? [booking.serviceSnapshot] : [];
+    // Impact reporting uses current service configuration so duration edits are visible to owners.
+    // Payment confirmation below deliberately uses snapshots instead of this projection.
+    const services = snapshots.map((snapshot) =>
+      business.services.find((service) => service.id === snapshot.id) ?? snapshot);
+    if (services.length === 0) return false;
+    const startsAt = new Date(booking.startsAt).getTime();
+    if (!Number.isFinite(startsAt)) return false;
+    const slot = findAvailableBookingSlot({
+      business,
+      services,
+      startsAt: booking.startsAt,
+      staffId: booking.staffId,
+      // Probe the saved interval even when it is already in progress.
+      serverTime: new Date(startsAt - 1).toISOString(),
+      bookings: [],
+      paymentHoldMinutes,
+    });
+    return !slot;
+  });
 }
 
 /**
@@ -78,6 +132,11 @@ export function createBookingRecord(input: BookingFactoryInput): Booking {
   const totalPrice = items.reduce((total, item) => total + item.servicePrice, 0);
   const totalDurationMinutes = items.reduce((total, item) => total + item.durationMinutes, 0);
   const balanceDueAtBusiness = items.reduce((total, item) => total + item.balanceDueAtBusiness, 0);
+  const createdAt = new Date(input.serverTime).toISOString();
+  const paymentHoldMinutes = input.paymentHoldMinutes ?? DEFAULT_PAYMENT_HOLD_MINUTES;
+  const paymentExpiresAt = depositAmount > 0
+    ? new Date(new Date(createdAt).getTime() + paymentHoldMinutes * 60_000).toISOString()
+    : undefined;
   return {
     id: input.id,
     businessId: input.business.id,
@@ -88,7 +147,7 @@ export function createBookingRecord(input: BookingFactoryInput): Booking {
     serviceId: first.id,
     serviceIds: input.services.map((service) => service.id),
     items,
-    staffId: input.staffId,
+    staffId: slot.staffId,
     startsAt: slot.startsAt,
     endsAt: slot.endsAt,
     status: depositAmount > 0 ? "checkout" : "confirmed",
@@ -103,7 +162,8 @@ export function createBookingRecord(input: BookingFactoryInput): Booking {
     depositAmount,
     paidTotal: 0,
     balanceDueAtBusiness,
-    createdAt: new Date(input.serverTime).toISOString(),
+    createdAt,
+    paymentExpiresAt,
     cancellationPolicy: { ...input.cancellationPolicy },
     commissionRate: input.commissionRate,
   };

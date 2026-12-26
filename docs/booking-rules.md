@@ -91,38 +91,52 @@ bookings (D46).
   date picker. A day with no active working window is closed; a working day with no remaining
   slots is full. Both are disabled. Past times are hidden, and the first available day is
   preselected automatically. A day is considered against `serverTime` (D12).
-- Inputs: business `ScheduleRule`s (per weekday, optionally per staff), the **ordered selected
+- Inputs: active business/staff `ScheduleRule`s, optional `ScheduleBreak`s, the **ordered selected
   services**, their summed `durationMinutes`, the selected date, existing bookings and optional
   staff. One booking occupies one continuous interval for the whole service sequence.
-- A slot is free when `[start, start + summed duration)` fits entirely inside an active working
-  window and does not overlap any non-cancelled/non-no-show booking for the same resource.
-- Slots before `serverTime` are not offered. Granularity = the schedule rule's start/end minutes.
-  No buffer between bookings unless one is added to the schedule data later.
+- A slot is free when `[start, start + summed duration)` fits entirely inside one active working
+  window and does not overlap any break or booking for the same resource. Breaks must be contained
+  in their working window and must not overlap one another. All intervals are half-open:
+  `existingStart < newEnd && newStart < existingEnd`; a booking/break ending exactly at the new
+  start, or starting exactly at the new end, does not conflict.
+- For a 12:00–14:00 break and a 60-minute service, 11:00 and 14:00 are valid; 11:30 and 12:30 are
+  invalid. The full summed duration must fit; it cannot be split across working blocks.
+- Slots before `serverTime` are not offered. Granularity is 30-minute increments from each working
+  window's start. No buffer is added unless one is explicitly represented in schedule data.
 - `getAvailability` returns the horizon days (including closed/full state and slot counts), the
-  effective selected/first-available date and its slots. The UI requests it again after login and
-  whenever the service/staff/day draft changes; creation rechecks the same availability server-side.
+  effective selected/first-available date, available slots and a separate taken-time timeline for
+  disabled UI cells. Breaks are not exposed as customer-selectable times. The UI requests availability
+  again after login and whenever the service/staff/day draft changes; creation rechecks the same
+  availability server-side.
 - Slow/empty/error scenarios come from the mock layer, not from the slot logic.
 
-## Overlaps
+## Overlaps and staff capacity
 
-- The conflict resource is the **staff member** when one is selected (CUS-13); a booking with no
-  staff conflicts at the **business** level.
-- Overlap test: `existingStart < newEnd && newStart < existingEnd`, excluding `cancelled`.
-- **Manual bookings (BIZ-14, phone or walk-in) run the exact same test** — one code path (D6).
-- Two bookings may share a time only if they are for different staff.
-
-## Staff
-
-- Staff assignment is optional per booking; if the business has one or no staff, the picker is
-  skipped (the flow stays short). When staff are offered, `Staff.serviceIds` limits the picker to
-  active staff capable of **every selected service**. An omitted/empty legacy `serviceIds` means
-  all of that business's services. Creation rejects a staff member who is not capable of the full
-  selection (CUS-13).
+- The conflict resource is the **staff member** when one is selected (CUS-13). A legacy booking with
+  no staff is conservatively treated as occupying the business resource. With no staff, capacity is
+  one business resource; with staff, different staff may occupy the same clock time.
+- **Manual bookings (BIZ-14, phone or walk-in) run the exact same test** — one code path (D6/D97).
+- A staff member with a defined schedule uses only that schedule, including its breaks; business
+  hours are a fallback, never an additional union. Staff without a defined schedule inherit the
+  business hours. “Any staff” considers each active member capable of every selected service and
+  assigns one free member at creation. If no capable free member exists, the slot is unavailable.
 - Staff role sees only own bookings and own schedule (BIZ-10b); the business owner sees all.
-  Business-wide schedule rules remain visible as the upper bound of the staff schedule but are
-  read-only for staff; staff can create or edit only rules assigned to their own staff record.
-- Staff cannot widen slots beyond the business schedule rules. Management reads and writes enforce
-  this boundary in the mock and must be enforced by the API server as well (D46/D50).
+  Staff can create or edit only rules assigned to their own staff record. Management reads and writes
+  enforce this boundary in the mock and must be enforced by the API server as well (D46/D50/D97).
+
+## Payment holds and atomic rechecks
+
+- A positive deposit creates `checkout` with a resource hold for `paymentHoldMinutes`, an admin
+  platform-policy field defaulting to **10 minutes**. The hold expiry is stored on the new booking;
+  failed payment or expiry releases the resource. Confirmed/in-progress bookings remain conflicts;
+  cancelled/no-show bookings do not.
+- Online and manual creation call the same slot engine. Payment success excludes only the booking
+  being paid, rechecks its staff resource against all other current bookings, and confirms only if
+  the complete interval is still available. The API server must perform this check and payment
+  transition in one transaction; mock local storage is verification scope, not a real backend.
+- Schedule and service-duration edits never cancel or rewrite existing bookings. Owners receive a
+  list of affected existing bookings and a warning when a service duration exceeds every free
+  working block (D99).
 
 ## Payment (D21/D37/D42 — per service, aggregated per booking)
 

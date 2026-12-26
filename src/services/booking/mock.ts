@@ -1,9 +1,9 @@
 import { readPolicy } from "@/mocks/policyStore";
 import { findBusinessDetail } from "@/mocks/businessDirectory";
-import { readBookings, readPaymentOutcome, readPayments, writeBookings, writePayments } from "@/mocks/bookingStore";
+import { readBookings, readPaymentOutcome, readPayments, withBookingMutationLock, writeBookings, writePayments } from "@/mocks/bookingStore";
 import { appendLedgerEntries } from "@/mocks/ledgerStore";
 import { paymentLedgerEntries, refundLedgerEntries } from "@/lib/ledger";
-import { applyBookingTransition, createBookingRecord } from "@/lib/bookingOperations";
+import { applyBookingTransition, createBookingRecord, findAvailableBookingSlot, nextBookingId } from "@/lib/bookingOperations";
 import { readBusinessMode } from "@/mocks/modeStore";
 import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import { readJson } from "@/mocks/store";
@@ -59,10 +59,11 @@ function emptyAvailability(business?: BusinessDetail) {
     date: null,
     days: [],
     slots: [],
+    takenSlots: [],
   };
 }
 
-export const mockBookingService: BookingService = {
+const mockBookingServiceImpl: BookingService = {
   async getSlots(request: SlotRequest) {
     assertScenario();
     await scenarioDelay();
@@ -78,6 +79,7 @@ export const mockBookingService: BookingService = {
       staffId: request.staffId,
       serverTime: scenarioNow(),
       bookings,
+      paymentHoldMinutes: readPolicy().paymentHoldMinutes,
     });
   },
 
@@ -96,6 +98,7 @@ export const mockBookingService: BookingService = {
       requestedDate: request.date,
       serverTime: scenarioNow(),
       bookings: [...(value.business.bookings ?? []), ...readBookings()],
+      paymentHoldMinutes: readPolicy().paymentHoldMinutes,
     });
   },
 
@@ -124,7 +127,7 @@ export const mockBookingService: BookingService = {
     const bookings = [...readBookings()];
     const serverTime = scenarioNow();
     const booking = createBookingRecord({
-      id: `booking-${Date.now()}`,
+      id: nextBookingId(),
       business,
       services,
       startsAt: input.startsAt,
@@ -135,6 +138,7 @@ export const mockBookingService: BookingService = {
       bookings: [...(business.bookings ?? []), ...bookings],
       cancellationPolicy: cancellationPolicyForBusiness(business, readPolicy()),
       commissionRate: commissionRateForBusiness(business, readPolicy()),
+      paymentHoldMinutes: readPolicy().paymentHoldMinutes,
     });
     writeBookings([...bookings, booking]);
     invalidateBusinessCache();
@@ -163,19 +167,42 @@ export const mockBookingService: BookingService = {
     if (!booking || booking.customerId !== session.userId || !payment || booking.status !== "checkout") {
       throw new Error("booking:payment_unavailable");
     }
+    const serverTime = scenarioNow();
     const outcome = readPaymentOutcome();
     const succeeded = outcome === "succeeded";
-    const paidAt = succeeded ? scenarioNow().toISOString() : undefined;
+    const paidAt = succeeded ? serverTime.toISOString() : undefined;
     const updatedPayment: Payment = { ...payment, status: outcome, paidAt };
-    const updatedBooking: Booking = {
+    let updatedBooking: Booking = {
       ...booking,
       status: succeeded ? "confirmed" : "checkout",
       paidTotal: succeeded ? booking.depositAmount : 0,
+      paymentExpiresAt: succeeded ? undefined : serverTime.toISOString(),
     };
+    if (succeeded) {
+      const detail = findBusinessDetail(booking.businessId);
+      if (!detail || !canBookBusiness(detail)) throw new Error("booking:payment_unavailable");
+      const business = { ...detail, mode: readBusinessMode(detail.id, detail.mode ?? "booking") };
+      const services = booking.items.length > 0
+        ? booking.items.map((item) => item.serviceSnapshot)
+        : [booking.serviceSnapshot];
+      // Exclude only this checkout; every other current hold/booking is rechecked atomically.
+      const slot = findAvailableBookingSlot({
+        business,
+        services,
+        startsAt: booking.startsAt,
+        staffId: booking.staffId,
+        serverTime,
+        bookings: [...(business.bookings ?? []), ...bookings],
+        paymentHoldMinutes: readPolicy().paymentHoldMinutes,
+        ignoreBookingId: booking.id,
+      });
+      if (!slot) throw new Error("booking:slot_unavailable");
+      updatedBooking = { ...updatedBooking, staffId: slot.staffId };
+    }
     writePayments(payments.map((item) => item.id === payment.id ? updatedPayment : item));
     writeBookings(bookings.map((item) => item.id === booking.id ? updatedBooking : item));
     invalidateBusinessCache();
-    if (succeeded) appendLedgerEntries(paymentLedgerEntries(updatedBooking, paidAt ?? scenarioNow().toISOString()));
+    if (succeeded) appendLedgerEntries(paymentLedgerEntries(updatedBooking, paidAt ?? serverTime.toISOString()));
     return { payment: updatedPayment, booking: updatedBooking };
   },
 
@@ -208,4 +235,10 @@ export const mockBookingService: BookingService = {
     invalidateBusinessCache();
     return { booking: updated, refundedAmount, ledger };
   },
+};
+
+export const mockBookingService: BookingService = {
+  ...mockBookingServiceImpl,
+  create: (input) => withBookingMutationLock(async () => mockBookingServiceImpl.create(input)),
+  pay: (bookingId) => withBookingMutationLock(async () => mockBookingServiceImpl.pay(bookingId)),
 };
