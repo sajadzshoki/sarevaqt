@@ -1,13 +1,26 @@
 # Progress
 
-**Phase:** 6(c) — mobile groups A–D complete; Phase 5/6 mock audit recorded; Phase 7 not started.
+**Phase:** Front-end work complete for the approved BIZ/ADM/FIN scope and Phase 7 mock scope; physical-device, real-API and undecided package questions remain open.
 The roadmap now distinguishes verified mock workflows from open items instead of treating whole
-BIZ/ADM/FIN groups as complete. The approved mobile UI lock and admin desktop are preserved. The
-real API-server contract and Phase 7 notifications are separate work; OQ-17 final package contents
-and the price/duration matrix remain undecided, and OQ-23 server-side privacy enforcement remains open.
+BIZ/ADM/FIN groups as complete. The approved mobile UI lock and admin desktop are preserved.
+The real API-server contract was expressly deferred; OQ-17 final package contents and the price/duration
+matrix remain undecided, and OQ-23 server-side privacy enforcement remains open. OQ-18..22 are reviewed
+as front-end decisions only; no native Android distribution or backend implementation is claimed.
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Completed the approved front-end review pass and Phase 7 mock scope. Added data-backed
+  Home discovery rows and working Search/category/promotion navigation, explicit-permission approximate
+  nearest-business map, account-scoped recent activity, recipient-scoped local booking notifications with
+  read controls and unread indicators, and Android manifest/icons/safe-area/WebView routing readiness.
+  Completed the separate FIN-7 settlement regression and preserved original booking snapshots during
+  combined ADM-2 schedule/status edits. Updated the feature/decision/roadmap documents and added
+  `docs/review-checklist.md`. Browser checks passed: `AUTH_FINAL_OK`, `HOME_FINAL_OK`,
+  `HOME_CONTROLS_OK`, `NOTIFICATIONS_FINAL_OK`, and `API_PRIVACY_BROWSER_OK` (the last used intercepted
+  API responses, not a backend). Final gates: **23 Vitest files / 89 tests**, TypeScript, full ESLint,
+  diff check, API build, and mock build; API artifact credential/mock-graph absence and manifest/icons
+  checks passed. Physical Android, real API-server enforcement, push, store publication, and OQ-17 remain
+  explicitly open.
 - 2026-12-24 — Focused Phase 5/6 implementation audit (mock/browser scope only): split the roadmap
   into per-ID statuses and verified owner service/schedule/staff/payment writes, manual booking and
   customer/finance workflows, staff own-only authorization, admin dual-factor authorization, and

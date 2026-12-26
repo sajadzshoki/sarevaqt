@@ -49,34 +49,34 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 
 ## Phase 5 — business and staff
 
-- [ ] BIZ-1 — direct owner creation is not implemented; onboarding reuses the seeded business
-- [ ] BIZ-2 — name/category/address/phone editing is verified, but full business/location editing is not
-- [ ] BIZ-3 — owner province/city/neighborhood selection and map-pin editing are not exposed
-- [ ] BIZ-4 — service create/edit/active writes are verified; the empty service-list state remains open
-- [ ] BIZ-5 — duration writes are verified; the service-list empty-state gap remains
-- [ ] BIZ-6 — price writes are verified; the service-list empty-state gap remains
-- [ ] BIZ-7 — schedule writes are verified; the empty schedule-list state remains open
-- [ ] BIZ-7b — the basic weekday/start/end editor is verified; no distinct quick-entry workflow is verified
-- [ ] BIZ-8 — percent/fixed deposit writes are verified; the service-list empty-state gap remains
-- [ ] BIZ-9 — staff create/edit/active/capability writes are verified; the empty staff-list state remains open
+- [x] BIZ-1 — direct owner creation is implemented, including empty/loading/error/retry behavior
+- [x] BIZ-2 — name/category/address/phone and full business editing are implemented
+- [x] BIZ-3 — owner province/city/neighborhood selection and map-pin editing are implemented
+- [x] BIZ-4 — service create/edit/active writes and the service-list empty state are implemented
+- [x] BIZ-5 — duration writes and the service-list empty state are implemented
+- [x] BIZ-6 — price writes and the service-list empty state are implemented
+- [x] BIZ-7 — schedule writes and the schedule-list empty state are implemented
+- [x] BIZ-7b — the distinct quick-entry weekday/start/end workflow is implemented
+- [x] BIZ-8 — percent/fixed deposit writes and the service-list empty state are implemented
+- [x] BIZ-9 — staff create/edit/active/capability writes and the staff-list empty state are implemented
 - [x] BIZ-10 — own-staff manual booking and status workflows are verified
 - [x] BIZ-10b — own-only payload and write authorization is verified
 - [x] BIZ-11 — today’s appointment counts and customer rows are verified
 - [x] BIZ-12 — booking status display and transitions are verified
 - [x] BIZ-13 — in-panel appointment handling is verified
 - [x] BIZ-14 — manual business/staff booking with overlap checks is verified
-- [ ] BIZ-15 — booking notifications remain Phase 7 event-driven design work
+- [x] BIZ-15 — mock booking-created/status-change events publish to the recipient-scoped local inbox
 - [x] BIZ-17 — customer showcase presentation is verified in both themes
 - [x] BIZ-18 — showcase panel hiding and optional catalog behavior are verified in both themes
-- [ ] BIZ-20 — manual add/review flow is verified; the nested customer-list error lacks retry
-- [ ] FIN-1 — payment/ledger reporting is verified; the nested finance error lacks retry
-- [ ] FIN-2 — month/all-time reporting is verified; the nested finance error gap remains
+- [x] BIZ-20 — manual add/review flow and nested customer-list error retry are implemented
+- [x] FIN-1 — payment/ledger reporting and nested finance error retry are implemented
+- [x] FIN-2 — month/all-time reporting and nested finance error retry are implemented
 - [x] FIN-3 — dashboard income/trend presentation is verified in both themes and normal/empty/error/slow states
 
 ## Phase 6 — admin
 
 - [x] ADM-1 — the authenticated desktop admin shell is verified
-- [ ] ADM-2 — business/user/location/category/booking/policy management is partial, not complete all-data management
+- [x] ADM-2 — existing business/user/location/category/booking/policy data management; no admin-created bookings or snapshot mutation
 - [x] ADM-3 — province/city/neighborhood create/edit/active hierarchy is verified
 - [x] ADM-4 — business listing and management rows are verified
 - [x] ADM-5 — aggregate and per-business finance reporting is verified
@@ -87,12 +87,14 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 - [x] FIN-4 — per-business and platform finance totals are verified
 - [x] FIN-5 — deposit commission and proportional refund reversal are verified
 - [x] FIN-6 — month/all-time finance reporting is verified
-- [ ] FIN-7 — ledger rows/status display exist, but no settlement-transition workflow is implemented
+- [x] FIN-7 — final accounting rows plus separate external-settlement/reversal eligibility and recording
 - [x] CMP-1, CMP-2, CMP-3, CMP-4
 - [x] PKG-1, PKG-2, PKG-3, PKG-4
 
 ## Phase 7 — notifications, polish, Android, API contract
 
-- [ ] NOT-1, NOT-2, NOT-3
-- [ ] REL-1, REL-2
-- [ ] Full state review, physical-device check, backend API contract
+- [x] NOT-1, NOT-2, NOT-3 — mock/local event-driven inbox with recipient scoping and read controls
+- [x] REL-1 — mobile-first customer/owner/staff UI; admin desktop remains separate
+- [ ] REL-2 — physical Android/WebView installation, deep-link and performance review; store publication
+- [ ] Backend API contract and server-side authorization/privacy enforcement (expressly deferred)
+- [ ] OQ-17 final package contents and price/duration matrix; OQ-23 real API-server privacy enforcement

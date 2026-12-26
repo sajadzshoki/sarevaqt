@@ -21,8 +21,8 @@ Business 1─* BusinessCustomer (manual phone addition, BIZ-20)
 User 1─* Favorite(Business)
 Admin ── Campaign                         Business *─* Package (via BusinessPackage + entitlement check)
 Ledger: per booking — online payment, commission (+ reversal), business share, refunds,
-        package sales, settlement status (FIN-7)
-Notification: Event → Template → Recipients → Notification (delivery log)
+        package sales; external settlement is a separate append-only record (FIN-7)
+Notification: Event definition → message template → recipient resolver → account-scoped local inbox item
 ```
 
 | Entity | Key fields |
@@ -45,8 +45,8 @@ Notification: Event → Template → Recipients → Notification (delivery log)
 | **Package / BusinessPackage** | definition `id`, `name`, `price`, `durationDays`, generic `limits` (e.g. `maxServices`), `featureFlags`, `active`, `createdAt`; assignment adds `businessId`, `packageId`, `packageName?`/`packagePrice?` snapshots, optional `saleKey`, `status` (active \| expired), `expiresAt`, `createdAt`. No definitions are seeded; final contents remain OQ-17 (D56) |
 | **Entitlements** | `businessId`, active `assignments`, additive `features`, merged `limits`; built by the central entitlement helper (D59) |
 | **FinanceData** | booking totals plus **`packageSales`** (positive absolute package-sale reporting total), `entries` (signed ledger rows) |
-| **LedgerEntry** | `id`, `bookingId?`, `businessId`, `packageId?`, `type` (see enums), `amount` (signed Toman from the business perspective; package purchase is negative), `status` (`pending` \| `settled`), `createdAt` — ledger rows cover online payment, commission, business share, refunds and package sales. Current mock writers emit `settled` and the UI displays that status; no pending-to-settled transition workflow is implemented, so FIN-7 remains open |
-| **Notification** | `id`, `event`, `templateId`, `recipients[]`, `payload`, `readAt?`, `createdAt` |
+| **LedgerEntry** | `id`, `bookingId?`, `businessId`, `packageId?`, `type` (see enums), `amount` (signed Toman from the business perspective; package purchase is negative), `status` (`pending` \| `settled`), `createdAt` — ledger rows cover online payment, commission, business share, refunds and package sales. `settled` means the accounting event is final; external settlement is stored separately in `SettlementRecord`/`SettlementReversalRecord`, so recording or reversing a settlement does not mutate ledger rows |
+| **NotificationItem** | `id`, `kind` (`booking.created` \| `booking.status_changed`), `recipientUserId`, `bookingId`, `businessId`, `businessName`, `status`, `previousStatus?`, `titleKey`, `messageKey`, `createdAt`, `read` — mock/local inbox data; no contact or exact-location payload |
 
 ### Business-mode fields
 

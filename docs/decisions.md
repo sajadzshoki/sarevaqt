@@ -273,8 +273,8 @@ Each decision: date, decision, reason. Visual decisions live in
   no duplicate content heading; Search uses its field as the top header control. The role switch has
   two navigation states: **customer** and the signed-in owner's/staff member's **business/staff
   workspace**. It is shown only to business owners and staff, never changes the account role, and the
-  admin desktop layout/routes remain untouched. Notifications link to the existing empty destination;
-  real notifications remain Phase 7. (User-approved A group.)
+  admin desktop layout/routes remain untouched. Notifications now link to the real local inbox; push
+  remains outside Phase 7. (User-approved A group; inbox implemented in D74.)
 - **D62 — One-time persisted city choice.** Header city selectors are removed. A fresh guest or a
   first login without a confirmed city gets one non-dismissible city dialog; confirmation persists
   `citySelected: true` in the session (and the mock account profile). Seeded accounts with an existing
@@ -292,7 +292,9 @@ Each decision: date, decision, reason. Visual decisions live in
   boundary. Showcase is unchanged and retains its existing contact/directions behavior. Customer
   Home/discovery summaries use the same public projection after distance calculation: booking-mode
   business coordinates and any extra contact fields are removed, while showcase summaries retain
-  their existing payload. Full contact details still use the authorized business-detail path above.
+  their existing payload. D69 permits only deterministic approximate `mapLat`/`mapLng` neighborhood
+  positions in public summaries; exact location/contact fields remain removed. Full contact details still
+  use the authorized business-detail path above.
   The mock and API client projections share the same rule; the real API server must enforce it too
   (that server-side enforcement remains a separate open item). (CUS-26.)
 - **D64 — Full-screen booking and gallery presentation.** Booking keeps its existing history steps and
@@ -343,10 +345,13 @@ Each decision: date, decision, reason. Visual decisions live in
 - **D69 — Home discovery and approximate location.** “Best in category” uses existing rating/review
   data; recent sections use only persisted viewed/booked records. Nearest-on-map requests browser
   geolocation only from an explicit button and hides gracefully when unavailable/denied. For a public
-  `booking`-mode business before a confirmed/completed booking, map summaries may contain a deterministic
-  approximate neighborhood position, but never exact `mapPin`, `addressText`, `phone`, or exact
-  coordinates; this narrowly supersedes D63's removal of all summary coordinates. Exact location still
-  requires the existing authorized booking/owner/staff/admin path. Showcase behavior is unchanged.
+  `booking`-mode business before a confirmed/completed booking, map summaries may contain deterministic
+  `mapLat`/`mapLng` approximate neighborhood positions, but never exact `mapPin`, `addressText`, `phone`,
+  or exact `lat`/`lng` coordinates; this narrowly supersedes D63's removal of all summary coordinates.
+  Home search, category tiles and nearby view-all use the existing Search URL filters; the promotion
+  action uses the existing customer Offers screen. No new discovery service or paid map provider is added.
+  Exact location still requires the existing authorized booking/owner/staff/admin path. Showcase behavior
+  is unchanged.
 - **D70 — Optional first-entry name.** The first-use city dialog also offers one optional, skippable
   full-name field. Saving or skipping persists the city choice; a non-empty name is saved to the session
   and mock profile, while an empty name remains valid.
@@ -358,11 +363,11 @@ Each decision: date, decision, reason. Visual decisions live in
   that can no longer be refunded (completed appointment, or the amount retained after cancellation/no-show).
   Settlement amount is retained deposit minus commission; package sales are excluded. Admin selects a
   business, sees eligible unsettled rows and their total, and records date, bank reference, and optional
-  note. Selected rows become settled, cannot be settled twice, and cannot be edited/deleted. A mistake is
-  corrected only by an append-only reversal record with a reason. Business owners see settlement status and
-  history read-only; staff see no settlement data. Settlement is represented separately from the existing
-  accounting `LedgerEntry.status` (`settled` means a financial event is final), avoiding a conflict with
-  current ledger semantics.
+  note. Selected rows are linked to an append-only settlement record and excluded from later eligibility;
+  they cannot be settled twice or edited/deleted. The corresponding `LedgerEntry.status` is not changed:
+  `settled` means the accounting event is final, while the settlement record is authoritative for external
+  payment. A mistake is corrected only by an append-only reversal record with a reason. Business owners see
+  settlement status and history read-only; staff see no settlement data.
 - **D73 — ADM-2 boundary and Phase 7 front-end scope.** ADM-2 covers complete editing of the existing
   business, user, location, category, booking schedule/customer/staff/status, and policy data. Schedule
   and staff edits revalidate overlap/capability; status edits use the existing transition rules. Service,
@@ -370,6 +375,16 @@ Each decision: date, decision, reason. Visual decisions live in
   or money transfer. Phase 7 includes mock event-driven in-app notifications, polish, and Android
   readiness only. Push infrastructure, real backend enforcement, and the backend API contract stay open
   for later review.
+- **D74 — Phase 7 local events and activity.** Notifications use a central local event definition,
+  message template and recipient resolver. Mock booking writes emit created/status events for the
+  customer, owner and assigned staff user only; the inbox supports read/unread and mark-all-read. View
+  history stores only per-user business IDs/timestamps, and recent bookings come from the customer's own
+  `listMine` data. These are front-end mock/in-app behaviors, not push or a backend API contract.
+- **D75 — Android readiness without a native backend.** Add a web app manifest, local brand icons and
+  safe-area/touch polish. Normal browsers keep `BrowserRouter`; an Android WebView user agent uses
+  `HashRouter` so subpath deep links do not depend on WebView index fallback. Physical-device performance,
+  installation and WebView deep-link verification remain open; no FCM, push service worker or store
+  publication is included.
 
 ## Earlier (Stage 1–2, before this document existed)
 

@@ -183,7 +183,9 @@ Refund math (only the aggregate booking deposit is included):
   a missing numeric limit is unrestricted. Final package contents and the price/duration matrix
   remain OQ-17.
 - Everything lands in the **ledger** (FIN-7): online payment, commission (+ reversals), business
-  share, refunds and package sales. Entries carry a `pending`/`settled` status, but current mock
-  writers emit `settled` and the UI only displays it; no settlement-transition workflow is implemented.
+  share, refunds and package sales. Entries carry an accounting `pending`/`settled` status; current
+  mock writers emit `settled` to mean the financial event is final. External bank settlement is a
+  separate append-only record: only final, complete, positive retained `business_share` groups with
+  no recorded settlement are eligible, and recording/reversing a settlement never rewrites ledger rows.
   A package purchase is a negative business ledger amount; `FinanceData.packageSales` reports its
   positive absolute total (D58).
