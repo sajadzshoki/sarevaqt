@@ -63,7 +63,10 @@ export const apiAdminService: AdminService = {
     return request("/admin/categories");
   },
   saveCategory(input: AdminCategoryInput): Promise<Category[]> {
-    return request("/admin/categories", { method: "POST", body: JSON.stringify(input) });
+    return request(input.id ? `/admin/categories/${encodeURIComponent(input.id)}` : "/admin/categories", {
+      method: input.id ? "PATCH" : "POST",
+      body: JSON.stringify(input),
+    });
   },
   getContentPages(): Promise<ContentPage[]> {
     return request("/admin/content");

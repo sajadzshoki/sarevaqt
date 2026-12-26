@@ -14,7 +14,7 @@ import { eligibleSettlementRows, settlementRowsTotal } from "@/lib/settlement";
 import { readPolicy, writePolicy } from "@/mocks/policyStore";
 import { readScenario, scenarioNow } from "@/mocks/scenario";
 import { commissionRateForBusiness } from "@/lib/booking";
-import { categoryImageUrl } from "@/lib/categoryArtwork";
+import { categoryImageUrl, categoryTones } from "@/lib/categoryArtwork";
 import { businessStatus } from "@/lib/businessStatus";
 import { publishBusinessStatusNotification } from "@/lib/notifications";
 import { refundLedgerEntries, summarizeLedger as summarizeLedgerEntries } from "@/lib/ledger";
@@ -396,7 +396,7 @@ export const mockAdminService: AdminService = {
   },
 
   getCategories(): MaybePromise<Category[]> {
-    return ready(() => readScenario() === "empty" ? [] : readAdminCategories());
+    return ready(() => readScenario() === "empty" ? [] : readAdminCategories(), "categories", "view");
   },
 
   getContentPages(): MaybePromise<ContentPage[]> {
@@ -520,24 +520,33 @@ export const mockAdminService: AdminService = {
   saveCategory(input: AdminCategoryInput): MaybePromise<Category[]> {
     return ready(() => {
       const name = input.name.trim();
-      if (!name || !icons.includes(input.icon)) invalid();
       const current = readAdminCategories();
       const existing = input.id ? current.find((item) => item.id === input.id) : undefined;
+      const sortOrder = input.sortOrder ?? existing?.sortOrder ?? Math.max(0, ...current.map((item) => item.sortOrder ?? 0)) + 1;
+      if (!name || !icons.includes(input.icon) || !Number.isInteger(sortOrder) || sortOrder < 0) invalid("admin:invalid_category");
       if (input.id && !existing) invalid("admin:not_found");
       const category: Category = {
         id: existing?.id ?? `category-${Date.now()}`,
         name,
         icon: input.icon,
-        imageUrl: input.imageUrl ?? existing?.imageUrl ?? categoryImageUrl(input.icon),
+        imageUrl: input.imageUrl ?? (existing?.icon === input.icon ? existing.imageUrl : undefined) ?? categoryImageUrl(input.icon),
         active: input.active ?? existing?.active ?? true,
+        sortOrder,
+        showOnHome: input.showOnHome ?? existing?.showOnHome ?? true,
+        tone: existing?.tone ?? categoryTones[input.icon],
       };
       const categories = input.id
         ? current.map((item) => item.id === category.id ? category : item)
         : [...current, category];
       writeAdminCategories(categories);
       invalidateHomeCache();
-      return categories;
-    });
+      const session = currentSession();
+      appendAdminActivity({
+        actorId: session.userId ?? "unknown", actorName: session.name ?? session.phone ?? session.userId ?? "admin",
+        section: "categories", action: input.id ? "category.updated" : "category.created", subjectId: category.id, subjectName: category.name,
+      });
+      return readAdminCategories();
+    }, "categories", "edit");
   },
 
   getBookings(): MaybePromise<Booking[]> {

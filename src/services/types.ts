@@ -345,6 +345,8 @@ export interface AdminCategoryInput {
   icon: CategoryIcon;
   imageUrl?: string;
   active?: boolean;
+  sortOrder?: number;
+  showOnHome?: boolean;
 }
 
 export interface AdminContentPageInput {

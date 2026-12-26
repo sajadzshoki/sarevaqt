@@ -4,7 +4,7 @@ import neighborhoodsJson from "./neighborhoods.json";
 import provincesJson from "./provinces.json";
 import { listMockAccounts } from "./authAccounts";
 import { readJson, writeJson } from "./store";
-import { categoryImageUrl } from "@/lib/categoryArtwork";
+import { sortCategories } from "@/lib/categoryPresentation";
 import type { AdminUser, Category, City, HomeData, Neighborhood, Province } from "@/types/models";
 
 export interface AdminLocationStore {
@@ -48,10 +48,8 @@ export function writeAdminLocations(locations: AdminLocationStore): void {
 
 export function readAdminCategories(): Category[] {
   const stored = readJson<Category[] | null>("adminCategories", null);
-  if (stored) return stored;
-  return (base.categories as Category[])
-    .filter((category) => category.id !== "all")
-    .map((category) => ({ ...category, imageUrl: category.imageUrl ?? categoryImageUrl(category.icon), active: true }));
+  const source = stored ?? (base.categories as Category[]).filter((category) => category.id !== "all");
+  return sortCategories(source.filter((category) => category.id !== "all"));
 }
 
 export function writeAdminCategories(categories: Category[]): void {

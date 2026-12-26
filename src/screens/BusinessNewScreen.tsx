@@ -10,7 +10,7 @@ import { BusinessMediaInputs, type BusinessDocumentDraft } from "@/components/ma
 import { BusinessModeSelect } from "@/components/profile/BusinessModeSelect";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
-import { businessManagementService, homeService } from "@/services";
+import { businessManagementService, discoveryService } from "@/services";
 import type { BusinessMode, Category } from "@/types/models";
 
 /** Real owner-created business flow; no seeded business is assigned during onboarding. */
@@ -40,8 +40,8 @@ export function BusinessNewScreen() {
 
   useEffect(() => {
     let active = true;
-    void Promise.resolve(homeService.getHome(session.cityId || "tehran")).then((home) => {
-      if (active) setCategories(home.categories.filter((item) => item.id !== "all"));
+    void Promise.resolve(discoveryService.search({ cityId: session.cityId || "tehran" })).then((result) => {
+      if (active) setCategories(result.categories.filter((item) => item.id !== "all"));
     }).catch(() => { if (active) setCategories([]); });
     return () => { active = false; };
   }, [session.cityId]);

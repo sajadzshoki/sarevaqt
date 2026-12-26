@@ -1,4 +1,5 @@
 import { projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
+import { categoriesForHome } from "@/lib/categoryPresentation";
 import type { HomeData } from "@/types/models";
 import type { HomeOrigin, HomeService } from "../types";
 
@@ -16,6 +17,7 @@ export const apiHomeService: HomeService = {
     // unscoped payloads without changing the showcase payload.
     return {
       ...data,
+      categories: categoriesForHome(data.categories ?? []),
       nearbyBusinesses: data.nearbyBusinesses.map((business) => projectBusinessSummaryPrivacy({
         ...business,
         cityId: business.cityId ?? cityId,

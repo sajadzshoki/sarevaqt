@@ -1,12 +1,19 @@
+import { IconEdit, IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
-import { AdminCell, AdminTable } from "@/components/admin/AdminTable";
-import { AdminSection } from "@/components/admin/AdminSection";
+import { AdminBadge, AdminButton, AdminPageHeader } from "@/components/admin/AdminPrimitives";
+import {
+  AdminField,
+  AdminFormDrawer,
+  AdminSearchableSelect,
+  AdminSwitch,
+  AdminTextInput,
+} from "@/components/admin/AdminFormDrawer";
+import { DataTable, type AdminColumn } from "@/components/admin/DataTable";
 import { AdminState } from "@/components/admin/AdminState";
-import { Button } from "@/components/base/Button";
-import { Input } from "@/components/base/Input";
 import { useAdminData } from "@/composables/useAdminData";
 import { t } from "@/i18n";
 import { categoryImageUrl } from "@/lib/categoryArtwork";
+import { formatNumber } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import { adminService } from "@/services";
 import type { Category, CategoryIcon } from "@/types/models";
@@ -25,106 +32,102 @@ function CategoryImageInput({ label, value, onChange }: { label: string; value: 
   const [error, setError] = useState("");
   const choose = (file?: File) => {
     if (!file) return;
-    if (file.type !== "image/png") { setError("فقط PNG شفاف مجاز است."); return; }
+    if (file.type !== "image/png") { setError(t("categoryAdmin.pngRequired")); return; }
     const reader = new FileReader();
     reader.onload = () => { onChange(String(reader.result)); setError(""); };
     reader.readAsDataURL(file);
   };
-  return (
-    <div className="flex min-w-44 items-center gap-2">
+  return <AdminField label={label} error={error || undefined} container="div">
+    <div className="flex items-center gap-3">
       <img src={mediaUrl(value)} alt="" className="size-12 shrink-0 rounded-md bg-surface-2 object-contain" />
-      <div>
-        <label className="cursor-pointer text-small font-bold text-primary">
-          {t("admin.categories.image")}
-          <input type="file" accept="image/png" aria-label={label} className="sr-only" onChange={(event) => choose(event.target.files?.[0])} />
-        </label>
-        {error ? <p role="alert" className="mt-1 text-xs text-danger">{error}</p> : null}
-      </div>
+      <label className="cursor-pointer text-small font-bold text-primary">
+        {t("categoryAdmin.change")}
+        <input type="file" accept="image/png" aria-label={label} className="sr-only" onChange={(event) => choose(event.target.files?.[0])} />
+      </label>
     </div>
-  );
+  </AdminField>;
 }
 
-function CategoryRow({ category, onSaved }: { category: Category; onSaved: () => void }) {
-  const [name, setName] = useState(category.name);
-  const [icon, setIcon] = useState<CategoryIcon>(category.icon);
-  const [imageUrl, setImageUrl] = useState(category.imageUrl ?? categoryImageUrl(category.icon));
-  const [active, setActive] = useState(category.active !== false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(false);
+interface CategoryValues {
+  id: string;
+  name: string;
+  icon: CategoryIcon;
+  imageUrl: string;
+  sortOrder: string;
+  showOnHome: boolean;
+  active: boolean;
+}
 
-  const save = async () => {
-    setSaving(true);
-    setError(false);
-    try {
-      await adminService.saveCategory({ id: category.id, name, icon, imageUrl, active });
+function CategoryEditor({ category, nextSortOrder, open, onOpenChange, onSaved }: {
+  category?: Category;
+  nextSortOrder: number;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSaved: () => void;
+}) {
+  return <AdminFormDrawer<CategoryValues>
+    key={`${category?.id ?? "new"}-${open}`}
+    open={open}
+    onOpenChange={onOpenChange}
+    title={category ? t("admin.categories.edit") : t("categoryAdmin.add")}
+    description={t("admin.categories.description")}
+    submitLabel={t("categoryAdmin.save")}
+    initialValues={{
+      id: category?.id ?? "",
+      name: category?.name ?? "",
+      icon: category?.icon ?? "grid",
+      imageUrl: category?.imageUrl ?? categoryImageUrl(category?.icon ?? "grid"),
+      sortOrder: String(category?.sortOrder ?? nextSortOrder),
+      showOnHome: category?.showOnHome ?? true,
+      active: category?.active !== false,
+    }}
+    validate={(values) => ({
+      ...(!values.name.trim() ? { name: t("admin.categories.nameRequired") } : {}),
+      ...(!Number.isInteger(Number(values.sortOrder)) || Number(values.sortOrder) < 0 ? { sortOrder: t("categoryAdmin.sortOrderRequired") } : {}),
+    })}
+    onSubmit={async (values) => {
+      await adminService.saveCategory({
+        ...(values.id ? { id: values.id } : {}),
+        name: values.name.trim(), icon: values.icon, imageUrl: values.imageUrl,
+        sortOrder: Number(values.sortOrder), showOnHome: values.showOnHome, active: values.active,
+      });
       onSaved();
-    } catch {
-      setError(true);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <tr>
-      <AdminCell><Input label={t("admin.common.name")} value={name} onChange={(event) => setName(event.target.value)} /></AdminCell>
-      <AdminCell>
-        <select aria-label={t("admin.categories.icon")} className="ui-field w-full" value={icon} onChange={(event) => setIcon(event.target.value as CategoryIcon)}>
-          {icons.map((item) => <option key={item} value={item}>{iconLabel(item)}</option>)}
-        </select>
-      </AdminCell>
-      <AdminCell><CategoryImageInput label={`${t("admin.categories.image")} — ${category.name}`} value={imageUrl} onChange={setImageUrl} /></AdminCell>
-      <AdminCell><label className="flex items-center gap-2"><input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />{t("admin.common.active")}</label></AdminCell>
-      <AdminCell>
-        <Button size="sm" onClick={() => void save()} disabled={saving}>{saving ? t("common.loading") : t("admin.common.save")}</Button>
-        {error ? <p role="alert" className="mt-2 text-danger">{t("admin.common.error")}</p> : null}
-      </AdminCell>
-    </tr>
-  );
+    }}
+  >{(values, patch, errors) => <div className="grid gap-4">
+    <AdminTextInput label={t("admin.common.name")} value={values.name} onChange={(name) => patch({ name })} error={errors.name} required />
+    <AdminSearchableSelect label={t("admin.categories.icon")} value={values.icon} options={icons.map((icon) => ({ value: icon, label: iconLabel(icon) }))} onChange={(icon) => patch({ icon: icon as CategoryIcon })} />
+    <CategoryImageInput label={t("categoryAdmin.image")} value={values.imageUrl} onChange={(imageUrl) => patch({ imageUrl })} />
+    <AdminTextInput label={t("categoryAdmin.sortOrder")} type="number" min={0} value={values.sortOrder} onChange={(sortOrder) => patch({ sortOrder })} error={errors.sortOrder} required />
+    <AdminSwitch label={t("categoryAdmin.showOnHome")} checked={values.showOnHome} onChange={(showOnHome) => patch({ showOnHome })} />
+    <AdminSwitch label={t("admin.common.active")} checked={values.active} onChange={(active) => patch({ active })} />
+  </div>}
+  </AdminFormDrawer>;
 }
 
 export function AdminCategories() {
   const resource = useAdminData("categories", () => adminService.getCategories());
-  const [name, setName] = useState("");
-  const [icon, setIcon] = useState<CategoryIcon>("grid");
-  const [imageUrl, setImageUrl] = useState(categoryImageUrl("grid"));
-  const [adding, setAdding] = useState(false);
-  const [error, setError] = useState(false);
+  const [editing, setEditing] = useState<Category>();
+  const [open, setOpen] = useState(false);
+  const openEditor = (category?: Category) => { setEditing(category); setOpen(true); };
 
-  const add = async (reload: () => void) => {
-    setAdding(true);
-    setError(false);
-    try {
-      await adminService.saveCategory({ name, icon, imageUrl });
-      setName("");
-      reload();
-    } catch {
-      setError(true);
-    } finally {
-      setAdding(false);
-    }
-  };
-
-  return (
-    <AdminSection title={t("admin.categories.title")} description={t("admin.categories.description")}>
-      <AdminState resource={resource} isEmpty={(items) => items.length === 0}>
-        {(items, reload) => (
-          <>
-            <div className="grid gap-3 rounded-lg border border-border bg-surface p-4 md:grid-cols-4">
-              <Input label={t("admin.common.name")} value={name} onChange={(event) => setName(event.target.value)} />
-              <select aria-label={t("admin.categories.icon")} className="ui-field" value={icon} onChange={(event) => setIcon(event.target.value as CategoryIcon)}>
-                {icons.map((item) => <option key={item} value={item}>{iconLabel(item)}</option>)}
-              </select>
-              <CategoryImageInput label={t("admin.categories.image")} value={imageUrl} onChange={setImageUrl} />
-              <Button onClick={() => void add(reload)} disabled={adding || !name.trim()}>{adding ? t("common.loading") : t("admin.categories.add")}</Button>
-              {error ? <p role="alert" className="text-danger">{t("admin.common.error")}</p> : null}
-            </div>
-            <AdminTable headers={[t("admin.common.name"), t("admin.categories.icon"), t("admin.categories.image"), t("admin.common.status"), t("admin.common.actions")]}>
-              {items.map((category) => <CategoryRow key={category.id} category={category} onSaved={reload} />)}
-            </AdminTable>
-          </>
-        )}
-      </AdminState>
-    </AdminSection>
-  );
+  return <AdminState resource={resource}>{(items, reload) => {
+    const columns: AdminColumn<Category>[] = [
+      { key: "name", label: t("admin.common.name"), value: (category) => category.name, render: (category) => <span className="font-bold">{category.name}</span> },
+      { key: "image", label: t("categoryAdmin.image"), value: (category) => category.name, render: (category) => <img src={mediaUrl(category.imageUrl ?? categoryImageUrl(category.icon))} alt="" className="size-10 rounded-md bg-surface-2 object-contain" /> },
+      { key: "sortOrder", label: t("categoryAdmin.sortOrder"), value: (category) => category.sortOrder ?? 0, render: (category) => formatNumber(category.sortOrder ?? 0) },
+      { key: "showOnHome", label: t("categoryAdmin.showOnHome"), value: (category) => category.showOnHome === false ? "no" : "yes", render: (category) => <AdminBadge tone={category.showOnHome === false ? "neutral" : "success"}>{category.showOnHome === false ? t("categoryAdmin.homeHidden") : t("categoryAdmin.home")}</AdminBadge> },
+      { key: "active", label: t("admin.common.status"), value: (category) => category.active === false ? "no" : "yes", render: (category) => <AdminBadge tone={category.active === false ? "neutral" : "success"}>{category.active === false ? t("admin.common.inactive") : t("admin.common.active")}</AdminBadge> },
+    ];
+    const nextSortOrder = Math.max(0, ...items.map((category) => category.sortOrder ?? 0)) + 1;
+    return <div className="flex flex-col gap-5">
+      <AdminPageHeader breadcrumb={[t("admin.categories.title")]} title={t("admin.categories.title")} description={t("admin.categories.description")} actions={<AdminButton onClick={() => openEditor()}><IconPlus className="icon-sm" />{t("categoryAdmin.add")}</AdminButton>} />
+      <DataTable<Category>
+        title={t("admin.categories.title")} rows={items} columns={columns} pageSize={10} mobileCards
+        search={(category) => category.name}
+        filters={[{ key: "home", label: t("categoryAdmin.showOnHome"), value: (category) => category.showOnHome === false ? "no" : "yes", options: [{ value: "yes", label: t("categoryAdmin.home") }, { value: "no", label: t("categoryAdmin.homeHidden") }] }]}
+        actions={(category) => [{ label: t("admin.common.edit"), icon: IconEdit, run: () => openEditor(category) }]}
+      />
+      <CategoryEditor category={editing} nextSortOrder={nextSortOrder} open={open} onOpenChange={setOpen} onSaved={() => { setOpen(false); reload(); }} />
+    </div>;
+  }}</AdminState>;
 }

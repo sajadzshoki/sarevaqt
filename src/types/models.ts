@@ -60,6 +60,8 @@ export interface FeedbackItem {
   updatedAt: string;
 }
 
+export type CategoryTone = "violet" | "health" | "amber" | "teal" | "blue" | "rose";
+
 export interface Category {
   id: string;
   name: string;
@@ -67,6 +69,11 @@ export interface Category {
   /** Transparent category artwork; legacy records fall back to the project PNG. */
   imageUrl?: string;
   active?: boolean;
+  /** Zero-based display order; legacy records are normalized by the mock store. */
+  sortOrder?: number;
+  /** False hides only the Home tile; Search keeps the category available. */
+  showOnHome?: boolean;
+  tone?: CategoryTone;
 }
 
 export type BusinessMode = "booking" | "showcase";

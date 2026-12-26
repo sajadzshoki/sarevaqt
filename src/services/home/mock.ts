@@ -6,6 +6,7 @@ import { readScenario, scenarioDelay } from "@/mocks/scenario";
 import { projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
 import { isBusinessVisible } from "@/lib/businessStatus";
 import { sortByDistance } from "@/lib/distance";
+import { categoriesForHome, normalizeCategory } from "@/lib/categoryPresentation";
 import type { BusinessSummary, HomeData } from "@/types/models";
 import type { HomeOrigin, HomeService, MaybePromise } from "../types";
 
@@ -51,10 +52,10 @@ function payload(cityId: string, origin?: HomeOrigin | null): HomeData {
   const data: HomeData = {
     ...base,
     city,
-    categories: [
-      ...(allCategory ? [allCategory] : []),
-      ...readAdminCategories().filter((item) => item.active !== false),
-    ],
+    categories: categoriesForHome([
+      ...(allCategory ? [normalizeCategory(allCategory, 0)] : []),
+      ...readAdminCategories(),
+    ]),
     nearbyBusinesses: projectedBusinesses,
   };
   // The original nearby carousel is Tehran-only; generated records use their own city.

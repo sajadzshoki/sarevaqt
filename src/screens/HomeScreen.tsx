@@ -30,7 +30,7 @@ import { useNotifications } from "@/composables/useNotifications";
 import { useSession } from "@/composables/session";
 import type { BusinessSummary, Neighborhood } from "@/types/models";
 import { t } from "@/i18n";
-import { categoryImageUrl } from "@/lib/categoryArtwork";
+import { categoryImageUrl, categoryTones } from "@/lib/categoryArtwork";
 import { formatDecimal, formatPercent } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 
@@ -172,7 +172,7 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
                 <CategoryTile
                   imageUrl={category.imageUrl ?? categoryImageUrl(category.icon)}
                   label={category.name}
-                  tone={category.icon === "heart" ? "health" : "violet"}
+                  tone={category.tone ?? categoryTones[category.icon]}
                   onClick={() => openSearch(category.id)}
                 />
               )}

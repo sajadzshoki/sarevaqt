@@ -1,4 +1,5 @@
 import { projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
+import { categoriesForDiscovery } from "@/lib/categoryPresentation";
 import type { DiscoveryFilters, DiscoveryResult } from "@/types/models";
 
 export const apiDiscoveryService = {
@@ -22,6 +23,7 @@ export const apiDiscoveryService = {
     const result = (await response.json()) as DiscoveryResult;
     return {
       ...result,
+      categories: categoriesForDiscovery(result.categories ?? []),
       businesses: result.businesses.map((business) => projectBusinessSummaryPrivacy({
         ...business,
         cityId: business.cityId ?? filters.cityId,

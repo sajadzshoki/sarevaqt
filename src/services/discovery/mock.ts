@@ -7,6 +7,7 @@ import { readBusinessMode } from "@/mocks/modeStore";
 import { sortByDistance } from "@/lib/distance";
 import { projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
 import { isBusinessVisible } from "@/lib/businessStatus";
+import { categoriesForDiscovery, normalizeCategory } from "@/lib/categoryPresentation";
 import type { BusinessMode, BusinessSummary, DiscoveryFilters, DiscoveryResult, HomeData } from "@/types/models";
 
 type DirectoryBusiness = BusinessSummary & {
@@ -109,10 +110,10 @@ export const mockDiscoveryService = {
     }
     const allCategory = (home as HomeData).categories.find((item) => item.id === "all");
     return {
-      categories: [
-        ...(allCategory ? [allCategory] : []),
-        ...categories.filter((item) => item.active !== false),
-      ],
+      categories: categoriesForDiscovery([
+        ...(allCategory ? [normalizeCategory(allCategory, 0)] : []),
+        ...categories,
+      ]),
       neighborhoods: readAdminLocations().neighborhoods.filter((item) =>
         item.cityId === filters.cityId && item.active !== false),
       // Sort with the internal coordinates first, then return only public summary fields.
