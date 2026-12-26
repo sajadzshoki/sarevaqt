@@ -9,6 +9,10 @@ as front-end decisions only; no native Android distribution or backend implement
 
 ## Changes (newest on top)
 
+- 2026-12-24 — B–D UI audit documented before implementation. Group A remains closed at commit
+  `37e0048`; B–D are pending and will be committed separately with docs-first updates. No real
+  backend atomicity, payments, publication, legal deployment, or physical-device verification is claimed.
+
 - 2026-12-24 — Group A booking availability: documented and implemented weekday hours with contained
   non-overlapping breaks, staff schedules that replace business hours, full-duration half-open interval
   checks, multi-service duration, capable-staff assignment and no-staff capacity. Added configurable

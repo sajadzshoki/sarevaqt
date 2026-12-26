@@ -498,6 +498,24 @@ Each decision: date, decision, reason. Visual decisions live in
   a service's duration exceeds every free working block. Pure-engine tests cover boundaries,
   multi-service durations, two staff, held slots and two customers competing for one time.
 
+## 2026-12-24 — B–D UI audit decisions
+
+- **D100 — Schedule draft and staff boundary.** The weekday editor submits one complete draft for
+  the selected business or staff scope. Business-wide writes remain owner/admin-only; staff can
+  write only their own active staff schedule and its breaks. Pending/rejected/cancelled staff are
+  inactive and cannot pass existing access or booking checks.
+- **D101 — Invitation lifecycle.** Owner invitations create an invited, inactive staff record and a
+  mock SMS/in-app notification. Acceptance and rejection require the invitation request ID and OTP;
+  acceptance alone activates the record and links the account. Resend/cancel never grants access.
+  Real SMS delivery and server-side invitation enforcement remain backend work.
+- **D102 — Discovery paging and return state.** Search requests 15-item pages with a 500ms mock
+  loader. URL filters identify the result cache; session storage preserves loaded pages and scroll
+  for the same filter key on return. Existing unpaginated service consumers remain supported.
+- **D103 — Customer polish and form safety.** Lalezar is self-hosted under OFL; profile theme changes
+  are direct, logout requires confirmation, and password setup/change verifies a dedicated OTP on the
+  same page. Shared Persian placeholder fallback covers text inputs without adding placeholders to
+  checkbox, hidden or file controls.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - Hero follows the reference image (illustration physical right, headline left); the management
