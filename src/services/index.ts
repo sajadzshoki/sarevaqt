@@ -40,6 +40,7 @@ export type {
   DiscoveryService,
   FavoritesService,
   HomeService,
+  ContentService,
   LocationService,
   OtpRequest,
   ReviewService,

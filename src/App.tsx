@@ -40,6 +40,7 @@ import { RoleScreen } from "@/screens/auth/RoleScreen";
 import { FavoritesScreen } from "@/screens/profile/FavoritesScreen";
 import { LocationScreen } from "@/screens/profile/LocationScreen";
 import { ProfileScreen } from "@/screens/profile/ProfileScreen";
+import { ContentScreen } from "@/screens/profile/ContentScreen";
 import { NotificationsScreen } from "@/screens/profile/NotificationsScreen";
 import { CitySelectionGate } from "@/components/profile/CitySelectionGate";
 import { ReviewsScreen } from "@/screens/profile/ReviewsScreen";
@@ -214,12 +215,14 @@ function AppShell() {
           <Route element={<AdminLayout theme={theme} onToggleTheme={toggleTheme} />}>
             <Route path="/admin/login" element={<AdminLoginScreen />} />
             <Route path="/admin" element={<AdminScreen section="overview" />} />
+            <Route path="/admin/content/:slug" element={<AdminScreen section="content" />} />
             <Route path="/admin/:section" element={<AdminScreen />} />
           </Route>
           <Route element={<AppLayout />}>
             <Route element={<CustomerLayout entering={entering} fallbackFade={fallbackFade} />}>
               <Route path="/" element={<HomeScreen onOpenBusiness={openBusiness} />} />
               <Route path="/search" element={<SearchScreen onOpenBusiness={openBusiness} />} />
+              <Route path="/profile/content/:slug" element={<ContentScreen />} />
               <Route element={<ProtectedLayout />}>
                 <Route path="/appointments" element={<AppointmentsScreen />} />
                 <Route path="/profile" element={<ProfileScreen theme={theme} />} />

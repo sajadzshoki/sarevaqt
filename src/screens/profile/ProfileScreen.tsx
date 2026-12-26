@@ -4,6 +4,7 @@ import {
   IconCalendarEvent,
   IconChevronLeft,
   IconEdit,
+  IconFileText,
   IconGift,
   IconHeart,
   IconHeadset,
@@ -12,6 +13,7 @@ import {
   IconMapPin,
   IconMoon,
   IconStar,
+  IconShieldCheck,
   IconX,
   type Icon,
 } from "@tabler/icons-react";
@@ -205,7 +207,9 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
         <ProfileSection title={t("profile.program.title")}>
           {linkRow("/settings", IconMoon, t("profile.program.theme"), t(theme === "dark" ? "profile.settings.dark" : "profile.settings.light"))}
           {staticRow("support", IconHeadset, t("profile.program.support"), t("profile.program.supportHint"))}
-          {staticRow("about", IconInfoCircle, t("profile.program.about"), t("profile.program.aboutHint"))}
+          {linkRow("/profile/content/about", IconInfoCircle, t("content.about"), t("profile.program.aboutHint"))}
+          {linkRow("/profile/content/terms", IconFileText, t("content.terms"), t("content.termsHint"))}
+          {linkRow("/profile/content/privacy", IconShieldCheck, t("content.privacy"), t("content.privacyHint"))}
         </ProfileSection>
 
         <Card className="flex flex-col gap-3 p-4">

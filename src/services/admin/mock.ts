@@ -3,6 +3,7 @@ import { readBookings, writeBookings } from "@/mocks/bookingStore";
 import { readAdminActivity, readAdminBookings, appendAdminActivity, writeAdminBookingOverride } from "@/mocks/adminDataStore";
 import { listMockAccounts, saveMockAccount } from "@/mocks/authAccounts";
 import { readAdminCategories, readAdminLocations, readAdminUsers, writeAdminCategories, writeAdminLocations } from "@/mocks/adminStore";
+import { readContentPages, writeContentPage } from "@/mocks/contentStore";
 import { writeBusinessDetail, writeCustomBusiness } from "@/mocks/businessStore";
 import { appendLedgerEntries, ensureLedgerForBookings } from "@/mocks/ledgerStore";
 import { readSettlements, readSettlementReversals, writeSettlements, writeSettlementReversals } from "@/mocks/settlementStore";
@@ -26,6 +27,7 @@ import type {
   BusinessDetail,
   CancellationPolicy,
   Category,
+  ContentPage,
   CategoryIcon,
   FinancePeriod,
   PlatformPolicy,
@@ -38,6 +40,7 @@ import type {
   AdminBusinessCreateInput,
   AdminBusinessUpdate,
   AdminCategoryInput,
+  AdminContentPageInput,
   AdminFinanceOverview,
   AdminLocationData,
   AdminLocationInput,
@@ -386,6 +389,28 @@ export const mockAdminService: AdminService = {
 
   getCategories(): MaybePromise<Category[]> {
     return ready(() => readScenario() === "empty" ? [] : readAdminCategories());
+  },
+
+  getContentPages(): MaybePromise<ContentPage[]> {
+    return ready(() => readContentPages(), "content", "view");
+  },
+
+  saveContentPage(input: AdminContentPageInput): MaybePromise<ContentPage[]> {
+    return ready(() => {
+      const page = readContentPages().find((item) => item.id === input.id);
+      if (!page || !input.title.trim() || !input.markdown.trim()) invalid("admin:invalid_content");
+      const next = writeContentPage({ ...page, title: input.title.trim(), markdown: input.markdown });
+      const session = currentSession();
+      appendAdminActivity({
+        actorId: session.userId ?? "unknown",
+        actorName: session.name ?? session.phone ?? session.userId ?? "admin",
+        section: "content",
+        action: "content.updated",
+        subjectId: page.slug,
+        subjectName: page.title,
+      });
+      return next;
+    }, "content", "edit");
   },
 
   saveCategory(input: AdminCategoryInput): MaybePromise<Category[]> {

@@ -6,8 +6,10 @@ import {
   IconCategory,
   IconChevronDown,
   IconExternalLink,
+  IconFileText,
   IconGift,
   IconHistory,
+  IconInfoCircle,
   IconLayoutDashboard,
   IconLayoutSidebarRight,
   IconLogout,
@@ -60,6 +62,11 @@ const groups: AdminNavGroup[] = [
     { to: "/admin/finance", label: "امور مالی", icon: IconWallet },
     { to: "/admin/packages", label: "پکیج‌ها", icon: IconPackage },
     { to: "/admin/campaigns", label: "کمپین‌ها", icon: IconGift },
+  ] },
+  { label: "محتوا", items: [
+    { to: "/admin/content/about", label: "دربارهٔ سر وقت", icon: IconInfoCircle },
+    { to: "/admin/content/terms", label: "قوانین و مقررات", icon: IconFileText },
+    { to: "/admin/content/privacy", label: "حریم خصوصی", icon: IconShieldCheck },
   ] },
   { label: "مدیریت محتوا", items: [
     { to: "/admin/locations", label: "مدیریت مناطق", icon: IconMapPin },

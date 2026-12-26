@@ -1,5 +1,6 @@
 /** Mock implementations of every domain service (the active set in `dev`/`build:preview`). */
 export { mockHomeService as homeService } from "../home/mock";
+export { mockContentService as contentService } from "../content/mock";
 export { mockBusinessService as businessService } from "../business/mock";
 export { mockBookingService as bookingService } from "../booking/mock";
 export { mockDashboardService as dashboardService } from "../dashboard/mock";

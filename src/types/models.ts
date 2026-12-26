@@ -5,6 +5,16 @@
 
 export type CategoryIcon = "grid" | "barbell" | "scissors" | "heart" | "car";
 
+export type ContentSlug = "about" | "terms" | "privacy";
+
+export interface ContentPage {
+  id: string;
+  slug: ContentSlug;
+  title: string;
+  markdown: string;
+  updatedAt: string;
+}
+
 export interface Category {
   id: string;
   name: string;

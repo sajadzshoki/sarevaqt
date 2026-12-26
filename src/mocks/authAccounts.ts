@@ -23,6 +23,8 @@ export interface MockAccount {
   active?: boolean;
   /** Account creation time used by first-N campaign eligibility. */
   createdAt?: string;
+  /** Optional section permissions for restricted admins; legacy admins are full-access. */
+  adminPermissions?: Record<string, "none" | "view" | "edit">;
 }
 
 const seedAccounts = usersJson as MockAccount[];

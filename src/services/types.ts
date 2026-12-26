@@ -5,6 +5,8 @@ import type {
   BusinessReview,
   BusinessCustomer,
   Category,
+  ContentPage,
+  ContentSlug,
   AdminUser,
   Booking,
   BookingStatus,
@@ -51,6 +53,10 @@ export interface HomeOrigin {
 export interface HomeService {
   /** The optional user origin is used for distance sorting before public projection. */
   getHome(cityId: string, origin?: HomeOrigin | null): MaybePromise<HomeData>;
+}
+
+export interface ContentService {
+  getPage(slug: ContentSlug): MaybePromise<ContentPage | null>;
 }
 
 export interface DiscoveryService {
@@ -318,6 +324,12 @@ export interface AdminCategoryInput {
   active?: boolean;
 }
 
+export interface AdminContentPageInput {
+  id: string;
+  title: string;
+  markdown: string;
+}
+
 export interface AdminFinanceRow {
   businessId: string;
   businessName: string;
@@ -354,6 +366,8 @@ export interface AdminService {
   saveLocation(input: AdminLocationInput): MaybePromise<AdminLocationData>;
   getCategories(): MaybePromise<Category[]>;
   saveCategory(input: AdminCategoryInput): MaybePromise<Category[]>;
+  getContentPages(): MaybePromise<ContentPage[]>;
+  saveContentPage(input: AdminContentPageInput): MaybePromise<ContentPage[]>;
   getBookings(): MaybePromise<Booking[]>;
   updateBooking(businessId: string, bookingId: string, input: AdminBookingUpdate): MaybePromise<Booking>;
   updateBookingStatus(businessId: string, bookingId: string, status: BookingStatus): MaybePromise<Booking>;

@@ -1,5 +1,6 @@
 /** API implementations of every domain service (the active set in `dev:api`/`build`). */
 export { apiHomeService as homeService } from "../home/api";
+export { apiContentService as contentService } from "../content/api";
 export { apiBusinessService as businessService } from "../business/api";
 export { apiBookingService as bookingService } from "../booking/api";
 export { apiDashboardService as dashboardService } from "../dashboard/api";
