@@ -59,6 +59,7 @@ export function OtpCodeInput({ value, onChange, disabled, autoFocus, invalid, la
             inputMode="numeric"
             autoComplete={index === 0 ? "one-time-code" : "off"}
             aria-label={`${label} ${formatDigits(index + 1)}`}
+            placeholder={`${label} ${formatDigits(index + 1)}…`}
             maxLength={index === 0 ? 4 : 1}
             value={digit}
             autoFocus={autoFocus && index === 0}

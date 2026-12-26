@@ -165,8 +165,8 @@ export function Select({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={handleSearchKeyDown}
-                placeholder={searchPlaceholder}
-                aria-label={searchPlaceholder}
+                placeholder={searchPlaceholder?.trim() || t("ui.select.search")}
+                aria-label={searchPlaceholder?.trim() || t("ui.select.search")}
                 className="ui-field w-full ps-9 text-small"
               />
             </div>

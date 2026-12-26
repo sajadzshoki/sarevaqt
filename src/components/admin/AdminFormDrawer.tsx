@@ -27,15 +27,15 @@ export function AdminTextInput({ label, value, onChange, error, hint, type = "te
   step?: number;
 }) {
   const id = useId();
-  return <AdminField label={label} error={error} hint={hint}><input id={id} aria-label={label} aria-invalid={error ? true : undefined} type={type} value={value} required={required} dir={dir} min={min} max={max} step={step} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="admin-field" /></AdminField>;
+  return <AdminField label={label} error={error} hint={hint}><input id={id} aria-label={label} aria-invalid={error ? true : undefined} type={type} value={value} required={required} dir={dir} min={min} max={max} step={step} placeholder={placeholder?.trim() || `${label}…`} onChange={(event) => onChange(event.target.value)} className="admin-field" /></AdminField>;
 }
 
 export function AdminMoneyInput({ label, value, onChange, error, hint }: { label: string; value: number; onChange: (value: number) => void; error?: string; hint?: string }) {
-  return <AdminField label={label} error={error} hint={hint}><div className="relative"><input aria-label={label} type="number" min="0" step="1000" value={value} onChange={(event) => onChange(Number(event.target.value))} className="admin-field pe-16" dir="ltr" /><span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-[0.625rem] text-[var(--admin-muted)]">تومان</span></div>{value > 0 ? <span className="text-[0.625rem] text-[var(--admin-muted)]">{formatNumber(value)} تومان</span> : null}</AdminField>;
+  return <AdminField label={label} error={error} hint={hint}><div className="relative"><input aria-label={label} type="number" min="0" step="1000" value={value} placeholder={`${label}…`} onChange={(event) => onChange(Number(event.target.value))} className="admin-field pe-16" dir="ltr" /><span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-[0.625rem] text-[var(--admin-muted)]">تومان</span></div>{value > 0 ? <span className="text-[0.625rem] text-[var(--admin-muted)]">{formatNumber(value)} تومان</span> : null}</AdminField>;
 }
 
 export function AdminPercentInput({ label, value, onChange, error, hint, max = 100 }: { label: string; value: number; onChange: (value: number) => void; error?: string; hint?: string; max?: number }) {
-  return <AdminField label={label} error={error} hint={hint}><div className="relative"><input aria-label={label} type="number" min="0" max={max} step="1" value={value} onChange={(event) => onChange(Number(event.target.value))} className="admin-field pe-10" dir="ltr" /><span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs text-[var(--admin-muted)]">٪</span></div></AdminField>;
+  return <AdminField label={label} error={error} hint={hint}><div className="relative"><input aria-label={label} type="number" min="0" max={max} step="1" value={value} placeholder={`${label}…`} onChange={(event) => onChange(Number(event.target.value))} className="admin-field pe-10" dir="ltr" /><span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs text-[var(--admin-muted)]">٪</span></div></AdminField>;
 }
 
 export function AdminSearchableSelect({ label, value, options, onChange, error, placeholder = "انتخاب کنید" }: {

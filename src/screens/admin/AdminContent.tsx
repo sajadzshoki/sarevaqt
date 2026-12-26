@@ -33,7 +33,7 @@ function ContentEditor({ page, onDone }: { page: ContentPage; onDone: () => void
     <AdminTextInput label={t("content.pageTitle")} value={values.title} onChange={(title) => patch({ title })} error={errors.title} required />
     <label className="flex flex-col gap-2 text-xs font-medium text-text-muted">
       <span>{t("content.markdown")}</span>
-      <textarea aria-label={t("content.markdown")} value={values.markdown} onChange={(event) => patch({ markdown: event.target.value })} rows={18} className="admin-field min-h-72 resize-y font-mono leading-6" dir="rtl" />
+      <textarea aria-label={t("content.markdown")} placeholder={`${t("content.markdown")}…`} value={values.markdown} onChange={(event) => patch({ markdown: event.target.value })} rows={18} className="admin-field min-h-72 resize-y font-mono leading-6" dir="rtl" />
       {errors.markdown ? <span role="alert" className="text-xs text-danger">{errors.markdown}</span> : null}
     </label>
   </div>}

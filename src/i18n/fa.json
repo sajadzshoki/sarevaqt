@@ -970,6 +970,12 @@
   },
   "ui": {
     "close": "بستن",
+    "input": {
+      "placeholder": "مقدار را وارد کنید…"
+    },
+    "search": {
+      "placeholder": "جستجو…"
+    },
     "noResults": "نتیجه‌ای برای «{query}» پیدا نشد.",
     "select": {
       "placeholder": "انتخاب کنید",

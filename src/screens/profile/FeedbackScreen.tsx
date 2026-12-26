@@ -55,7 +55,7 @@ export function FeedbackScreen() {
     {loading ? <Skeleton className="h-64 w-full rounded-xl" /> : error && categories.length === 0 ? <ErrorState message={error} retryLabel={t("common.retry")} onRetry={() => setRevision((value) => value + 1)} /> : categories.length === 0 ? <EmptyState message={t("feedback.noItems")} /> : <Card className="p-4">
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <Select label={t("feedback.category")} value={categoryId || null} options={categories.map((category) => ({ value: category.id, label: category.name }))} onChange={setCategoryId} />
-        <label className="flex flex-col gap-2 text-small font-bold text-text"><span>{t("feedback.descriptionLabel")}</span><textarea aria-label={t("feedback.descriptionLabel")} value={description} onChange={(event) => setDescription(event.target.value)} rows={7} maxLength={2000} required className="ui-field min-h-32 resize-y leading-6" /></label>
+        <label className="flex flex-col gap-2 text-small font-bold text-text"><span>{t("feedback.descriptionLabel")}</span><textarea aria-label={t("feedback.descriptionLabel")} placeholder={`${t("feedback.descriptionLabel")}…`} value={description} onChange={(event) => setDescription(event.target.value)} rows={7} maxLength={2000} required className="ui-field min-h-32 resize-y leading-6" /></label>
         {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
         {success ? <p role="status" className="text-small text-success">{t("feedback.success")}</p> : null}
         <Button type="submit" block disabled={busy || !description.trim()}>{busy ? t("common.loading") : t("feedback.submit")}</Button>

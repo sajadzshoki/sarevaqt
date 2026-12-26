@@ -23,7 +23,7 @@ function FeedbackEditor({ item, open, onOpenChange, onSaved }: { item?: Feedback
     title={t("feedback.detail")} description={item?.userName} submitLabel={t("feedback.save")}
     initialValues={{ status: item?.status ?? "new", internalNote: item?.internalNote ?? "" }}
     onSubmit={async (values) => { if (!item) return; await adminService.updateFeedback(item.id, { status: values.status, internalNote: values.internalNote }); onSaved(); }}
-  >{(values, patch) => <div className="grid gap-4"><AdminSearchableSelect label={t("feedback.status")} value={values.status} options={statusOptions} onChange={(status) => patch({ status: status as FeedbackStatus })} /><label className="flex flex-col gap-2 text-xs font-medium text-text-muted"><span>{t("feedback.internalNote")}</span><textarea aria-label={t("feedback.internalNote")} value={values.internalNote} onChange={(event) => patch({ internalNote: event.target.value })} rows={7} className="admin-field resize-y leading-6" />{<span className="text-xs">{t("feedback.internalNoteHint")}</span>}</label></div>}
+  >{(values, patch) => <div className="grid gap-4"><AdminSearchableSelect label={t("feedback.status")} value={values.status} options={statusOptions} onChange={(status) => patch({ status: status as FeedbackStatus })} /><label className="flex flex-col gap-2 text-xs font-medium text-text-muted"><span>{t("feedback.internalNote")}</span><textarea aria-label={t("feedback.internalNote")} placeholder={`${t("feedback.internalNote")}…`} value={values.internalNote} onChange={(event) => patch({ internalNote: event.target.value })} rows={7} className="admin-field resize-y leading-6" />{<span className="text-xs">{t("feedback.internalNoteHint")}</span>}</label></div>}
   </AdminFormDrawer>;
 }
 

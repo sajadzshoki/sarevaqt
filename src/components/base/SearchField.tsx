@@ -1,4 +1,5 @@
 import { IconSearch } from "@tabler/icons-react";
+import { t } from "@/i18n";
 
 interface SearchFieldProps {
   placeholder: string;
@@ -31,7 +32,7 @@ export function SearchField({ placeholder, value, onChange, onSubmit, submitLabe
       <input
         type="search"
         aria-label={placeholder}
-        placeholder={placeholder}
+        placeholder={placeholder?.trim() || t("ui.search.placeholder")}
         value={value}
         onChange={(event) => onChange?.(event.target.value)}
         className="min-w-0 flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-muted"

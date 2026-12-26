@@ -139,7 +139,7 @@ export function DevPanel({ onNavigate, theme, onToggleTheme }: DevPanelProps) {
               </select>
             </label>
             <label className={labelClass}>{t("versions.simulateVersion")}
-              <input aria-label={t("versions.simulateVersion")} type="number" min={1} dir="ltr" value={simulation.versionCode ?? ""} onChange={(event) => updateSimulation({ versionCode: event.target.value ? Number(event.target.value) : null })} className={fieldClass} />
+              <input aria-label={t("versions.simulateVersion")} type="number" min={1} dir="ltr" placeholder={`${t("versions.simulateVersion")}…`} value={simulation.versionCode ?? ""} onChange={(event) => updateSimulation({ versionCode: event.target.value ? Number(event.target.value) : null })} className={fieldClass} />
             </label>
           </section>
         </div>
