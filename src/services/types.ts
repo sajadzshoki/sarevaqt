@@ -309,6 +309,7 @@ export interface AdminCategoryInput {
   id?: string;
   name: string;
   icon: CategoryIcon;
+  imageUrl?: string;
   active?: boolean;
 }
 

@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from "react-router";
 import { AdminButton, AdminPageHeader, AdminPanel } from "@/components/admin/AdminPrimitives";
 import { AdminOverview } from "./AdminOverview";
 import { AdminBusinesses } from "./AdminBusinesses";
+import { AdminCategories } from "./AdminCategories";
 
 const pages: Record<string, { title: string; description: string }> = {
   users: { title: "مدیریت کاربران", description: "مدیریت حساب‌ها، نقش‌ها و وضعیت کاربران در مرحله بعدی کامل می‌شود." },
@@ -33,6 +34,7 @@ export function AdminScreen({ section: fixedSection }: { section?: string } = {}
   const section = fixedSection ?? params.section ?? "overview";
   if (section === "overview") return <AdminOverview />;
   if (section === "businesses") return <AdminBusinesses />;
+  if (section === "categories") return <AdminCategories />;
   if (pages[section]) return <AdminPlaceholder section={section} />;
   return <Navigate to="/admin" replace />;
 }

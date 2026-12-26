@@ -1,17 +1,19 @@
 import type { Icon } from "@tabler/icons-react";
+import { mediaUrl } from "@/lib/media";
 import { cn } from "@/utils/cn";
 
 interface CategoryTileProps {
-  icon: Icon;
+  icon?: Icon;
+  imageUrl?: string;
   label: string;
   onClick?: () => void;
   selected?: boolean;
-  /** `health` is the one pink-red tile: icon and a faint tint of the surface. */
+  /** `health` is the one pink-red tile: image and a faint tint of the surface. */
   tone?: "violet" | "health";
 }
 
-/** Gradient icon over a label. Used for Home categories and management quick access. */
-export function CategoryTile({ icon: TileIcon, label, tone = "violet", onClick, selected }: CategoryTileProps) {
+/** Transparent category artwork over a label; icon support remains for management shortcuts. */
+export function CategoryTile({ icon: TileIcon, imageUrl, label, tone = "violet", onClick, selected }: CategoryTileProps) {
   const health = tone === "health";
 
   return (
@@ -25,7 +27,11 @@ export function CategoryTile({ icon: TileIcon, label, tone = "violet", onClick, 
         selected && "border-primary ring-2 ring-primary/20",
       )}
     >
-      <TileIcon className={cn("icon-xl", health ? "icon-gradient-health" : "icon-gradient")} aria-hidden="true" />
+      {imageUrl ? (
+        <img src={mediaUrl(imageUrl)} alt="" width={40} height={40} className="size-10 shrink-0 object-contain" aria-hidden="true" />
+      ) : TileIcon ? (
+        <TileIcon className={cn("icon-xl", health ? "icon-gradient-health" : "icon-gradient")} aria-hidden="true" />
+      ) : null}
       <span className="whitespace-nowrap text-small text-text">{label}</span>
     </button>
   );

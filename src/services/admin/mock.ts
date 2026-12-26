@@ -11,6 +11,7 @@ import { eligibleSettlementRows, settlementRowsTotal } from "@/lib/settlement";
 import { readPolicy, writePolicy } from "@/mocks/policyStore";
 import { readScenario, scenarioNow } from "@/mocks/scenario";
 import { commissionRateForBusiness } from "@/lib/booking";
+import { categoryImageUrl } from "@/lib/categoryArtwork";
 import { businessStatus } from "@/lib/businessStatus";
 import { publishBusinessStatusNotification } from "@/lib/notifications";
 import { refundLedgerEntries, summarizeLedger as summarizeLedgerEntries } from "@/lib/ledger";
@@ -397,6 +398,7 @@ export const mockAdminService: AdminService = {
         id: existing?.id ?? `category-${Date.now()}`,
         name,
         icon: input.icon,
+        imageUrl: input.imageUrl ?? existing?.imageUrl ?? categoryImageUrl(input.icon),
         active: input.active ?? existing?.active ?? true,
       };
       const categories = input.id

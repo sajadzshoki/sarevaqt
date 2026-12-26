@@ -1,4 +1,4 @@
-import { IconChevronDown, IconChevronRight, IconClock, IconPhoto } from "@tabler/icons-react";
+import { IconArrowLeft, IconChevronDown, IconClock, IconPhoto } from "@tabler/icons-react";
 import { Button } from "@/components/base/Button";
 import { EmptyState } from "@/components/base/EmptyState";
 import { ListRow } from "@/components/base/ListRow";
@@ -52,8 +52,8 @@ export function BusinessServiceList({
                 service.price != null ? <PricePill amount={service.price} /> : null
               ) : (
                 <span className="flex shrink-0 items-center gap-2">
-                  <IconChevronRight className="icon-md text-text-muted" aria-hidden="true" />
                   {service.price != null && <PricePill amount={service.price} />}
+                  <IconArrowLeft className="icon-md text-text-muted" aria-hidden="true" />
                 </span>
               )}
             />

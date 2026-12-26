@@ -44,6 +44,7 @@ import { bookingReturnTarget, emptyBookingDraft, readBookingDraft, writeBookingD
 import { recordBusinessView } from "@/lib/homeActivity";
 import { formatDecimal, formatNumber } from "@/lib/format";
 import { loginPath } from "@/lib/routes";
+import { businessSharePayload, shareBusiness } from "@/lib/share";
 import { useScrolledPast } from "@/lib/useScrolledPast";
 
 const amenityIcons: Record<AmenityKey, Icon> = {
@@ -75,6 +76,8 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
   const { favorites, toggle } = useFavorites();
   const [tab, setTab] = useState("services");
   const [reviewsRevision, setReviewsRevision] = useState(0);
+  const [sharing, setSharing] = useState(false);
+  const [shareMessage, setShareMessage] = useState("");
   const reviews = useBusinessReviews(id, reviewsRevision);
   // Once the panel reaches the header, the header turns to glass and shows the name.
   const [sentinelRef, scrolled] = useScrolledPast<HTMLSpanElement>();
@@ -220,6 +223,13 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
   }
 
   const favorite = favorites.has(id);
+  const share = async () => {
+    setSharing(true);
+    setShareMessage("");
+    const result = await shareBusiness(businessSharePayload(business));
+    setShareMessage(result === "copied" ? t("common.shareCopied") : result === "error" ? t("common.shareError") : "");
+    setSharing(false);
+  };
   const showcase = business.mode === "showcase";
   const amenities = showcase
     ? business.amenities.filter((key) => key !== "online_booking" && key !== "card_payment")
@@ -247,26 +257,28 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
       </div>
 
       <main className="vt-panel relative -mt-8 flex flex-col gap-5 rounded-t-xl border-t border-border bg-bg bg-gradient-page px-4 pb-cta pt-5">
-        <section className="enter enter-1 flex items-center gap-3">
-          <BrandMark />
-          <div className="min-w-0 flex-1">
-            <h1 className="flex items-center gap-1.5 text-title text-text">{business.name}</h1>
-            <Rating>
-              {t("common.ratingWithReviews", {
-                rating: formatDecimal(business.rating),
-                count: formatNumber(business.reviewCount),
-              })}
-            </Rating>
-            <p className="text-small text-text-muted">{business.category}</p>
+        <section className="enter enter-1 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <BrandMark />
+            <div className="min-w-0 flex-1">
+              <h1 className="flex items-center gap-1.5 text-title text-text">{business.name}</h1>
+              <Rating>
+                {t("common.ratingWithReviews", {
+                  rating: formatDecimal(business.rating),
+                  count: formatNumber(business.reviewCount),
+                })}
+              </Rating>
+              <p className="text-small text-text-muted">{business.category}</p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <FavoriteButton active={favorite} onToggle={() => toggle(id)} onSurface />
+            <IconButton label={t("common.share")} onSurface disabled={sharing} onClick={() => void share()}>
+              <IconShare className="icon-lg" aria-hidden="true" />
+            </IconButton>
           </div>
         </section>
-
-        <div className="enter enter-1 flex justify-end gap-2">
-          <FavoriteButton active={favorite} onToggle={() => toggle(id)} onSurface />
-          <IconButton label={t("common.share")} onSurface>
-            <IconShare className="icon-lg" aria-hidden="true" />
-          </IconButton>
-        </div>
+        {shareMessage ? <p role="status" className="enter enter-1 text-small text-text-muted">{shareMessage}</p> : null}
 
         {/* Chips share the row; on very narrow screens the row scrolls instead of wrapping. */}
         <div className="enter enter-2 no-scrollbar -mx-4 -my-3 flex gap-1.5 overflow-x-auto px-4 py-3 xs:gap-2">

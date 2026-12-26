@@ -9,6 +9,8 @@ export interface Category {
   id: string;
   name: string;
   icon: CategoryIcon;
+  /** Transparent category artwork; legacy records fall back to the project PNG. */
+  imageUrl?: string;
   active?: boolean;
 }
 
