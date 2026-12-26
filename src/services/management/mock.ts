@@ -129,7 +129,7 @@ function locationPatch(
   return { provinceId, cityId, neighborhoodId, addressText, mapPin, lat, lng };
 }
 
-function validBusinessPatch(
+export function validBusinessPatch(
   current: BusinessDetail,
   input: BusinessUpdateInput,
   requireLocation = false,
@@ -166,6 +166,7 @@ function validBusinessPatch(
     address,
     addressText: location.addressText ?? address,
     phone,
+    about: input.about !== undefined ? input.about.trim() : current.about,
     bookingHorizonDays: horizon,
     commissionRate,
     commissionRateOverride: input.commissionRate ?? current.commissionRateOverride,

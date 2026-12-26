@@ -7,7 +7,7 @@ import { Input } from "@/components/base/Input";
 import { useAdminData } from "@/composables/useAdminData";
 import { t } from "@/i18n";
 import { adminService } from "@/services";
-import type { AdminUser, City, Role } from "@/types/models";
+import type { AdminUser, BusinessDetail, City, Role } from "@/types/models";
 
 function roleLabel(role: Role): string {
   if (role === "business") return t("admin.users.roleBusiness");
@@ -16,10 +16,12 @@ function roleLabel(role: Role): string {
   return t("admin.users.roleCustomer");
 }
 
-function UserRow({ user, cities, onSaved }: { user: AdminUser; cities: City[]; onSaved: () => void }) {
+function UserRow({ user, cities, businesses, onSaved }: { user: AdminUser; cities: City[]; businesses: BusinessDetail[]; onSaved: () => void }) {
   const [name, setName] = useState(user.name);
+  const [phone, setPhone] = useState(user.phone);
   const [role, setRole] = useState<Role>(user.role === "guest" ? "customer" : user.role);
   const [cityId, setCityId] = useState(user.cityId);
+  const [businessId, setBusinessId] = useState(user.businessId ?? "");
   const [active, setActive] = useState(user.active !== false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -30,7 +32,7 @@ function UserRow({ user, cities, onSaved }: { user: AdminUser; cities: City[]; o
     setMessage("");
     setError(false);
     try {
-      await adminService.updateUser(user.id, { name, role, cityId, active });
+      await adminService.updateUser(user.id, { name, phone, role, cityId, businessId: businessId || null, active });
       setMessage(t("admin.common.saved"));
       onSaved();
     } catch {
@@ -43,7 +45,7 @@ function UserRow({ user, cities, onSaved }: { user: AdminUser; cities: City[]; o
   return (
     <tr>
       <AdminCell><Input label={t("admin.common.name")} value={name} onChange={(event) => setName(event.target.value)} /></AdminCell>
-      <AdminCell><span dir="ltr">{user.phone}</span></AdminCell>
+      <AdminCell><Input label={t("admin.users.phone")} value={phone} onChange={(event) => setPhone(event.target.value)} dir="ltr" /></AdminCell>
       <AdminCell>
         <select aria-label={t("admin.common.role")} className="ui-field w-full" value={role} onChange={(event) => setRole(event.target.value as Role)}>
           {(["customer", "business", "staff", "admin"] as Role[]).map((item) => <option key={item} value={item}>{roleLabel(item)}</option>)}
@@ -52,6 +54,12 @@ function UserRow({ user, cities, onSaved }: { user: AdminUser; cities: City[]; o
       <AdminCell>
         <select aria-label={t("admin.common.city")} className="ui-field w-full" value={cityId} onChange={(event) => setCityId(event.target.value)}>
           {cities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}
+        </select>
+      </AdminCell>
+      <AdminCell>
+        <select aria-label={t("admin.users.business")} className="ui-field w-full" value={businessId} onChange={(event) => setBusinessId(event.target.value)}>
+          <option value="">—</option>
+          {businesses.map((business) => <option key={business.id} value={business.id}>{business.name}</option>)}
         </select>
       </AdminCell>
       <AdminCell>
@@ -72,13 +80,17 @@ function UserRow({ user, cities, onSaved }: { user: AdminUser; cities: City[]; o
 }
 
 export function AdminUsers() {
-  const resource = useAdminData("users", () => Promise.all([adminService.getUsers(), adminService.getLocations()]));
+  const resource = useAdminData("users", () => Promise.all([
+    adminService.getUsers(),
+    adminService.getLocations(),
+    adminService.getBusinesses(),
+  ]));
   return (
     <AdminSection title={t("admin.users.title")} description={t("admin.users.description")}>
       <AdminState resource={resource} isEmpty={([users]) => users.length === 0}>
-        {([users, locations], reload) => (
-          <AdminTable headers={[t("admin.common.name"), t("admin.common.phone"), t("admin.common.role"), t("admin.common.city"), t("admin.common.active"), t("admin.common.actions")]}>
-            {users.map((user) => <UserRow key={user.id} user={user} cities={locations.cities} onSaved={reload} />)}
+        {([users, locations, businesses], reload) => (
+          <AdminTable headers={[t("admin.common.name"), t("admin.users.phone"), t("admin.common.role"), t("admin.common.city"), t("admin.users.business"), t("admin.common.active"), t("admin.common.actions")]}>
+            {users.map((user) => <UserRow key={user.id} user={user} cities={locations.cities} businesses={businesses} onSaved={reload} />)}
           </AdminTable>
         )}
       </AdminState>

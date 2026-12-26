@@ -88,6 +88,7 @@ export interface BusinessUpdateInput {
   addressText?: string;
   lat?: number | null;
   lng?: number | null;
+  about?: string;
   bookingHorizonDays?: number;
   commissionRate?: number;
 }
@@ -230,6 +231,17 @@ export interface AdminLoginInput {
 export interface AdminBusinessUpdate {
   name?: string;
   category?: string;
+  address?: string;
+  phone?: string;
+  provinceId?: string;
+  cityId?: string;
+  neighborhoodId?: string;
+  mapPin?: string;
+  addressText?: string;
+  lat?: number | null;
+  lng?: number | null;
+  about?: string;
+  bookingHorizonDays?: number;
   status?: BusinessStatus;
   /** Null clears the override and makes new bookings use the platform default. */
   commissionRateOverride?: number | null;
@@ -239,9 +251,19 @@ export interface AdminBusinessUpdate {
 
 export interface AdminUserUpdate {
   name?: string;
+  phone?: string;
   role?: Role;
   cityId?: string;
+  businessId?: string | null;
   active?: boolean;
+}
+
+export interface AdminBookingUpdate {
+  startsAt?: string;
+  customerName?: string;
+  customerPhone?: string | null;
+  staffId?: string | null;
+  status?: BookingStatus;
 }
 
 export interface AdminLocationData {
@@ -301,6 +323,7 @@ export interface AdminService {
   getCategories(): MaybePromise<Category[]>;
   saveCategory(input: AdminCategoryInput): MaybePromise<Category[]>;
   getBookings(): MaybePromise<Booking[]>;
+  updateBooking(businessId: string, bookingId: string, input: AdminBookingUpdate): MaybePromise<Booking>;
   updateBookingStatus(businessId: string, bookingId: string, status: BookingStatus): MaybePromise<Booking>;
   getFinance(period?: FinancePeriod): MaybePromise<AdminFinanceOverview>;
   getSettlements(): MaybePromise<AdminSettlementOverview>;

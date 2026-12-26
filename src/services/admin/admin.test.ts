@@ -101,6 +101,45 @@ describe("admin management writes", () => {
     expect(categories.some((item) => item.name === "دسته آزمایشی" && item.active !== false)).toBe(true);
   });
 
+  it("edits complete business, user and existing booking fields without changing snapshots", async () => {
+    writeJson("session", admin);
+    const business = await mockAdminService.updateBusiness("aria-beauty", {
+      address: "تهران، آدرس جدید",
+      phone: "02188776655",
+      about: "توضیح جدید",
+      provinceId: "province-tehran",
+      cityId: "tehran",
+      neighborhoodId: "tehran-north",
+      mapPin: "پین جدید",
+      lat: 35.71,
+      lng: 51.41,
+    });
+    expect(business).toMatchObject({ neighborhoodId: "tehran-north", mapPin: "پین جدید", about: "توضیح جدید" });
+    const user = await mockAdminService.updateUser("customer-ali", {
+      phone: "09121112222",
+      businessId: "aria-beauty",
+    });
+    expect(user).toMatchObject({ phone: "09121112222", businessId: "aria-beauty" });
+    expect(() => mockAdminService.updateUser("customer-ali", { phone: adminPhone })).toThrow("admin:phone_exists");
+
+    writeJson("session", customer);
+    const created = await mockBookingService.create({
+      businessId: "aria-beauty",
+      serviceIds: ["svc-nails"],
+      startsAt: "2025-12-13T10:00:00+03:30",
+    });
+    const originalSnapshot = created.serviceSnapshot;
+    writeJson("session", admin);
+    const updated = await mockAdminService.updateBooking("aria-beauty", created.id, {
+      startsAt: "2025-12-13T12:00:00+03:30",
+      customerName: "مشتری ویرایش‌شده",
+      customerPhone: "09121113333",
+    });
+    expect(updated).toMatchObject({ customerName: "مشتری ویرایش‌شده", customerPhone: "09121113333" });
+    expect(updated.serviceSnapshot).toEqual(originalSnapshot);
+    expect(updated.depositAmount).toBe(created.depositAmount);
+  });
+
   it("applies admin booking transitions to persisted bookings", async () => {
     writeJson("session", customer);
     const created = await mockBookingService.create({

@@ -1,5 +1,6 @@
 import type { Booking, BusinessDetail, FinancePeriod, PlatformPolicy } from "@/types/models";
 import type {
+  AdminBookingUpdate,
   AdminBusinessUpdate,
   AdminCategoryInput,
   AdminFinanceOverview,
@@ -55,6 +56,12 @@ export const apiAdminService: AdminService = {
   },
   getBookings(): Promise<Booking[]> {
     return request("/admin/bookings");
+  },
+  updateBooking(businessId: string, bookingId: string, input: AdminBookingUpdate): Promise<Booking> {
+    return request(`/admin/bookings/${encodeURIComponent(bookingId)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ businessId, ...input }),
+    });
   },
   updateBookingStatus(businessId: string, bookingId: string, status: Booking["status"]): Promise<Booking> {
     return request(`/admin/bookings/${encodeURIComponent(bookingId)}/status`, {

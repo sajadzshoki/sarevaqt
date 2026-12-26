@@ -1,16 +1,18 @@
 import { findBusinessDetail, listBusinessDetails } from "@/mocks/businessDirectory";
-import { readBookings } from "@/mocks/bookingStore";
+import { readBookings, writeBookings } from "@/mocks/bookingStore";
 import { listMockAccounts, saveMockAccount } from "@/mocks/authAccounts";
 import { readAdminCategories, readAdminLocations, readAdminUsers, writeAdminCategories, writeAdminLocations } from "@/mocks/adminStore";
 import { writeBusinessDetail } from "@/mocks/businessStore";
-import { ensureLedgerForBookings } from "@/mocks/ledgerStore";
+import { appendLedgerEntries, ensureLedgerForBookings } from "@/mocks/ledgerStore";
 import { readSettlements, readSettlementReversals, writeSettlements, writeSettlementReversals } from "@/mocks/settlementStore";
 import { adminSettlementOverview } from "../settlement/shared";
 import { eligibleSettlementRows, settlementRowsTotal } from "@/lib/settlement";
 import { readPolicy, writePolicy } from "@/mocks/policyStore";
 import { readScenario, scenarioNow } from "@/mocks/scenario";
 import { commissionRateForBusiness } from "@/lib/booking";
-import { summarizeLedger as summarizeLedgerEntries } from "@/lib/ledger";
+import { refundLedgerEntries, summarizeLedger as summarizeLedgerEntries } from "@/lib/ledger";
+import { applyBookingTransition, findAvailableBookingSlot } from "@/lib/bookingOperations";
+import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { invalidateBusinessCache } from "@/lib/businessCache";
 import { invalidateHomeCache } from "@/lib/homeCache";
 import type {
@@ -27,6 +29,7 @@ import type {
   SettlementReversalRecord,
 } from "@/types/models";
 import type {
+  AdminBookingUpdate,
   AdminBusinessUpdate,
   AdminCategoryInput,
   AdminFinanceOverview,
@@ -38,7 +41,7 @@ import type {
   RecordSettlementInput,
   ReverseSettlementInput,
 } from "../types";
-import { mockBusinessManagementService } from "../management/mock";
+import { mockBusinessManagementService, validBusinessPatch } from "../management/mock";
 import { adminReady, currentSession, requireAdmin } from "./shared";
 
 const icons: CategoryIcon[] = ["grid", "barbell", "scissors", "heart", "car"];
@@ -161,9 +164,7 @@ export const mockAdminService: AdminService = {
     return ready(() => {
       const current = findBusinessDetail(businessId);
       if (!current) invalid("admin:not_found");
-      const name = input.name?.trim() ?? current.name;
-      const category = input.category?.trim() ?? current.category;
-      if (!name || !category) invalid();
+      const patched = validBusinessPatch(current, input);
       const status = input.status ?? current.status ?? "active";
       if (status !== "active" && status !== "inactive") invalid();
       const override = input.commissionRateOverride === undefined
@@ -176,13 +177,11 @@ export const mockAdminService: AdminService = {
         : input.cancellationPolicy ?? undefined;
       if (cancellationPolicy) validateCancellationPolicy(cancellationPolicy);
       const updated: BusinessDetail = {
-        ...current,
-        name,
-        category,
+        ...patched,
         status,
         commissionRateOverride: override,
         cancellationPolicy,
-        commissionRate: commissionRateForBusiness({ ...current, commissionRateOverride: override }, readPolicy()),
+        commissionRate: commissionRateForBusiness({ ...patched, commissionRateOverride: override }, readPolicy()),
       };
       writeBusinessDetail(updated);
       invalidateBusinessCache();
@@ -200,13 +199,26 @@ export const mockAdminService: AdminService = {
       const account = listMockAccounts().find((item) => item.id === userId);
       if (!account) invalid("admin:not_found");
       const name = input.name?.trim() ?? account.name;
+      const phone = input.phone?.trim() ?? account.phone;
       const role = input.role ?? account.role;
-      if (!name || !roles.includes(role)) invalid();
+      if (!name || !roles.includes(role) || (phone && !isValidPhone(phone))) invalid("admin:invalid_user");
+      if (phone && listMockAccounts().some((item) => item.id !== userId
+        && normalizePhone(item.phone) === normalizePhone(phone))) invalid("admin:phone_exists");
+      const businessId = input.businessId === undefined ? account.businessId ?? null : input.businessId;
+      if (businessId && !findBusinessDetail(businessId)) invalid("admin:invalid_business");
       const session = currentSession();
       if (account.id === session.userId && (input.active === false || (input.role != null && input.role !== "admin"))) {
         invalid("admin:self_protected");
       }
-      const updated = { ...account, name, role, cityId: input.cityId ?? account.cityId, active: input.active ?? account.active ?? true };
+      const updated = {
+        ...account,
+        name,
+        phone,
+        role,
+        cityId: input.cityId ?? account.cityId,
+        businessId,
+        active: input.active ?? account.active ?? true,
+      };
       saveMockAccount(updated);
       invalidateHomeCache();
       return userPayload(updated);
@@ -294,6 +306,65 @@ export const mockAdminService: AdminService = {
     return ready(() => readScenario() === "empty"
       ? []
       : [...readBookings()].sort((a, b) => b.startsAt.localeCompare(a.startsAt)));
+  },
+
+  updateBooking(businessId: string, bookingId: string, input: AdminBookingUpdate): MaybePromise<Booking> {
+    requireAdmin();
+    return ready(() => {
+      const stored = readBookings();
+      const booking = stored.find((item) => item.id === bookingId && item.businessId === businessId);
+      const detail = findBusinessDetail(businessId);
+      if (!booking || !detail) invalid("admin:not_found");
+      const startsAt = input.startsAt ?? booking.startsAt;
+      if (Number.isNaN(new Date(startsAt).getTime())) invalid("admin:invalid_booking");
+      const customerName = input.customerName?.trim() ?? booking.customerName ?? booking.customerId;
+      if (!customerName) invalid("admin:invalid_booking");
+      const customerPhone = input.customerPhone === undefined
+        ? booking.customerPhone
+        : input.customerPhone?.trim() || undefined;
+      if (customerPhone && !isValidPhone(customerPhone)) invalid("admin:invalid_phone");
+      const staffId = input.staffId === undefined ? booking.staffId : input.staffId ?? undefined;
+      if (staffId && !detail.staff?.some((member) => member.id === staffId && member.active)) {
+        invalid("admin:invalid_staff");
+      }
+      let nextStartsAt = startsAt;
+      let nextEndsAt = booking.endsAt;
+      if (startsAt !== booking.startsAt || staffId !== booking.staffId) {
+        const services = booking.items.length > 0
+          ? booking.items.map((item) => item.serviceSnapshot)
+          : [booking.serviceSnapshot];
+        const slot = findAvailableBookingSlot({
+          business: detail,
+          services,
+          startsAt,
+          staffId,
+          serverTime: scenarioNow(),
+          bookings: stored.filter((item) => item.id !== booking.id),
+        });
+        if (!slot) invalid("booking:slot_unavailable");
+        nextStartsAt = slot.startsAt;
+        nextEndsAt = slot.endsAt;
+      }
+      const patched: Booking = {
+        ...booking,
+        startsAt: nextStartsAt,
+        endsAt: nextEndsAt,
+        customerName,
+        customerPhone,
+        staffId,
+      };
+      const status = input.status ?? booking.status;
+      const updated = status === booking.status
+        ? patched
+        : applyBookingTransition(patched, status, "business", scenarioNow());
+      writeBookings(stored.map((item) => item.id === booking.id ? updated : item));
+      if (status !== booking.status && (status === "cancelled" || status === "no_show")) {
+        appendLedgerEntries(refundLedgerEntries(updated, updated.refundedAmount ?? 0, scenarioNow().toISOString()));
+      }
+      invalidateBusinessCache();
+      invalidateHomeCache();
+      return updated;
+    });
   },
 
   updateBookingStatus(businessId: string, bookingId: string, status: Booking["status"]): MaybePromise<Booking> {

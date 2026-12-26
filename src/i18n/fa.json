@@ -534,7 +534,16 @@
       "category": "دسته‌بندی",
       "commissionHint": "خالی گذاشتن نرخ، استفاده از پیش‌فرض پلتفرم برای نوبت‌های جدید",
       "cancellation": "قوانین لغو",
-      "usePlatformPolicy": "استفاده از پیش‌فرض پلتفرم"
+      "usePlatformPolicy": "استفاده از پیش‌فرض پلتفرم",
+      "location": "مکان و تماس",
+      "editLocation": "ویرایش آدرس، مکان و پین",
+      "address": "آدرس",
+      "phone": "تلفن",
+      "about": "درباره کسب‌وکار",
+      "mapPin": "برچسب پین",
+      "latitude": "عرض جغرافیایی",
+      "longitude": "طول جغرافیایی",
+      "horizon": "افق رزرو (روز)"
     },
     "users": {
       "title": "مدیریت کاربران",
@@ -542,7 +551,9 @@
       "roleCustomer": "مشتری",
       "roleBusiness": "صاحب کسب‌وکار",
       "roleStaff": "همکار",
-      "roleAdmin": "ادمین"
+      "roleAdmin": "ادمین",
+      "business": "کسب‌وکار",
+      "phone": "شماره موبایل"
     },
     "locations": {
       "title": "مدیریت مناطق",
@@ -572,7 +583,12 @@
       "startsAt": "شروع",
       "deposit": "بیعانه",
       "paid": "پرداخت‌شده",
-      "save": "به‌روزرسانی وضعیت"
+      "save": "به‌روزرسانی نوبت",
+      "customerName": "نام مشتری",
+      "customerPhone": "موبایل مشتری",
+      "staff": "همکار",
+      "anyStaff": "بدون همکار",
+      "editHint": "تغییر خدمات، قیمت و snapshot مالی مجاز نیست."
     },
     "finance": {
       "title": "گردش مالی پلتفرم",
