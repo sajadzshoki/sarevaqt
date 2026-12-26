@@ -3,6 +3,7 @@ import { useLocation } from "react-router";
 import { Button } from "@/components/base/Button";
 import { Dialog } from "@/components/base/Dialog";
 import { ErrorState } from "@/components/base/ErrorState";
+import { Input } from "@/components/base/Input";
 import { Select } from "@/components/base/Select";
 import { Skeleton } from "@/components/base/Skeleton";
 import { useSession } from "@/composables/session";
@@ -15,13 +16,14 @@ export function CitySelectionGate() {
   const { session, update } = useSession();
   const { cities, loading, error, reload } = useLocations(session.cityId);
   const [cityId, setCityId] = useState(session.cityId);
+  const [name, setName] = useState(session.name ?? "");
 
   if (session.citySelected || location.pathname.startsWith("/admin")) return null;
 
   const save = (event: FormEvent) => {
     event.preventDefault();
     if (!cityId) return;
-    update({ cityId, neighborhoodId: null, citySelected: true });
+    update({ name: name.trim(), cityId, neighborhoodId: null, citySelected: true });
   };
 
   return (
@@ -40,6 +42,14 @@ export function CitySelectionGate() {
         <ErrorState message={t("common.error")} retryLabel={t("common.retry")} onRetry={reload} />
       ) : (
         <form className="flex flex-col gap-4" onSubmit={save}>
+          <Input
+            label={t("profile.location.fullNameLabel")}
+            placeholder={t("profile.location.fullNamePlaceholder")}
+            helperText={t("profile.location.fullNameHint")}
+            autoComplete="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
           <Select
             label={t("profile.location.cityLabel")}
             options={cities.map((city) => ({ value: city.id, label: city.name }))}

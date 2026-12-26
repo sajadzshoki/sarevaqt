@@ -1,7 +1,9 @@
+import { IconArrowLeft, IconKey, IconMessageCircle } from "@tabler/icons-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/base/Button";
 import { Input } from "@/components/base/Input";
+import { Logo } from "@/components/base/Logo";
 import { PageHeader } from "@/components/base/PageHeader";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
@@ -35,10 +37,7 @@ export function LoginScreen() {
     try {
       if (method === "otp") {
         const request = await Promise.resolve(authService.requestOtp(phone));
-        const query = new URLSearchParams({
-          requestId: request.requestId,
-          phone: normalizePhone(phone),
-        });
+        const query = new URLSearchParams({ requestId: request.requestId, phone: normalizePhone(phone) });
         if (returnTo) query.set("returnTo", returnTo);
         navigate(`/auth/otp?${query.toString()}`);
       } else {
@@ -48,13 +47,7 @@ export function LoginScreen() {
       }
     } catch (reason) {
       const code = reason instanceof Error ? reason.message : "";
-      setError(
-        t(
-          code === "auth: invalid_credentials" || code === "auth: account_not_found"
-            ? "auth.invalidCredentials"
-            : "auth.authError",
-        ),
-      );
+      setError(t(code === "auth: invalid_credentials" || code === "auth: account_not_found" ? "auth.invalidCredentials" : "auth.authError"));
     } finally {
       setBusy(false);
     }
@@ -63,62 +56,23 @@ export function LoginScreen() {
   return (
     <section className="flex flex-col gap-5">
       <PageHeader title={t("auth.loginTitle")} onBack={goBack} titleClassName="text-center" />
-      <form className="flex flex-col gap-4" onSubmit={submit}>
-        <Input
-          label={t("auth.phoneLabel")}
-          placeholder={t("auth.phonePlaceholder")}
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-          inputMode="tel"
-          autoComplete="tel"
-          dir="ltr"
-        />
-        {method === "password" ? (
-          <Input
-            label={t("auth.passwordLabel")}
-            placeholder={t("auth.passwordPlaceholder")}
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="current-password"
-            dir="ltr"
-          />
-        ) : null}
-        {error ? (
-          <p role="alert" className="text-small text-danger">
-            {error}
-          </p>
-        ) : null}
-        <Button type="submit" block disabled={busy}>
-          {busy
-            ? t("common.loading")
-            : method === "otp"
-              ? t("auth.sendOtp")
-              : t("auth.loginWithPassword")}
+      <div className="flex justify-center"><Logo /></div>
+      <form className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-card" onSubmit={submit}>
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("auth.loginMethod")}>
+          <Button type="button" variant={method === "otp" ? "primary" : "soft"} size="sm" onClick={() => { setMethod("otp"); setError(""); }}>
+            <IconMessageCircle className="icon-md" aria-hidden="true" />{t("auth.otpMethod")}
+          </Button>
+          <Button type="button" variant={method === "password" ? "primary" : "soft"} size="sm" onClick={() => { setMethod("password"); setError(""); }}>
+            <IconKey className="icon-md" aria-hidden="true" />{t("auth.passwordMethod")}
+          </Button>
+        </div>
+        <Input label={t("auth.phoneLabel")} placeholder={t("auth.phonePlaceholder")} value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" />
+        {method === "password" ? <Input label={t("auth.passwordLabel")} placeholder={t("auth.passwordPlaceholder")} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" dir="ltr" /> : null}
+        {error ? <p role="alert" className="rounded-md bg-danger-bg p-3 text-small text-danger">{error}</p> : null}
+        <Button type="submit" size="lg" block disabled={busy} iconEnd={<IconArrowLeft className="icon-md" aria-hidden="true" />}>
+          {busy ? t("common.loading") : method === "otp" ? t("auth.sendOtp") : t("auth.loginWithPassword")}
         </Button>
       </form>
-      <div className="grid grid-cols-2 gap-2">
-        <Button
-          variant={method === "otp" ? "primary" : "soft"}
-          size="sm"
-          onClick={() => {
-            setMethod("otp");
-            setError("");
-          }}
-        >
-          {t("auth.otpMethod")}
-        </Button>
-        <Button
-          variant={method === "password" ? "primary" : "soft"}
-          size="sm"
-          onClick={() => {
-            setMethod("password");
-            setError("");
-          }}
-        >
-          {t("auth.passwordMethod")}
-        </Button>
-      </div>
       <p className="text-center text-small text-text-muted">{t("auth.roleHint")}</p>
     </section>
   );

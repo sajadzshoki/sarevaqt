@@ -185,7 +185,12 @@ export function DevPanel({
               <ThemeIcon className="icon-sm" aria-hidden="true" />
               {t(theme === "dark" ? "preview.light" : "preview.dark")}
             </button>
-            <p className="px-3 text-small text-on-tool">{t("dev.otpCode")}</p>
+            <div className="flex flex-col gap-1 px-3 text-small text-on-tool">
+              <p>{t("dev.otpCode")}</p>
+              <p>{t("dev.testOtp")}</p>
+              <p>{t("dev.adminPhone")}</p>
+              <p>{t("dev.adminPassword")}</p>
+            </div>
             <label className={labelClass}>
               {t("dev.scenario")}
               <select
