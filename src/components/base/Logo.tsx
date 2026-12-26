@@ -1,7 +1,12 @@
 import { t } from "@/i18n";
 
+interface LogoProps {
+  /** Home uses the orange wordmark; other surfaces keep the standard text colour. */
+  accent?: boolean;
+}
+
 /** Violet calendar with an orange check, next to «سر وقت». The only custom SVG in the app. */
-export function Logo() {
+export function Logo({ accent = false }: LogoProps) {
   return (
     <span className="inline-flex items-center gap-2">
       <svg viewBox="0 0 32 32" className="size-8" aria-hidden="true" fill="none">
@@ -24,7 +29,7 @@ export function Logo() {
           strokeLinejoin="round"
         />
       </svg>
-      <span className="text-title text-text">{t("app.name")}</span>
+      <span className={accent ? "whitespace-nowrap text-title text-accent" : "whitespace-nowrap text-title text-text"}>{t("app.name")}</span>
     </span>
   );
 }

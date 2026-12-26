@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { Input } from "@/components/base/Input";
+import { BusinessAboutField } from "@/components/management/BusinessAboutField";
 import { BusinessLocationEditor, type BusinessLocationValue } from "@/components/management/BusinessLocationEditor";
 import { BusinessMediaInputs, type BusinessDocumentDraft } from "@/components/management/BusinessMediaInputs";
 import { ManagementPanel } from "@/components/management/ManagementPanel";
@@ -16,6 +17,7 @@ interface SettingsDraft {
   name: string;
   category: string;
   address: string;
+  about: string;
   phone: string;
   logoUrl: string;
   location: BusinessLocationValue;
@@ -37,6 +39,7 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
     name: business.name,
     category: business.category,
     address: business.address,
+    about: business.about,
     phone: business.phone ?? "",
     logoUrl: business.logoUrl ?? "",
     location: {
@@ -63,6 +66,7 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
   const [name, setName] = useState(initialDraft.name);
   const [category, setCategory] = useState(initialDraft.category);
   const [address, setAddress] = useState(initialDraft.address);
+  const [about, setAbout] = useState(initialDraft.about);
   const [phone, setPhone] = useState(initialDraft.phone);
   const [logoUrl, setLogoUrl] = useState(initialDraft.logoUrl);
   const [location, setLocation] = useState<BusinessLocationValue>(initialDraft.location);
@@ -75,7 +79,7 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
-  const draft: SettingsDraft = { name, category, address, phone, logoUrl, location, horizon, commission, images, documents };
+  const draft: SettingsDraft = { name, category, address, about, phone, logoUrl, location, horizon, commission, images, documents };
   const currentSignature = signature(draft);
   const dirty = currentSignature !== baseline;
 
@@ -88,6 +92,7 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
         name,
         category,
         address,
+        about,
         phone,
         provinceId: location.provinceId,
         cityId: location.cityId,
@@ -122,6 +127,7 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
         <Input label={t("manage.panel.name")} value={name} onChange={(event) => { setName(event.target.value); setSaved(false); }} />
         <Input label={t("manage.panel.category")} value={category} onChange={(event) => { setCategory(event.target.value); setSaved(false); }} />
         <Input label={t("manage.panel.address")} value={address} onChange={(event) => { setAddress(event.target.value); setSaved(false); }} />
+        <BusinessAboutField value={about} onChange={(next) => { setAbout(next); setSaved(false); }} />
         <Input label={t("manage.panel.phone")} value={phone} onChange={(event) => { setPhone(event.target.value); setSaved(false); }} dir="ltr" />
         {bookingMode ? (
           <div className={isAdmin ? "grid grid-cols-2 gap-3" : "grid grid-cols-1 gap-3"}>
@@ -176,7 +182,7 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
         </>
       ) : null}
       {dirty || saving ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-app border-t border-border bg-glass shadow-float backdrop-blur-glass">
+        <div className="fixed inset-x-0 bottom-nav-offset z-30 mx-auto w-full max-w-app border-t border-border bg-glass shadow-float backdrop-blur-glass">
           <div className="flex items-center gap-3 px-4 pb-safe pt-3">
             <p className="min-w-0 flex-1 text-small text-text-muted">{t(dirty ? "manage.panel.unsaved" : "manage.panel.settingsSaved")}</p>
             <Button onClick={() => void save()} disabled={!dirty || saving}>

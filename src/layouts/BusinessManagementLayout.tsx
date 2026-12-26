@@ -1,9 +1,9 @@
 import {
   IconCalendarEvent,
   IconCalendarEventFilled,
+  IconDots,
   IconHome,
   IconHomeFilled,
-  IconPackage,
   IconSettings,
   IconSettingsFilled,
   IconUsers,
@@ -18,16 +18,22 @@ import { homeForRole, loginPath } from "@/lib/routes";
 import { businessManagementService } from "@/services";
 import type { BusinessStatus } from "@/types/models";
 
+const settingsItem: NavItem = {
+  id: "settings",
+  label: t("manage.nav.settings"),
+  icon: IconSettings,
+  activeIcon: IconSettingsFilled,
+};
+
 const navItems: NavItem[] = [
   { id: "home", label: t("manage.nav.home"), icon: IconHome, activeIcon: IconHomeFilled },
   { id: "appointments", label: t("manage.nav.appointments"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
   { id: "customers", label: t("manage.nav.customers"), icon: IconUsers },
   { id: "finance", label: t("manage.nav.finance"), icon: IconWallet },
-  { id: "packages", label: t("manage.nav.packages"), icon: IconPackage },
-  { id: "settings", label: t("manage.nav.settings"), icon: IconSettings, activeIcon: IconSettingsFilled },
+  { id: "more", label: t("manage.nav.more"), icon: IconDots },
 ];
 
-const panelSections = new Set(["settings", "services", "schedule", "staff", "appointments", "customers", "finance", "packages"]);
+const panelSections = new Set(["settings", "services", "schedule", "staff", "appointments", "customers", "finance", "packages", "more"]);
 
 /**
  * Business management is a protected role boundary. The navigation and page
@@ -45,14 +51,19 @@ export function BusinessManagementLayout() {
 
   useEffect(() => {
     let active = true;
-    setApproval(null);
-    if (!isNewBusiness && businessId) {
-      void Promise.resolve(businessManagementService.getBusiness(businessId)).then((business) => {
-        if (active) setApproval({ id: businessId, status: business.status ?? "approved" });
-      }).catch(() => {
+    void Promise.resolve()
+      .then(() => {
+        if (!active) return null;
+        setApproval(null);
+        if (isNewBusiness || !businessId) return null;
+        return businessManagementService.getBusiness(businessId);
+      })
+      .then((business) => {
+        if (active && business) setApproval({ id: businessId, status: business.status ?? "approved" });
+      })
+      .catch(() => {
         if (active) setApproval({ id: businessId, status: null });
       });
-    }
     return () => { active = false; };
   }, [businessId, isNewBusiness]);
 
@@ -75,7 +86,7 @@ export function BusinessManagementLayout() {
   const locked = !approvalReady || approvalStatus === "pending" || approvalStatus === "suspended"
     || (rejected && session.role === "staff");
   const items = rejected
-    ? [navItems.find((item) => item.id === "settings")!]
+    ? [settingsItem]
     : session.role === "staff"
       ? [
           navItems[0]!,
@@ -83,7 +94,11 @@ export function BusinessManagementLayout() {
           { id: "schedule", label: t("manage.quick.schedule"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
         ]
       : navItems;
-  const active = items.some((item) => item.id === section) ? section : "home";
+  const active = items.some((item) => item.id === section)
+    ? section
+    : section === "settings" || section === "packages"
+      ? items.some((item) => item.id === "more") ? "more" : "settings"
+      : "home";
   const changeNav = (next: string) => {
     if (next === "home") {
       navigate("/business");

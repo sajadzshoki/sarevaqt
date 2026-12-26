@@ -23,7 +23,7 @@ export function Carousel<T>({ items, renderItem, getKey, label, className, itemC
       )}
     >
       {items.map((item, index) => (
-        <li key={getKey?.(item, index) ?? index} className={cn("shrink-0 snap-start", itemClassName)}>
+        <li key={getKey?.(item, index) ?? index} className={cn("flex shrink-0 snap-start", itemClassName)}>
           {renderItem(item, index)}
         </li>
       ))}

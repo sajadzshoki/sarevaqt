@@ -1,17 +1,40 @@
 # Progress
 
-**Phase:** Front-end work complete for the approved BIZ/ADM/FIN scope and Phase 7 mock scope; physical-device, real-API and undecided package questions remain open.
+**Phase:** Mock front-end implementation is present for the approved BIZ/ADM/FIN scope and Phase 7 scope. The handoff has real ESLint and external-verification gaps; physical-device, real-API, real-payment and undecided package questions remain open.
 The roadmap now distinguishes verified mock workflows from open items instead of treating whole
 BIZ/ADM/FIN groups as complete. The approved mobile UI lock and admin desktop are preserved.
 The real API-server contract was expressly deferred; OQ-17 final package contents and the price/duration
-matrix remain undecided, and OQ-23 server-side privacy enforcement remains open. OQ-18..22 are reviewed
-as front-end decisions only; no native Android distribution or backend implementation is claimed.
+matrix remain undecided, and OQ-23 server-side privacy enforcement remains open. OQ-18..22 are
+resolved in `open-questions.md`; no native Android distribution or backend implementation is claimed.
 
 ## Changes (newest on top)
 
-- 2026-12-24 — The requested 19-point UI polish pass is documented in `docs/ui-polish-19.md`.
-  Implementation and per-item 390px light/dark verification are pending; no item is marked verified
-  by this docs-first update.
+> Only the first entry below is the current handoff audit. All later entries are historical; their old
+> gate counts and PASS claims are not current proof. Entries dated 2026-12-26 are also future-dated
+> relative to this 2026-12-24 audit and remain unverified notes.
+
+- 2026-12-24 — **Handoff code/docs audit and current verification.** No app code was changed for the
+  handoff. Current code was inspected against features, architecture, data model, booking rules,
+  design-system and checklists; stale Nuxt/430px/animated-header/solid-nav/image-carousel statements
+  were corrected or marked historical. Fresh checks: TypeScript PASS; Vitest **43 files / 168 tests**
+  PASS; `build:preview` PASS; `git diff --check` PASS. Full `npx eslint .` **FAIL: 536 problems
+  (533 errors, 3 warnings)**; changed TS/TSX files alone **177 problems (176 errors, 1 warning)**.
+  Corrected current browser script produced **44 UI captures** at 390px in both themes; BottomNav
+  **26 records**, nav blur **2 themes**, static header **2 themes**, and roles **3 scenarios** also
+  passed. Favorites equal-height measurement remains open. The reduced dev drawer and legacy `verified`
+  behavior were re-audited against source; `docs/backlog.md` now itemizes all 61 unchecked/partial
+  launch-checklist requests. `docs/handoff.md` and `docs/backlog.md` are the current entry points; old
+  reports below are historical and must not be used as current proof.
+
+- 2026-12-24 — **Historical 19-point report (superseded by the handoff audit above):** The requested 19-point UI polish pass is documented in `docs/ui-polish-19.md` and
+  implemented. All 19 items passed browser interaction/DOM checks and visual review at 390px in
+  light and dark themes; 44 untracked screenshots and measurements are in `artifacts/ui-polish-19/`,
+  with the per-number report at `artifacts/ui-polish-19/report.md`. Final gates passed: TypeScript,
+  JSON parsing, `git diff --check`, **42 Vitest files / 164 tests**, and preview/API/Myket/Bazaar
+  builds. ESLint passes for every other changed TS/TSX file; five legacy files retain 177 errors /
+  1 warning versus 179 errors / 1 warning at baseline, so there is no lint increase. Verification is
+  mock-browser scope only; no real backend, payment, publication, store-account, or physical-device
+  claim is made.
 
 - 2026-12-24 — B–D UI audit follow-up implemented in separate B/C/D commits after the docs-first
   scope update; Group A remains closed at commit `37e0048`. B adds scoped weekday schedule/break

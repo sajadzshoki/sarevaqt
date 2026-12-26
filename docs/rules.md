@@ -7,8 +7,9 @@ the scope in [features.md](./features.md), phase status in [progress.md](./progr
 
 The scope is [features.md](features.md) — not a fixed number of screens. Features are built phase
 by phase per [roadmap.md](roadmap.md); a new or changed feature is written into features.md first.
-The three finished screens (Home, Business Page, Business Management) are approved and are the
-visual source of truth: refactor them, never restyle them (decisions D1–D2).
+The three finished screens (Home, Business Page, Business Management) are the approved visual
+baseline (D1–D2). Later explicit corrections, including D106/D107, govern the current UI; do not
+restyle unrelated areas or restore superseded header/category behavior.
 
 ## 2. Stack
 
@@ -29,10 +30,10 @@ src/
   components/base/       shared components and UI-kit primitives (design-system.md §9, §11–§12)
   components/dev/        lazy dev panel and `/dev/ui` gallery (never in API production)
   components/<feature>/  feature components
-  screens/ (→ pages/)    route screens; pages only compose
+  screens/               current route screens (old pages/ notes are historical)
   App.tsx                shell
-Phase 1 adds: layouts/ (app, auth, admin), services/<domain>/ (+ mock|api), mocks/,
-composables/, middleware/ (route guards), types/
+Current additions: layouts/ (app, auth, admin), services/<domain>/ (+ mock|api), mocks/,
+composables/, router/service guards in ProtectedLayout and services, types/
 ```
 
 ## 4. Language and direction
@@ -59,7 +60,7 @@ composables/, middleware/ (route guards), types/
 - Type: `text-hero|title|section|body|small|figure` only. Icons: `icon-sm|md|lg|xl` only.
 - Theme switches on `<html data-theme="dark">`; components never branch on theme, tokens do.
 - Minimum touch target 44px for anything pressable.
-- Mobile-first. App column `max-w-app` (430px). Must hold from 360px to 430px.
+- Mobile-first. App column `max-w-app` (470px via `--container-app`). Must hold from 360px to 470px.
 - Scrolling content ends with `pb-nav` or `pb-cta`; bars use `pb-safe` / `pt-safe`.
 
 ## 6. Components
@@ -78,23 +79,25 @@ composables/, middleware/ (route guards), types/
 - **UI never imports JSON and never calls `fetch` directly.** Screens call composables; the old
   `src/data` imports are removed. Dev-only fixtures live behind the lazy dev-panel composable.
 - Mock data: realistic Persian JSON shaped like the future API, stable ids, ISO 8601 dates
-  relative to today, edge cases included. Mock writes persist in localStorage and can be reset.
+  relative to today, edge cases included. Mock writes persist in localStorage; reset through the
+  mock store/test setup, not a control in the reduced dev drawer.
 - Enums (`status`, amenity keys, category icon keys) map to labels/icons in the UI.
 - Media paths resolve through `mediaUrl()`; a CDN base later is a one-line change.
 
 ## 8. Modes
 
 Runtime config, never by editing code: `dev` (mock + dev panel), `dev:api` (api + panel),
-`build:preview` (mock + panel, for a real phone), `build` (api, panel off). In `build`, mocks,
-the dev panel/gallery and their dev-only messages must not be in the bundle — verify by inspecting
-`dist/`. The API-production transform uses a base-only `fa.json` module; other modes keep all messages.
+`build:preview` (mock + panel), and `build`/`build:myket`/`build:bazaar` (API-family, panel off).
+The API-family config is intended to exclude mocks, the dev panel/gallery and dev-only messages;
+current artifact scans were not rerun for this handoff, so verify `dist/` before release. The
+API-production transform uses a base-only `fa.json` module; mock/preview keeps all messages.
 
 ## 9. Dev panel
 
-The dev panel is a collapsible edge drawer, visually separate from the app and lazy loaded —
-role and test user, theme, selected city, data scenario (normal/empty/error/slow), reset mock
-data, jump to any route, simulate booking notification, payment success/failure, custom "now".
-It is excluded from `build`; add to it when a flow is tedious to reach.
+The dev panel is a collapsible edge drawer, visually separate from the app and lazy loaded. The
+current drawer contains role/test-user switching, theme and release store/version simulation only.
+Selected city, scenarios, reset, arbitrary route jump, booking/notification/payment simulation and
+custom "now" are historical controls, not current UI. It is disabled in API-family builds.
 
 ## 10. Formatting
 
@@ -109,7 +112,7 @@ All through `src/lib/format.ts`, never by hand:
 
 - Tabler icons only, used with restraint. Outline by default.
 - Filled + gradient only for category tiles and quick-access tiles (health is pink-red).
-- The only custom SVG is the «سر وقت» logo mark.
+- The «سر وقت» logo mark and the measured BottomNav pill/notch path are deliberate custom SVGs.
 
 ## 12. Motion and accessibility
 
@@ -125,10 +128,13 @@ Full detail in design-system.md §8. The hard rules:
 
 ## 13. State
 
-Pinia-equivalent state only for truly shared state: session, role, selected city. Filters, tabs
+React context only for truly shared state: session, role, selected city (D15). Filters, tabs
 and pagination live in the URL; the rest is local component state.
 
 ## 14. Quality gates
+
+These are the gates for new work. The current handoff is explicitly **partial** because full ESLint
+fails; that debt is recorded in `handoff.md`/`backlog.md`, not hidden or treated as a passing gate.
 
 A task is done only when: it works, all states exist (skeleton, empty, error, no-results — both
 themes), typecheck and lint pass, the build passes, roadmap and progress are updated, and any
@@ -158,7 +164,9 @@ colour/all transitions (see `eslint.config.js`).
 
 - Name is «سر وقت» everywhere (images say «نوبتی»).
 - Copy, numbers and item order follow the brief.
-- **Hero follows the reference image:** illustration on the physical right, headline hugging the left edge.
+- **Current Home hero:** headline on the physical right and calendar illustration on the physical left;
+  the header wordmark is static at the right in RTL. Earlier reference-image/animated-header wording is
+  superseded by the current code and D106/D107.
 - The management business card, the income card and today's stats are laid out right to left in the
   order the brief lists them, which mirrors the reference images for those three blocks.
 - Rating, review count, category and distance of «سالن زیبایی آریا» are the same on all three

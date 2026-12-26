@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
-type Variant = "cta" | "primary" | "soft" | "accent" | "promo";
+type Variant = "cta" | "primary" | "soft" | "accent" | "promo" | "danger";
 type Size = "sm" | "md" | "lg";
 
 // Weight belongs to the variant: `soft` is quiet, everything else is bold.
@@ -11,6 +11,7 @@ const variantClass: Record<Variant, string> = {
   soft: "border border-border bg-gradient-button-soft text-on-soft",
   accent: "bg-gradient-button-accent font-bold text-on-primary",
   promo: "bg-gradient-button-promo font-bold text-on-promo-action",
+  danger: "bg-danger font-bold text-on-primary",
 };
 
 // `sm` is visually 36px; the ::after extends the touch target to 44px.

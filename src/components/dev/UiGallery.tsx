@@ -383,6 +383,8 @@ function GalleryContent({ theme, onToggleTheme, onBack }: UiGalleryProps) {
               name={t("devUi.businessName")}
               imageUrl={ariaCover}
               logoUrl="/media/businesses/aria-logo.png"
+              services={[t("devUi.serviceMakeup"), t("devUi.serviceNails"), t("devUi.serviceHaircut")]}
+              isOpen
               rating={formatDecimal(4.9)}
               ratingLabel={t("common.ratingLabel", { rating: formatDecimal(4.9) })}
               distance={t("common.distance", { value: formatDecimal(1.6) })}

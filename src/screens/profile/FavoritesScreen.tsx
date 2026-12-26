@@ -79,7 +79,7 @@ export function FavoritesScreen() {
         onChange={setModeFilter}
       />
       {loading ? (
-        <div aria-busy="true" aria-label={t("common.loading")} className="grid gap-3">
+        <div aria-busy="true" aria-label={t("common.loading")} className="grid grid-cols-2 gap-3">
           <Skeleton className="h-32 w-full rounded-lg" />
           <Skeleton className="h-32 w-full rounded-lg" />
         </div>
@@ -97,7 +97,7 @@ export function FavoritesScreen() {
           }
         />
       ) : (
-        <ul className="grid gap-3">
+        <ul className="grid grid-cols-2 gap-3">
           {filtered.map((item) => {
             const mode = item.mode ?? "booking";
             return (
@@ -106,6 +106,8 @@ export function FavoritesScreen() {
                   name={item.name}
                   imageUrl={mediaUrl(item.coverUrl)}
                   logoUrl={item.logoUrl}
+                  services={item.serviceNames}
+                  isOpen={item.isOpen}
                   rating={formatDecimal(item.rating)}
                   ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
                   distance={t("common.distance", { value: formatDecimal(item.distanceKm) })}

@@ -54,12 +54,12 @@ export function OtpCodeInput({ value, onChange, disabled, autoFocus, invalid, la
           <input
             key={index}
             ref={(element) => { inputs.current[index] = element; }}
-            className={cn("ui-field h-14 min-w-0 px-0 text-center text-figure tabular-nums", invalid && "border-danger")}
+            className={cn("ui-field h-14 min-w-0 px-0 text-center text-figure tabular-nums placeholder:text-small placeholder:text-text-muted/50", invalid && "border-danger")}
             type="text"
             inputMode="numeric"
             autoComplete={index === 0 ? "one-time-code" : "off"}
             aria-label={`${label} ${formatDigits(index + 1)}`}
-            placeholder={`${label} ${formatDigits(index + 1)}…`}
+            placeholder="0"
             maxLength={index === 0 ? 4 : 1}
             value={digit}
             autoFocus={autoFocus && index === 0}

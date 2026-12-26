@@ -9,6 +9,7 @@ import {
   IconFileText,
   IconGift,
   IconHistory,
+  IconHeadset,
   IconInfoCircle,
   IconLayoutDashboard,
   IconLayoutSidebarRight,
@@ -68,6 +69,7 @@ const groups: AdminNavGroup[] = [
     { to: "/admin/content/about", label: "دربارهٔ سر وقت", icon: IconInfoCircle },
     { to: "/admin/content/terms", label: "قوانین و مقررات", icon: IconFileText },
     { to: "/admin/content/privacy", label: "حریم خصوصی", icon: IconShieldCheck },
+    { to: "/admin/support", label: "پشتیبانی و سوالات متداول", icon: IconHeadset },
   ] },
   { label: "انتشار", items: [
     { to: "/admin/app-versions", label: "نسخه‌های اپ", icon: IconRefresh },

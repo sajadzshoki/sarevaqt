@@ -67,12 +67,6 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
     queryStringRef.current = queryString;
   }, [result, queryString]);
 
-  // Keep the accumulated pages and the reading position when a detail route is opened.
-  useEffect(() => () => {
-    const current = resultRef.current;
-    if (current) searchCache.set(queryStringRef.current, { result: current, scrollY: window.scrollY });
-  }, []);
-
   useEffect(() => {
     let active = true;
     const version = ++requestVersion.current;
@@ -172,6 +166,14 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
     setSearchParams(clearDiscoveryFilterParams(searchParams, cityId), { replace: true });
   };
 
+  const openBusiness = (businessId: string) => {
+    // Capture before the route transition can scroll the detail page to zero.
+    const current = resultRef.current;
+    const scrollY = window.scrollY;
+    if (current) searchCache.set(queryStringRef.current, { result: current, scrollY });
+    onOpenBusiness(businessId);
+  };
+
   const categories = result?.categories ?? [];
   const neighborhoods = result?.neighborhoods ?? locationNeighborhoods;
   const businesses = result?.businesses ?? [];
@@ -266,6 +268,8 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
                     name={item.name}
                     imageUrl={mediaUrl(item.coverUrl)}
                     logoUrl={item.logoUrl}
+                    services={item.serviceNames}
+                    isOpen={item.isOpen}
                     rating={formatDecimal(item.rating)}
                     ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
                     distance={session.lat != null && session.lng != null
@@ -273,7 +277,7 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
                       : neighborhoods.find((neighborhood) => neighborhood.id === item.neighborhoodId)?.name ?? ""}
                     favorite={favorites.has(item.id)}
                     onToggleFavorite={() => toggle(item.id)}
-                    onOpen={() => item.hasDetail && onOpenBusiness(item.id)}
+                    onOpen={() => item.hasDetail && openBusiness(item.id)}
                   />
                 </li>
               ))}

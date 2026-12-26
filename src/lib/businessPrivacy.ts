@@ -88,6 +88,7 @@ export function projectBusinessSummaryPrivacy(summary: BusinessSummary): Busines
     ...(summary.mode == null ? {} : { mode: summary.mode }),
     ...(summary.isVerified == null ? {} : { isVerified: summary.isVerified }),
     ...(summary.isOpen == null ? {} : { isOpen: summary.isOpen }),
+    ...(summary.serviceNames == null ? {} : { serviceNames: summary.serviceNames }),
     ...(summary.amenities == null ? {} : { amenities: summary.amenities }),
     ...(summary.hasDetail == null ? {} : { hasDetail: summary.hasDetail }),
   };

@@ -88,6 +88,7 @@
   --container-app: 29.375rem; /* 470 */
   --breakpoint-xs: 24rem; /* 384: below this, rows drop their optional chevrons */
   --blur-glass: 20px;
+  --blur-nav: 8px;
 
   /* ---- Motion ---- */
   --ease-*: initial;
@@ -102,9 +103,15 @@
   --dir: 1;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  /* Space the last content needs to scroll clear of the bottom nav / sticky CTA. */
-  --nav-clearance: 6.5rem;
+  --business-card-photo-height: 7rem; /* 112px — identical in every business card */
+  /* Space the last content needs to scroll clear of the raised nav orb and sticky CTA. */
+  --nav-clearance: 7.5rem;
   --cta-clearance: 6.5rem;
+  --nav-border: color-mix(in srgb, var(--color-primary) 32%, var(--color-border));
+  --gradient-nav-orb: linear-gradient(135deg, var(--color-accent) 0%, #c45fb5 45%, var(--color-primary) 100%);
+  --gradient-nav-orb-more: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-strong) 100%);
+  --elevation-nav-orb: 0 8px 22px rgba(124, 77, 255, 0.45);
+  --nav-bar-shadow: drop-shadow(0 8px 18px rgba(91, 52, 230, 0.18));
 
   --elevation-card: 0 1px 2px rgba(91, 52, 230, 0.06), 0 8px 24px rgba(91, 52, 230, 0.1);
   --elevation-float: 0 2px 6px rgba(91, 52, 230, 0.08), 0 14px 36px rgba(91, 52, 230, 0.2);
@@ -195,6 +202,8 @@
   --color-icon-from: #b7a4ff;
   --color-icon-to: #7c5cff;
   --color-backdrop: #0d0e11;
+  --nav-border: color-mix(in srgb, var(--color-primary) 38%, var(--color-border));
+  --nav-bar-shadow: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.45));
 
   /* Top highlight + dark drop + a faint violet tint, so surfaces lift off charcoal. */
   --elevation-card: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 10px 28px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(91, 52, 230, 0.10);
@@ -279,6 +288,29 @@
   flex-shrink: 0;
   --icon-stroke: 1.75;
 }
+@utility business-card-photo {
+  block-size: var(--business-card-photo-height);
+  flex-shrink: 0;
+  min-block-size: 0;
+}
+@utility nav-item-icon {
+  inline-size: 1.375rem; /* 22px in-bar outline icon */
+  block-size: 1.375rem;
+  flex-shrink: 0;
+  --icon-stroke: 1.75;
+}
+@utility nav-bar-size {
+  block-size: 4.125rem; /* 66px */
+}
+@utility nav-items-padding {
+  /* BottomNav measures this from the bar width and item count. */
+  padding-inline: var(--nav-items-padding, 0px);
+}
+@utility nav-orb-size {
+  inline-size: 3.25rem; /* 52px */
+  block-size: 3.25rem;
+  flex-shrink: 0;
+}
 
 /* Filled gradient icons (defs rendered once by <IconGradients />). */
 @utility icon-gradient {
@@ -356,6 +388,22 @@
 @utility bg-gradient-orb {
   background-image: var(--gradient-orb);
 }
+@utility bg-gradient-nav-orb {
+  background-image: var(--gradient-nav-orb);
+}
+@utility bg-gradient-nav-orb-more {
+  background-image: var(--gradient-nav-orb-more);
+}
+@utility nav-bar-backdrop {
+  -webkit-backdrop-filter: blur(var(--blur-nav));
+  backdrop-filter: blur(var(--blur-nav));
+}
+@utility nav-bar-shadow {
+  filter: var(--nav-bar-shadow);
+}
+@utility nav-orb-shadow {
+  box-shadow: var(--elevation-nav-orb);
+}
 @utility bg-gradient-cloud {
   background-image: var(--gradient-cloud);
 }
@@ -389,8 +437,11 @@
 @utility pb-cta {
   padding-bottom: calc(var(--cta-clearance) + var(--safe-bottom));
 }
+@utility bottom-nav-offset {
+  bottom: calc(7rem + var(--safe-bottom));
+}
 
-/* ---- Motion: transform and opacity only (the chart line and theme colours are the exceptions) ---- */
+/* ---- Motion: transform and opacity only (the chart line, theme colours, and nav notch/orb are the exceptions) ---- */
 @keyframes enter {
   from {
     opacity: 0;
@@ -465,7 +516,7 @@
   }
 }
 
-/* Tabs and bottom nav: one indicator slides between equal items. Needs --slide-count and --slide-index. */
+/* Tabs only: one underline slides between equal items. BottomNav has its own measured path. */
 @utility slide-indicator {
   inline-size: calc(100% / var(--slide-count));
   transform: translateX(calc(100% * var(--slide-index) * var(--dir)));

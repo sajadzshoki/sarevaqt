@@ -1,6 +1,9 @@
 # Front-end review checklist
 
-Date: 2026-12-24
+Date: 2026-12-24; handoff audit: 2026-12-24
+
+> This is a review guide, not a claim that every item passed. Current gate results and open work are in
+> `docs/handoff.md` and `docs/backlog.md`; older browser markers/counts below are historical.
 
 Scope: the approved front-end, mock workflows, and Phase 7 local notification/Android-readiness work.
 The backend API contract and backend server were **not started**. Use this checklist for the whole
@@ -11,9 +14,10 @@ reviewing the surrounding flow.
 
 1. From the repository root, run `npm run dev` for the mock front-end. No backend is required for
    the mock flows below.
-2. Open the developer preview panel with **«باز کردن کنترل پیش‌نمایش»**. It provides route navigation,
-   scenario controls (`normal`, `empty`, `error`, `slow`), and mock event simulations. The panel and
-   UI gallery are development tools, not production screens.
+2. Open the reduced developer drawer with **«باز کردن کنترل پیش‌نمایش»**. The current drawer provides
+   role/test-user switching, theme and release store/version simulation only. It does not provide route
+   navigation, scenario controls or booking/notification/payment simulations. The panel and UI gallery
+   are development tools, not production screens.
 3. Use a fresh browser context or clear the site's local storage between independent role reviews.
    Mock writes are local to that browser. Do not use the API/production build to review mock credentials.
 4. For each item below, check the route, the role/account, the visible action, persistence after
@@ -23,14 +27,15 @@ reviewing the surrounding flow.
 
 | Role | Phone | Authentication | Useful identity / business |
 |---|---|---|---|
-| Guest / new user | Any valid, unused mock phone, e.g. `09121234567` | OTP `1234` | First-entry name/city and role selection |
+| Guest / new user | Any valid, unused mock phone, e.g. `09121234567` | OTP `1234` | Post-OTP customer details; business registration is separate |
 | Customer | `09120000001` | OTP `1234` | `customer-ali`, Tehran |
 | Business owner | `09120000002` | OTP `1234` | `owner-aria`, business `aria-beauty` |
 | Staff | `09120000003` | OTP `1234` | `staff-aria`; assigned staff record `staff-ali`, business `aria-beauty` |
 | Admin | `09120000004` | Password `admin-test` **and** OTP `1234` | `admin-1`; dedicated admin authentication required |
 
-**Mock only:** the admin phone, password, and OTP are intentionally shown in the mock dev panel and
-admin login. They are not API/production credentials and must not be added to the backend.
+**Mock only:** mock auth returns the OTP as `demoCode`; the admin login and some settings surfaces
+display it, while this checklist documents the customer test code. These are not API/production
+credentials and must not be added to the backend.
 
 ## A. Shared, authentication, and first entry
 
@@ -40,18 +45,18 @@ admin login. They are not API/production credentials and must not be added to th
 - [ ] **OTP — `/auth/otp`** — reach after requesting a login code. Use `1234`. Check four separate
   boxes, auto-advance, Backspace, paste, SMS/autofill behavior where the browser supports it, invalid
   and expired codes, and the meaningful confirm button.
-- [ ] **Role selection — `/auth/role`** — reach after a new-user OTP. Choose customer and business in
-  separate fresh contexts. Check that owner onboarding continues to real business creation rather than
-  reusing `aria-beauty`.
-- [ ] **First-entry city/name gate** — reach Home with `citySelected` false. Check the optional,
-  skippable single full-name field in the same city step, save/skip behavior, city persistence, and that
-  later city changes are only in Profile → Location.
+- [ ] **Post-OTP customer details — `/auth/role`** — reach after a new customer's OTP. Check the optional
+  name and city step, save/cancel behavior and return target. This is not a customer/business role picker;
+  owner registration starts separately from Profile → Register a business (D85/D86).
+- [ ] **Post-login city gate** — use a signed-in session with `citySelected` false and open a non-auth,
+  non-admin page. Check city save/dismiss/persistence and that later changes are only in Profile → Location.
+  Guests default to Tehran and are not asked for name/city.
 - [ ] **Admin login — `/admin/login`** — reach directly or through `/admin`. Use the admin account and
   both factors. Check that password-only and ordinary customer OTP do not grant admin access, and that
   mock credentials are visible only in mock mode.
-- [ ] **Developer tools — dev panel and `/dev/ui`** — open from any mock screen. Check route navigation,
-  scenario/error/slow states, booking/status/payment simulations, and that these controls disappear
-  from the API production build.
+- [ ] **Developer tools — dev panel and `/dev/ui`** — open from a mock screen. Check the reduced role/user,
+  theme and release-simulation controls and the mock UI gallery. API-family artifact removal has not been
+  rerun for this handoff; verify it before a production release.
 
 ## B. Customer and guest screens
 
@@ -78,8 +83,9 @@ admin login. They are not API/production credentials and must not be added to th
 ### Search, business, and booking
 
 - [ ] **Search — `/search`** — reach from bottom navigation, Home search, a category, or nearby
-  “view all.” Check query, neighborhood, category, mode, rating, reviews, verified/open, amenities,
-  distance sort, removable chips, clear-all, URL persistence, city scope, and empty/loading/error states.
+  “view all.” Check query, neighborhood, category, mode, rating, reviews, open, amenities, distance sort,
+  removable chips, clear-all, URL persistence, city scope, and empty/loading/error states. `verified`
+  remains a legacy service/URL compatibility field, not a current filter-sheet control.
 - [ ] **Business detail — `/business/:id`** — use a card/map result such as `/business/aria-beauty` or a
   showcase result such as `/business/sport-life`. Check gallery swipe/dots, services, reviews, info,
   favorites, contact/location visibility, and booking versus showcase presentation. Only businesses with
@@ -98,10 +104,12 @@ admin login. They are not API/production credentials and must not be added to th
 - [ ] **Profile — `/profile`** — reach from bottom navigation. As the customer, check activity counts,
   name editing, avatar upload/preview/fallback, account links, owner/staff workspace switch where
   applicable, and logout.
-- [ ] **Notifications — `/profile/notifications`** — reach from the bell or Profile. Use the dev panel's
-  booking-created and booking-status simulations. Check recipient scoping (customer, owner, assigned staff
-  only), read/unread, mark-all-read, unread indicators in Home/Profile/shared bell, and no contact or
-  exact-location payload. Real push is not included.
+- [ ] **Notifications — `/profile/notifications`** — reach from the bell or Profile. Create booking and
+  status events through the mock booking flows (the reduced dev drawer has no notification simulation
+  buttons). Check recipient scoping (customer, owner, assigned staff only), read/unread, mark-all-read,
+  unread indicators in Home/Profile/shared bell, and no contact or exact-location payload. Real push is not included.
+- [ ] **Support — `/profile/support`** — reach from Profile → App. Check the admin-managed phone and FAQ,
+  loading/error/empty states, and that mock edits appear for the customer; a real support channel is still open.
 - [ ] **Favorites — `/profile/favorites`** — reach from Profile/bottom navigation. Check favorite and
   unfavorite actions, booking/showcase filter, empty filtered state, and business navigation.
 - [ ] **My reviews — `/profile/reviews`** — reach from Profile or Appointments. Check own reviews, source
@@ -190,14 +198,17 @@ Review both light and dark themes and the admin logout.
   changes apply only to new bookings and existing snapshots remain unchanged.
 - [ ] **Campaigns — `/admin/campaigns`** — create/edit/activate campaigns, set the first-N limit, manually
   record an eligible customer redemption, and check used/remaining counts and duplicate safety.
+- [ ] **Support content — `/admin/support`** — edit the mock support phone and FAQ items; verify customer
+  projection and activity/persistence. Real support delivery remains external.
 - [ ] **Packages — `/admin/packages`** — create/edit definitions, generic limits/feature flags, assign a
   package to a business with retry/idempotency, and check assignments/status. Final package contents and
   price/duration matrix remain OQ-17.
 
 ## F. Shared states, release readiness, and final review
 
-- [ ] **Loading/empty/error/slow states** — use the dev scenario control across Home, Search, business,
-  appointments, owner panels, and admin tables. Check skeletons/empty states and actual retry actions,
+- [ ] **Loading/empty/error/slow states** — use the mock scenario store/test setup or direct component
+  states across Home, Search, business, appointments, owner panels, and admin tables. The reduced dev
+  drawer no longer exposes a scenario control. Check skeletons/empty states and actual retry actions,
   including nested customer/finance errors.
 - [ ] **Responsive/RTL/themes** — review mobile widths, safe areas, touch targets, RTL text, and light/dark
   themes without changing the separate admin desktop layout.
@@ -206,19 +217,24 @@ Review both light and dark themes and the admin logout.
 - [ ] **Android/WebView readiness** — check the manifest, local SVG/PNG/maskable icons, theme metadata,
   safe-area/touch polish, and the Android WebView `HashRouter` fallback. Normal browsers must remain on
   `BrowserRouter`.
-- [ ] **Build/credential boundary** — build API and mock artifacts; verify mock credentials and mock-only
-  graphs are absent from API/production output and present intentionally only in mock output. Check the
-  manifest/icons are included in the API build.
+- [ ] **Build/credential boundary** — before release, build API and mock artifacts; verify mock credentials
+  and mock-only graphs are absent from API/production output and present intentionally only in mock output.
+  Check manifest/icons in the API build. Only the mock preview build was rerun for this handoff.
 
-## Verified evidence from this pass
+## Current handoff verification (2026-12-24)
 
-- `npx vitest run`: full suite passed (**23 files / 89 tests**); the final gate is also recorded in
-  `docs/progress.md`.
-- TypeScript, ESLint, and `git diff --check`: passed at the final gate.
-- Browser markers: `AUTH_FINAL_OK`, `HOME_FINAL_OK`, `HOME_CONTROLS_OK`, `NOTIFICATIONS_FINAL_OK`, and
-  `API_PRIVACY_BROWSER_OK`. The API browser check used intercepted responses, not a real API server.
-- Additional regression coverage includes recipient/privacy isolation, read state, recent activity,
-  city-scoped approximate projection, and original-snapshot ADM-2 transition behavior.
+- `npx tsc --noEmit`: **PASS**.
+- `npx vitest run`: **PASS — 43 test files / 168 tests**.
+- `npm run build:preview`: **PASS**; `git diff --check`: **PASS**.
+- `npx eslint .`: **FAIL — 536 problems (533 errors, 3 warnings)**. Changed TS/TSX files alone have
+  **177 problems (176 errors, 1 warning)**; this is not a clean-lint claim.
+- Fresh mock browser checks: corrected current UI script **44 captures** at 390px in both themes;
+  BottomNav **26 records**, nav blur **2 themes**, static header **2 themes**, and roles **3 scenarios**.
+  Fixed 112px card photos were measured on Home/Search at 360/390/470px; equivalent Favorites
+  height coverage is still open.
+- Historical markers `AUTH_FINAL_OK`, `HOME_FINAL_OK`, `HOME_CONTROLS_OK`, `NOTIFICATIONS_FINAL_OK`, and
+  `API_PRIVACY_BROWSER_OK` belong to earlier passes. The API check used intercepted responses, not a real
+  API server, and was not rerun for this handoff.
 
 ## Still unverified / deliberately deferred
 
@@ -230,10 +246,14 @@ Review both light and dark themes and the admin logout.
   or published.
 - [ ] **Push/FCM/service worker/store release** — not implemented in Phase 7; no push infrastructure or
   paid map provider/API key was added.
-- [ ] **OQ-17 package contents and price/duration matrix** — still product decisions, not seeded or invented.
+- [ ] **OQ-17 package contents and price/duration matrix; OQ-23 server enforcement; OQ-24 category
+  presentation; OQ-25 literal black header color** — product decisions remain open; see
+  `docs/open-questions.md` and `docs/backlog.md`.
 - [ ] **Real API response review** — API client projection was browser-tested with mocked responses; actual
   API server payloads and authorization were not available or tested.
-- [ ] **Any remaining OQ-18..22 product/visual decisions** — review with the user before release; this
-  pass does not silently resolve them.
+- [ ] **Favorites equal-height measurement** — the 44-capture run covers the Favorites grid, but does not
+  establish the same 112px photo-height measurement as Home/Search at 360/390/470px.
+- [ ] **Full ESLint cleanup and permanent browser acceptance** — current lint is red and the original
+  UI-polish capture has a stale hero selector; use the corrected current check or recreate equivalent coverage.
 
 End of checklist. Stop here for the user's whole-front-end review; do not start the backend.

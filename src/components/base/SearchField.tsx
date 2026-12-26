@@ -11,6 +11,8 @@ interface SearchFieldProps {
 }
 
 export function SearchField({ placeholder, value, onChange, onSubmit, submitLabel }: SearchFieldProps) {
+  const label = t("home.nav.search");
+  const example = placeholder?.trim() || t("ui.search.placeholder");
   return (
     <form
       role="search"
@@ -23,7 +25,7 @@ export function SearchField({ placeholder, value, onChange, onSubmit, submitLabe
       {onSubmit ? (
         <button
           type="submit"
-          aria-label={submitLabel ?? placeholder}
+          aria-label={submitLabel ?? label}
           className="pressable -ms-2 grid size-9 shrink-0 place-items-center rounded-full text-text"
         >
           <IconSearch className="icon-md" aria-hidden="true" />
@@ -31,8 +33,8 @@ export function SearchField({ placeholder, value, onChange, onSubmit, submitLabe
       ) : <IconSearch className="icon-md text-text" aria-hidden="true" />}
       <input
         type="search"
-        aria-label={placeholder}
-        placeholder={placeholder?.trim() || t("ui.search.placeholder")}
+        aria-label={label}
+        placeholder={example}
         value={value}
         onChange={(event) => onChange?.(event.target.value)}
         className="min-w-0 flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-muted"

@@ -137,7 +137,7 @@ export function LocationForm() {
         options={neighborhoods.map((item) => ({ value: item.id, label: item.name }))}
         value={neighborhoodId || null}
         onChange={setNeighborhoodId}
-        placeholder={t("profile.location.neighborhoodLabel")}
+        placeholder={t("profile.location.neighborhoodPlaceholder")}
       />
       <Input
         label={t("profile.location.addressLabel")}

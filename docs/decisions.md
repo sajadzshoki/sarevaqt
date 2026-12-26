@@ -1,7 +1,9 @@
 # Decisions
 
-Each decision: date, decision, reason. Visual decisions live in
-[design-system.md](design-system.md); product rules live in [booking-rules.md](booking-rules.md).
+Each decision: date, decision, reason. Decisions are chronological; a later decision supersedes
+conflicting earlier wording. Visual decisions live in [design-system.md](design-system.md); product
+rules live in [booking-rules.md](booking-rules.md). Current code and `handoff.md` govern verification
+status; historical decisions are not proof that a release gate passed.
 
 ## 2026-12-24
 
@@ -17,7 +19,7 @@ Each decision: date, decision, reason. Visual decisions live in
   390px.** Deterministic shots (entrance, count-up, chart, float all at final state) so later
   comparisons are stable; the dev-only control is not part of the app design. The screenshot script
   pins the mock clock to the seeded date; the app itself uses real/scenario time.
-- **D4 — Tooling-only repo changes in Phase 0:** `.gitignore` (node_modules, dist) and
+- **D4 — Tooling-only repo changes in Phase 0:** `.gitignore` (node_modules, dist, local artifacts/) and
   `server.allowedHosts` in `vite.config.ts` (preview proxy). Not product code.
 - **D5 — Bookings confirm automatically** (after successful payment when payment is required);
   no business approval step. (Product prompt.)
@@ -27,15 +29,18 @@ Each decision: date, decision, reason. Visual decisions live in
 - **D8 — Location hierarchy is Province → City → Neighborhood**, managed by admin, required for
   every business, separate from free-text address and map pin; users see businesses of their
   selected city. (Product prompt.)
-- **D9 — The revenue model (commission or package) is configurable, never hardcoded**; the data
-  structure must support both from day one. (Product prompt.)
+- **D9 — Historical revenue-model requirement:** commission or package behavior must remain configurable,
+  never hardcoded. The current code implements this through booking/showcase mode, commission policy,
+  packages and ledger types; there is no `revenueModel` field on `BusinessDetail`. (Product prompt.)
 - **D10 — Notifications are central and event-driven:** event definition → message template →
   recipients; adding a notification is a definition, not a rewrite. (Product prompt.)
-- **D11 — In mock mode OTP is a fixed test code shown in the dev panel.** (Product prompt.)
+- **D11 — In mock mode OTP is the fixed test code `1234`.** Mock auth returns it as `demoCode`;
+  admin/settings surfaces may display it, and this handoff lists it for mock testing. It is not a real SMS or API credential. (Product prompt + current mock implementation.)
 - **D12 — Conventions:** timezone Asia/Tehran, Jalali display, week starts Saturday, money is an
   integer in Toman, "today" comes from payload `serverTime`. (Product prompt + existing rules.)
 - **D13 — Modes are runtime-configured:** `dev` (mock+panel), `dev:api` (api+panel),
-  `build:preview` (mock+panel), `build` (api, no mocks, no panel in the bundle). (Product prompt.)
+  `build:preview` (mock+panel), and `build`/`build:myket`/`build:bazaar` (API-family, panel disabled).
+  Current artifact scans are not rerun for this handoff; see D96. (Product prompt.)
 
 ## 2026-12-24 — answers to the Step 0 questions
 
@@ -104,10 +109,10 @@ Each decision: date, decision, reason. Visual decisions live in
   showcase mode; the approved booking-mode layout stays unchanged. Showcase uses the same UI kit
   for contact/directions and an optional catalog with optional prices, with no booking/slot/payment
   action. Reviews and bookmarks are shared. (Phase 4 (b).)
-- **D35 — Mock payment boundary.** Phase 4 simulates deposit payment success/failure locally; it
-  does not collect card details, contact a provider, or calculate ledger commission. Money remains
-  integer Toman and booking/payment records keep the service snapshot. OQ-14 is deferred to the
-  finance phase. (Phase 4 (c).)
+- **D35 — Historical Phase 4 mock payment boundary (commission part superseded by D48).** Phase 4
+  simulated deposit payment success/failure locally without card details or a provider. Money remains
+  integer Toman and booking/payment records keep the service snapshot. The later finance implementation
+  does calculate mock ledger commission; no real payment provider is contacted. (Phase 4 (c).)
 - **D36 — Appointment/review boundary.** Customers see only their own appointments and reviews;
   booking-mode review requires one completed booking, while the existing manual-customer showcase
   path uses `manual_customer`. Customer cancellation follows D22/D37. Business no-show marking was
@@ -115,8 +120,9 @@ Each decision: date, decision, reason. Visual decisions live in
 - **D37 — Payment and refund correction.** Each service has either no online payment or an optional
   deposit (percent or fixed, never above the price). Only the deposit is paid online and the rest
   is paid at the business. Cancellation and refund calculations apply only to
-  the deposit: 100% within the free window (OQ-15), the configured percentage afterward or for
-  no-show, and 100% for business cancellation. Commission remains a percent of the deposit only.
+  the deposit: 100% within the free window (OQ-15), `depositRefundPercent` afterward for
+  customer/staff cancellation, `noShowRefundPercent` for no-show, and 100% for business cancellation.
+  Commission remains a percent of the deposit only.
   (User correction and OQ-15 answer.)
 - **D38 — Booking mock calculation defaults.** Percent deposits are rounded to the nearest integer
   Toman; invalid configurations outside admin limits or above the service price are rejected at
@@ -167,10 +173,10 @@ Each decision: date, decision, reason. Visual decisions live in
   business owners can see and manage all business data. This is an authorization boundary for both
   mock and API contracts, not merely a hidden UI control. (Phase 5 answer.)
 - **D47 — No-show transition.** Business or own staff can mark a booking `no_show` manually only
-  after the cancellation free window has passed. The existing refund rule ends that window at
-  `startsAt`, so eligibility is strictly after `startsAt`, not at the boundary itself. The transition
-  is terminal and refunds the configured `noShowRefundPercent` of the aggregate deposit. Confirmed by
-  the user on 2026-12-24 (OQ-12).
+  from `confirmed` and strictly after `startsAt` in the current mock guard, not at the boundary itself.
+  `freeWindowHours` is used for cancellation refund math, not this guard. The transition is terminal
+  and refunds the configured `noShowRefundPercent` of the aggregate deposit. Confirmed by the user on
+  2026-12-24 (OQ-12); real server behavior remains unverified.
 - **D48 — Commission ledger timing.** A successful aggregate deposit payment records commission;
   a refund reverses it proportionally so net commission is rate × deposit retained by the business.
   Mock payment, cancellation and management-status paths persist these entries locally; the API
@@ -267,8 +273,8 @@ Each decision: date, decision, reason. Visual decisions live in
 
 ## 2026-12-24 — Phase 6(c) mobile header/navigation (A)
 
-- **D61 — Mobile header scope and role switch.** Home has only the logo/app name, notifications and
-  the owner/staff role switch; its logo starts centered and eases physically right as the page scrolls.
+- **D61 — Mobile header scope and role switch (header-motion portion superseded by D106/D107).** Home has only the logo/app name, notifications and
+  the owner/staff role switch; the earlier centered-to-right scroll motion is historical and must not be restored.
   Other mobile headers contain only the title, notifications, role switch and Back where needed, with
   no duplicate content heading; Search uses its field as the top header control. The role switch has
   two navigation states: **customer** and the signed-in owner's/staff member's **business/staff
@@ -398,8 +404,10 @@ Each decision: date, decision, reason. Visual decisions live in
   approved record does not reset approval. Rejection requires a reason and emits an owner notification and
   activity-log entry. Legacy `active`/`inactive` values are migrated to `approved`/`suspended` at the mock
   boundary.
-- **D78 — Approval replaces verification.** `isVerified` is no longer a public badge or discovery filter.
-  Approved status is the visibility rule; existing review/rating data remains independent of approval.
+- **D78 — Approval replaces verification in the current UI.** `isVerified` is no longer exposed as a
+  public badge or filter-sheet control. Approved status is the visibility rule; existing review/rating
+  data remains independent of approval. Legacy `verified` URL/service filtering remains for compatibility
+  and must not be treated as approval or as a current UI feature.
 - **D79 — Rich admin fixtures are deterministic and shared.** Thirty-plus businesses, two-hundred-plus
   users and five-hundred-plus bookings are generated relative to scenario time, not hardcoded into table
   cells. Admin overview, tables, charts and finance use the same service records; generated records have
@@ -416,16 +424,16 @@ Each decision: date, decision, reason. Visual decisions live in
 
 ## 2026-12-24 — customer, business, mobile and release corrections
 
-- **D82 — Theme/header correction (supersedes conflicting D53/D61).** The default theme is light;
-  a light/dark toggle sits beside notifications in the shared header. On Home the logo travels
-  physically to the right page-padding edge on scroll. The hero has text on the physical right and
+- **D82 — Theme/header correction (supersedes conflicting D53/D61; logo motion superseded by D106/D107).** The default theme is light;
+  a light/dark toggle sits beside notifications in the shared header. The historical logo scroll motion
+  must not be restored; the current header is static. The hero has text on the physical right and
   the calendar illustration on the physical left. Login and OTP never render a notification icon.
-- **D83 — Home/business presentation (supersedes D64's service-chevron rule).** Category artwork is
+- **D83 — Historical Home/business presentation (Home category layout superseded by D93/D107/OQ-24).** Category artwork is
   project-owned or properly licensed transparent PNG imagery, editable by admin; icons are not a
-  fallback when licensed artwork is unavailable. All Home collections use one touch/snap/RTL
-  Carousel. Business galleries show every position dot, preserve RTL swipe/order and have no dark
-  dot backdrop. Business info/like/share share a justify-between row. Service arrows are at the far
-  left and point left.
+  fallback when licensed artwork is unavailable. Business collections use touch/snap/RTL carousels;
+  the current Home category grid is the explicit exception. Business galleries show every position dot,
+  preserve RTL swipe/order and have no dark dot backdrop. Business info/like/share share a
+  justify-between row. Service arrows are at the far left and point left.
 - **D84 — Native sharing and privacy.** Share uses Capacitor Share, then Web Share API, then copy
   fallback, with the link and non-sensitive key information. Online-booking businesses never expose
   phone or exact address in share text; the existing D63/D69 contact-privacy boundaries remain in
@@ -443,9 +451,10 @@ Each decision: date, decision, reason. Visual decisions live in
   businesses become `pending`; the owner panel remains locked except status until admin approval.
   Rejected owners can read the reason, edit and resubmit. Documents are owner/admin-only. Approval
   does not enable online booking until services and active hours exist.
-- **D87 — Dev panel reduction.** The dev panel is closed by default and contains only panel switching
-  (customer/business/staff/admin), theme toggle and test-user login with different access levels.
-  Scenario, date/time, data reset and other development controls are removed from the product UI.
+- **D87 — Dev panel reduction.** The dev panel is closed by default and contains panel switching
+  (customer/business/staff/admin), theme toggle, test-user login and release store/version simulation.
+  Scenario, date/time, data reset, arbitrary route jump and booking/notification/payment simulation
+  controls are removed from the current product UI.
 - **D88 — Data-driven business/booking corrections.** Business dashboard numbers/charts derive from
   the same bookings and finance records. Customers cannot cancel at/after `startsAt`; business
   cancellation remains allowed with a 100% deposit refund. Mock bookings are generated relative to
@@ -470,10 +479,10 @@ Each decision: date, decision, reason. Visual decisions live in
 - **D90 — Safe editable content pages.** The customer slugs are `about`, `terms` and `privacy`; Profile links to them and the admin sidebar has a **Content** group. Admin edits Markdown through the shared admin form/table system. The renderer supports a deliberately small allowlisted subset (headings, paragraphs, lists, bold and safe HTTP(S) links), escapes all text through React and never renders raw HTML or unsafe URL protocols. Content is read/written through `contentService` and the admin service in both mock and API modes. A dedicated cancellation/refund policy page is not inferred from this request.
 - **D91 — Store builds and update policy.** `myket` and `bazaar` are separate Vite build modes with compile-time store config; ordinary `api` builds have no store modal. The installed native version code comes from Capacitor App info (`build`), not from a hardcoded web version. Only published versions newer than the installed code on the same platform are candidates. Any newer mandatory candidate takes precedence over optional candidates and cannot be closed, including a mandatory version skipped by an older client; otherwise the newest optional candidate is shown unless that exact store/version was dismissed once. Dismissal does not suppress later versions. Web/PWA never shows the modal in normal use; only an explicit non-production dev-panel store/version simulation can exercise it for testing.
 - **D92 — Feedback and admin activity.** Suggestions/criticism require a signed-in user and contain an admin-editable category plus description. Feedback categories and items live behind mock/API services; internal notes are admin-only. Admin lists use shared DataTable/Drawer/form primitives, URL filters and `new` badges, and every new content/version/category/feedback write records actor, timestamp, section, action and subject in the existing activity log. The existing authenticated-admin boundary remains; restricted admin-role management is not silently implemented as part of this group. Customer-create projections remove internal notes in both implementations; the opt-in mobile card layout keeps 390px admin pages usable without changing desktop tables.
-- **D93 — Category presentation and Home scope.** Image-backed category tiles use distinct semantic tones and project-owned raster artwork; icon-only management shortcuts retain their approved gradient treatment. Seed artwork is original project-owned transparent PNG. Categories have numeric `sortOrder` and boolean `showOnHome`; legacy records default to sorted, Home-visible records. Home shows active `showOnHome` categories in that order in the existing horizontal touch carousel, while the `all` tile opens Search without a category filter so the remaining businesses are not hidden. Hidden-from-Home categories remain available to Discovery and business registration. API and mock discovery use the same normalized category contract.
+- **D93 — Category presentation and Home scope (Home presentation superseded by D107; conflict OQ-24).** Image-backed category tiles use distinct semantic tones and project-owned raster artwork; icon-only management shortcuts retain their approved gradient treatment. Seed artwork is original project-owned transparent PNG. Categories have numeric `sortOrder` and boolean `showOnHome`; legacy records default to sorted, Home-visible records. The earlier horizontal-carousel statement is historical: current Home renders the 19-point neutral compact grid, while the `all` tile opens Search without a category filter. Hidden-from-Home categories remain available to Discovery and business registration. API and mock discovery use the same normalized category contract.
 - **D94 — Business identity and guest return.** Business `logoUrl` is an optional upload in owner registration, owner settings and admin create/edit, and is projected as a public summary field next to the business name. Profile name and phone are both physically right-aligned while the phone keeps LTR digit order. Guest favorite attempts do not write favorites; a toast with a Login action returns to the exact current path/query after authentication. Business-detail headers suppress notifications only.
 - **D95 — Launch checklist audit boundary.** The attached checklist is documentation, not a feature backlog to implement automatically. Its status is changed only from inspected code/tests, with a path or short note; UI/mock-only items remain `[~]`. The final audit does not create missing backend, store, payment, legal-acceptance or physical-device work. `AGENTS.md` must tell agents to update this checklist whenever a related item changes.
-- **D96 — API-family production boundary.** The `api`, `myket` and `bazaar` builds use API services without the dev panel, UI gallery, dev-only i18n or seeded mock media/graph. `src/lib/mediaApi.ts` leaves media paths to the backend/CDN; mock/preview retains bundled artwork and test accounts. Artifact scans for test credentials, seed IDs, mock service names and dev markers passed for all three builds, and manifest/icons were checked. This corrects the earlier mode guard that only excluded dev tools from plain `api`.
+- **D96 — API-family production boundary (historical artifact-scan claim).** The `api`, `myket` and `bazaar` builds use API services without the dev panel, UI gallery, dev-only i18n or seeded mock media/graph. `src/lib/mediaApi.ts` leaves media paths to the backend/CDN; mock/preview retains bundled artwork and test accounts. Earlier artifact scans for test credentials, seed IDs, mock service names and dev markers passed for all three builds, and manifest/icons were checked; those scans were **not rerun for this handoff**, so they are not current release evidence. This corrects the earlier mode guard that only excluded dev tools from plain `api`.
 
 ## 2026-12-24 — Group A booking availability
 
@@ -517,9 +526,72 @@ Each decision: date, decision, reason. Visual decisions live in
   same page. Shared Persian placeholder fallback covers text inputs without adding placeholders to
   checkbox, hidden or file controls.
 
+## 2026-12-24 — Floating BottomNav and Persian visual corrections
+
+- **D104 — Measured shared navigation and focused UI polish (superseded in part by D107).** `BottomNav` is the controlled React/Tailwind
+  destination for customer and business panels, with 3–5 equal item columns, RTL order, route-supplied
+  `aria-current="page"`, and a 44px-or-larger target at the 360px test width. The owner business order is
+  Home, Appointments, Customers, Finance, More; Packages and Settings live in More. Staff retains its three
+  permitted tabs and rejected owners retain Settings-only navigation. The 66px/33px floating pill uses 16px
+  side margins and safe-area clearance. One measured SVG path contains the 88×34px cubic notch and 1px border;
+  `ResizeObserver` plus dynamic symmetric padding keeps the notch/orb centered on the active item and its center
+  at least 75px from either edge. The 52px orb uses the specified gradient, white 24px icon and shadow. A single
+  360ms `requestAnimationFrame` loop moves notch and orb together with `cubic-bezier(.22,1,.36,1)`; reduced
+  motion jumps. This is the documented exception to transform/opacity-only motion. The bar uses translucent
+  `glass` with an 8px backdrop blur, a visible violet border/shadow, and readable dark contrast. Related
+  corrections give management Quick Access cards dimensional gradients/depth, use a fixed equal photo height
+  for business cards, make the active «بیشتر» item primary/purple, and make the Profile light-mode switch visible.
+  The standalone orange hero brand is removed; the hero accent and static header are governed by D106/D107.
+  Existing Tabs retain their separate `slide-indicator`. Earlier header-only/hero-wordmark wording is
+  superseded by D106/D107: the current header contains the static default Logo. Verification used the mock
+  preview and Chromium at 360px for light/dark, RTL, staff/rejected/direct routes, 3–5-item geometry,
+  Back/Forward, motion/reduced
+  motion and scroll/save-bar clearance; it does not claim a real backend, payment, publication, store account,
+  or physical-device check.
+
+## 2026-12-24 — Home scroll logo correction
+
+- **D105 — Historical Home logo scroll animation (superseded by D106; do not restore).**
+  At the top of Home, the orange «سر وقت» wordmark remains in the hero and the header shows controls only.
+  As the page scrolls down, the matching logo and text fade into the sticky header and ease to their previous
+  right-aligned header position; returning to the top fades the header copy out and restores the hero state.
+  The reveal uses the existing 220ms opacity/transform motion tokens and becomes instant with reduced motion.
+  This preserves D104’s hero-branding correction while restoring the requested scroll destination.
+
+## 2026-12-24 — Home hero and static header correction
+
+- **D106 — Split hero accent and static header wordmark (supersedes D105).** The Home hero headline is
+  explicitly split into «نوبتت رو بگیر،» and «سر وقت برس»; only «سر وقت» in the second line uses `accent`,
+  and the second line is `whitespace-nowrap` so it cannot break. The Home header uses the default text-color
+  Logo (dark navy `text` in light mode and readable theme text in dark mode), fixed at the inline-start/right
+  edge with no scroll listener, fade, transform animation, or movement. The standalone orange hero branding
+  block above the headline is removed. This replaces the animated scroll-reveal behavior from D105 while
+  retaining the hero accent correction; literal-black is still OQ-25.
+
+## 2026-12-24 — Handoff code audit and current UI corrections
+
+- **D107 — Current code wins over conflicting historical visual requests.** The Home header is static at
+  the right in RTL, the standalone orange hero brand is removed, and the second hero line keeps «سر وقت»
+  accented on one line. Home category tiles are the requested neutral compact four-column grid, not the
+  older image-backed horizontal carousel; OQ-24 remains open if that older presentation is to be restored.
+  BusinessCard photos have a fixed 112px height. BottomNav uses translucent glass plus 8px backdrop blur;
+  active «بیشتر» uses `primary` in both themes. These corrections supersede conflicting portions of D61,
+  D82, D93, D100–D105 and the older feature text; D105's scroll animation must not be restored.
+- **D108 — Handoff verification boundary.** No app code was changed during the handoff audit; earlier uncommitted app work is included in the handoff commit. Current
+  TypeScript, Vitest (43 files/168 tests), preview build and diff checks pass; full ESLint fails with 536
+  problems, and the old UI-polish capture is stale at its hero selector. A corrected current browser script
+  passed 44 captures, while BottomNav/blur/header/role checks also passed. These are mock/browser results,
+  not real backend, payment, legal, store or physical-device verification.
+- **D109 — Handoff source-audit boundary.** The current reduced dev drawer has role/user, theme and
+  release-simulation controls only; older route/scenario/payment controls are historical. `verified` is
+  legacy service/URL compatibility, not a current filter-sheet control. Favorites equal-height coverage
+  remains open. Generated `artifacts/` are ignored local evidence, and `backlog.md` itemizes every
+  unchecked/partial launch-checklist request. No app code was edited for these documentation corrections.
+
 ## Earlier (Stage 1–2, before this document existed)
 
-- Hero follows the reference image (illustration physical right, headline left); the management
+- **Historical reference wording, superseded by D107:** the current Home hero has the headline on the
+  physical right and illustration on the physical left; the management
   business card, income card and today's stats keep the reference's right-to-left order; the name is
   «سر وقت» everywhere. Reason: reference wins where the brief and the images disagree; recorded in
   rules.md §12.

@@ -22,6 +22,7 @@ import { DataTable, type AdminColumn, type AdminRowAction } from "@/components/a
 import { BrandMark } from "@/components/base/BrandMark";
 import { AdminState } from "@/components/admin/AdminState";
 import { useAdminData } from "@/composables/useAdminData";
+import { t } from "@/i18n";
 import { adminDayKey, adminDayShift, adminRange } from "@/lib/adminReporting";
 import { formatJalaliDate, formatNumber } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
@@ -285,7 +286,7 @@ function BusinessesContent({ businesses, users, bookings, categories, locations,
       busy={submitting}
       onConfirm={() => { void runConfirm(); }}
     >
-      {confirm?.kind === "reject" ? <label className="mt-4 grid gap-2 text-xs font-bold">دلیل رد<textarea autoFocus value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className="admin-field font-normal" placeholder="دلیل رد برای اطلاع‌رسانی به صاحب کسب‌وکار" /></label> : <p className="mt-3 text-xs leading-6 text-[var(--admin-muted)]">این تصمیم ثبت و به صاحب کسب‌وکار اطلاع‌رسانی می‌شود.</p>}
+      {confirm?.kind === "reject" ? <label className="mt-4 grid gap-2 text-xs font-bold">دلیل رد<textarea autoFocus value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className="admin-field font-normal" placeholder={t("admin.businesses.rejectionReasonPlaceholder")} /></label> : <p className="mt-3 text-xs leading-6 text-[var(--admin-muted)]">این تصمیم ثبت و به صاحب کسب‌وکار اطلاع‌رسانی می‌شود.</p>}
     </AdminConfirmDialog>
   </div>;
 }

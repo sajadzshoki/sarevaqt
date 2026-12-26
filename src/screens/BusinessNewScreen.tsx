@@ -5,6 +5,7 @@ import { Card } from "@/components/base/Card";
 import { Input } from "@/components/base/Input";
 import { PageHeader } from "@/components/base/PageHeader";
 import { Select } from "@/components/base/Select";
+import { BusinessAboutField } from "@/components/management/BusinessAboutField";
 import { BusinessLocationEditor, type BusinessLocationValue } from "@/components/management/BusinessLocationEditor";
 import { BusinessMediaInputs, type BusinessDocumentDraft } from "@/components/management/BusinessMediaInputs";
 import { BusinessModeSelect } from "@/components/profile/BusinessModeSelect";
@@ -98,7 +99,7 @@ export function BusinessNewScreen() {
           <Input label={t("manage.panel.name")} value={name} onChange={(event) => setName(event.target.value)} required />
           <Select label={t("manage.panel.category")} value={category || null} options={categories.map((item) => ({ value: item.name, label: item.name }))} onChange={setCategory} />
           <Input label={t("manage.panel.address")} value={address} onChange={(event) => setAddress(event.target.value)} required />
-          <Input label={t("frontend.business.about")} value={about} onChange={(event) => setAbout(event.target.value)} />
+          <BusinessAboutField value={about} onChange={setAbout} />
           <Input label={t("manage.panel.phone")} value={phone} onChange={(event) => setPhone(event.target.value)} dir="ltr" required />
           <BusinessModeSelect value={mode} onChange={setMode} />
         </Card>

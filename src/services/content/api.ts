@@ -1,4 +1,4 @@
-import type { ContentPage, ContentSlug } from "@/types/models";
+import type { ContentPage, ContentSlug, SupportContent } from "@/types/models";
 import type { ContentService } from "../types";
 
 export const apiContentService: ContentService = {
@@ -7,5 +7,10 @@ export const apiContentService: ContentService = {
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`content: ${response.status}`);
     return (await response.json()) as ContentPage;
+  },
+  async getSupport(): Promise<SupportContent> {
+    const response = await fetch("/api/support");
+    if (!response.ok) throw new Error(`support: ${response.status}`);
+    return (await response.json()) as SupportContent;
   },
 };
