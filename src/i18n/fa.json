@@ -73,6 +73,8 @@
     "createdMessage": "نوبت جدید برای {business} ثبت شد.",
     "statusTitle": "به‌روزرسانی نوبت",
     "statusMessage": "وضعیت نوبت {business} به {status} تغییر کرد.",
+    "businessStatusTitle": "وضعیت کسب‌وکار",
+    "businessStatusMessage": "وضعیت {business} به {status} تغییر کرد.{reason}",
     "markRead": "خوانده شد",
     "markUnread": "خوانده‌نشده",
     "markAllRead": "خوانده کردن همه",
@@ -257,6 +259,10 @@
   "manage": {
     "title": "مدیریت کسب‌وکار",
     "status": {
+      "pending": "در انتظار تأیید",
+      "approved": "تأیید شده",
+      "rejected": "رد شده",
+      "suspended": "تعلیق شده",
       "active": "فعال",
       "inactive": "غیرفعال"
     },

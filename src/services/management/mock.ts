@@ -31,6 +31,7 @@ import {
   validateDepositConfiguration,
 } from "@/lib/booking";
 import { invalidateBusinessCache } from "@/lib/businessCache";
+import { canBookBusiness } from "@/lib/businessStatus";
 import { invalidateHomeCache } from "@/lib/homeCache";
 import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, Payment, Service, Session, Staff } from "@/types/models";
 import type {
@@ -197,6 +198,7 @@ function serviceFromInput(current: BusinessDetail, input: ServiceInput): Service
     name,
     durationMinutes,
     price,
+    imageUrl: input.imageUrl ?? existing?.imageUrl,
     paymentMode,
     depositKind: paymentMode === "deposit" ? input.depositKind : undefined,
     depositValue: paymentMode === "deposit" ? input.depositValue : undefined,
@@ -256,6 +258,7 @@ function bookingSelection(businessId: string, serviceIds: readonly string[]) {
   const detail = findBusinessDetail(businessId);
   if (!detail) return null;
   const business = { ...detail, mode: readBusinessMode(detail.id, detail.mode ?? "booking") };
+  if (!canBookBusiness(business)) return null;
   const services: Service[] = [];
   for (const serviceId of serviceIds) {
     const service = business.services.find((item) => item.id === serviceId && item.active !== false);
@@ -350,7 +353,7 @@ export const mockBusinessManagementService: BusinessManagementService = {
       services: [],
       amenities: mode === "booking" ? ["online_booking"] : [],
       mode,
-      status: "active",
+      status: "pending",
       bookingHorizonDays: 30,
       scheduleRules: [],
       staff: [],
@@ -377,7 +380,16 @@ export const mockBusinessManagementService: BusinessManagementService = {
 
   async updateBusiness(businessId: string, input: BusinessUpdateInput): Promise<BusinessDetail> {
     await ready();
-    return saved(validBusinessPatch(ownedBusiness(businessId), input));
+    const current = ownedBusiness(businessId);
+    const patched = validBusinessPatch(current, input);
+    const resubmit = input.resubmit === true
+      && currentSession().role === "business"
+      && current.status === "rejected";
+    return saved({
+      ...patched,
+      status: resubmit ? "pending" : current.status,
+      rejectionReason: resubmit ? undefined : current.rejectionReason,
+    });
   },
 
   async saveService(businessId: string, input: ServiceInput): Promise<BusinessDetail> {

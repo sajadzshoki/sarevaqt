@@ -1,226 +1,307 @@
-import { useState } from "react";
-import { AdminSection } from "@/components/admin/AdminSection";
+import {
+  IconBuildingStore,
+  IconCircleCheck,
+  IconClock,
+  IconEdit,
+  IconPlus,
+  IconRefresh,
+  IconShieldX,
+} from "@tabler/icons-react";
+import { useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
+import {
+  AdminBadge,
+  AdminButton,
+  AdminConfirmDialog,
+  AdminPageHeader,
+  AdminStatCard,
+  useAdminToast,
+  type AdminTone,
+} from "@/components/admin/AdminPrimitives";
+import { DataTable, type AdminColumn, type AdminRowAction } from "@/components/admin/DataTable";
 import { AdminState } from "@/components/admin/AdminState";
-import { AdminCell, AdminTable } from "@/components/admin/AdminTable";
-import { Button } from "@/components/base/Button";
-import { Input } from "@/components/base/Input";
 import { useAdminData } from "@/composables/useAdminData";
-import { t } from "@/i18n";
-import { cancellationPolicyForBusiness } from "@/lib/booking";
+import { adminDayKey, adminDayShift, adminRange } from "@/lib/adminReporting";
+import { formatJalaliDate, formatNumber } from "@/lib/format";
+import { mediaUrl } from "@/lib/media";
 import { adminService } from "@/services";
-import type { AdminLocationData } from "@/services/types";
-import type { BusinessDetail, BusinessStatus, CancellationPolicy, PlatformPolicy } from "@/types/models";
+import type {
+  AdminFinanceOverview,
+  AdminLocationData,
+} from "@/services/types";
+import type {
+  AdminUser,
+  Booking,
+  BusinessDetail,
+  BusinessStatus,
+  Category,
+  PlatformPolicy,
+} from "@/types/models";
+import { BusinessDetailView } from "./BusinessDetail";
+import { BusinessFormDrawer } from "./BusinessForms";
 
-function defaultProvince(cityId: string): string {
-  if (cityId === "shiraz") return "province-shiraz";
-  if (cityId === "isfahan") return "province-isfahan";
-  return "province-tehran";
-}
+const statusNames: Record<BusinessStatus, string> = {
+  pending: "در انتظار تأیید",
+  approved: "تأیید شده",
+  rejected: "رد شده",
+  suspended: "تعلیق شده",
+};
+const statusTones: Record<BusinessStatus, AdminTone> = {
+  pending: "warning",
+  approved: "success",
+  rejected: "danger",
+  suspended: "neutral",
+};
+const statusOf = (business: BusinessDetail): BusinessStatus => business.status ?? "approved";
 
-function defaultNeighborhood(cityId: string): string {
-  if (cityId === "shiraz") return "shiraz-central";
-  if (cityId === "isfahan") return "isfahan-central";
-  return "tehran-central";
-}
+type ConfirmKind = "approve" | "reject" | "suspend";
+interface ConfirmState { kind: ConfirmKind; business: BusinessDetail }
 
-function BusinessRow({
-  business,
-  platformPolicy,
-  locations,
-  onSaved,
-}: {
-  business: BusinessDetail;
-  platformPolicy: PlatformPolicy;
+interface ContentProps {
+  businesses: BusinessDetail[];
+  users: AdminUser[];
+  bookings: Booking[];
+  categories: Category[];
   locations: AdminLocationData;
-  onSaved: () => void;
-}) {
-  const businessCity = business.cityId ?? "tehran";
-  const [name, setName] = useState(business.name);
-  const [category, setCategory] = useState(business.category);
-  const [status, setStatus] = useState<BusinessStatus>(business.status ?? "active");
-  const [override, setOverride] = useState(business.commissionRateOverride?.toString() ?? "");
-  const [inheritPolicy, setInheritPolicy] = useState(business.cancellationPolicy == null);
-  const [cancellationPolicy, setCancellationPolicy] = useState<CancellationPolicy>(() => ({
-    ...cancellationPolicyForBusiness(business, platformPolicy),
-  }));
-  const [address, setAddress] = useState(business.address);
-  const [phone, setPhone] = useState(business.phone ?? "");
-  const [about, setAbout] = useState(business.about);
-  const [provinceId, setProvinceId] = useState(business.provinceId ?? defaultProvince(businessCity));
-  const [cityId, setCityId] = useState(businessCity);
-  const [neighborhoodId, setNeighborhoodId] = useState(business.neighborhoodId ?? defaultNeighborhood(businessCity));
-  const [mapPin, setMapPin] = useState(business.mapPin ?? business.addressText ?? business.address);
-  const [lat, setLat] = useState(business.lat?.toString() ?? "");
-  const [lng, setLng] = useState(business.lng?.toString() ?? "");
-  const [horizon, setHorizon] = useState(String(business.bookingHorizonDays ?? 30));
-  const [locationDirty, setLocationDirty] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState(false);
+  policy: PlatformPolicy;
+  finance: AdminFinanceOverview;
+  reload: () => void;
+}
 
-  const patchPolicy = (key: keyof CancellationPolicy, next: string) => {
-    setCancellationPolicy((current) => ({ ...current, [key]: Number(next) }));
+function activitySeries(items: BusinessDetail[]): number[] {
+  const range = adminRange(7);
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = adminDayShift(range.from, index);
+    return items.filter((item) => item.createdAt && adminDayKey(item.createdAt) === day).length;
+  });
+}
+
+function BusinessesContent({ businesses, users, bookings, categories, locations, policy, finance, reload }: ContentProps) {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { showToast } = useAdminToast();
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<BusinessDetail>();
+  const [confirm, setConfirm] = useState<ConfirmState>();
+  const [reason, setReason] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const owners = useMemo(() => users.filter((user) => user.role === "business"
+    && (!businesses.some((business) => business.ownerId === user.id) || user.id === editing?.ownerId)), [users, businesses, editing?.ownerId]);
+  const categoryNames = useMemo(() => [...new Set([
+    ...categories.map((category) => category.name),
+    ...businesses.map((business) => business.category),
+  ])], [categories, businesses]);
+  const bookingCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const booking of bookings) counts.set(booking.businessId, (counts.get(booking.businessId) ?? 0) + 1);
+    return counts;
+  }, [bookings]);
+
+  const closeDetail = () => {
+    const params = new URLSearchParams(searchParams);
+    params.delete("detail");
+    setSearchParams(params, { replace: true });
   };
-  const patchLocation = (patch: () => void) => {
-    patch();
-    setLocationDirty(true);
+  const openCreate = () => { closeDetail(); setEditing(undefined); setFormOpen(true); };
+  const openEdit = (business: BusinessDetail) => { closeDetail(); setEditing(business); setFormOpen(true); };
+  const openConfirm = (kind: ConfirmKind, business: BusinessDetail) => { setConfirm({ kind, business }); setReason(""); };
+  const reloadWithToast = (title: string) => {
+    showToast({ title, tone: "success" });
+    reload();
   };
-  const completeLocation = Boolean(provinceId && cityId && neighborhoodId && mapPin.trim() && lat.trim() && lng.trim());
-  const save = async () => {
-    setSaving(true);
-    setMessage("");
-    setError(false);
+  const runConfirm = async () => {
+    if (!confirm) return;
+    if (confirm.kind === "reject" && !reason.trim()) {
+      showToast({ title: "دلیل رد کسب‌وکار الزامی است.", tone: "danger" });
+      return;
+    }
+    setSubmitting(true);
     try {
-      await adminService.updateBusiness(business.id, {
-        name,
-        category,
-        address,
-        phone,
-        about,
+      const status: BusinessStatus = confirm.kind === "approve" ? "approved" : confirm.kind === "reject" ? "rejected" : "suspended";
+      await adminService.updateBusiness(confirm.business.id, {
         status,
-        ...(completeLocation || locationDirty ? {
-          provinceId,
-          cityId,
-          neighborhoodId,
-          mapPin,
-          addressText: address,
-          lat: lat.trim() ? Number(lat) : null,
-          lng: lng.trim() ? Number(lng) : null,
-        } : {}),
-        ...((business.mode ?? "booking") === "booking" ? { bookingHorizonDays: Number(horizon) } : {}),
-        commissionRateOverride: override.trim() ? Number(override) : null,
-        cancellationPolicy: inheritPolicy ? null : cancellationPolicy,
+        ...(status === "rejected" ? { rejectionReason: reason.trim() } : {}),
       });
-      setMessage(t("admin.common.saved"));
-      onSaved();
-    } catch {
-      setError(true);
+      setConfirm(undefined);
+      reloadWithToast("تغییر وضعیت ذخیره شد؛ اطلاع‌رسانی به صاحب کسب‌وکار ثبت شد.");
+    } catch (cause) {
+      showToast({ title: cause instanceof Error ? cause.message : "عملیات انجام نشد.", tone: "danger" });
     } finally {
-      setSaving(false);
+      setSubmitting(false);
     }
   };
+  const bulkApprove = async (selectedRows: BusinessDetail[]) => {
+    const pending = selectedRows.filter((business) => statusOf(business) === "pending");
+    if (!pending.length) {
+      showToast({ title: "تنها کسب‌وکارهای در انتظار تأیید را می‌توان دسته‌ای تأیید کرد.", tone: "info" });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      for (const business of pending) await adminService.updateBusiness(business.id, { status: "approved" });
+      reloadWithToast(`${formatNumber(pending.length)} کسب‌وکار تأیید شد.`);
+    } catch (cause) {
+      showToast({ title: cause instanceof Error ? cause.message : "عملیات دسته‌ای انجام نشد.", tone: "danger" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  const actionsFor = (business: BusinessDetail): AdminRowAction<BusinessDetail>[] => {
+    const status = statusOf(business);
+    const actions: AdminRowAction<BusinessDetail>[] = [
+      { label: "ویرایش کامل", icon: IconEdit, run: () => openEdit(business) },
+    ];
+    if (status === "pending") {
+      actions.push(
+        { label: "تأیید کسب‌وکار", icon: IconCircleCheck, run: () => openConfirm("approve", business) },
+        { label: "رد با دلیل", icon: IconShieldX, danger: true, run: () => openConfirm("reject", business) },
+      );
+    }
+    if (status === "approved" || status === "suspended") {
+      actions.push({
+        label: status === "approved" ? "تعلیق کسب‌وکار" : "لغو تعلیق و تأیید",
+        icon: status === "approved" ? IconShieldX : IconCircleCheck,
+        danger: status === "approved",
+        run: () => openConfirm(status === "approved" ? "suspend" : "approve", business),
+      });
+    }
+    return actions;
+  };
+  const columns: AdminColumn<BusinessDetail>[] = [
+    {
+      key: "name",
+      label: "کسب‌وکار",
+      value: (business) => business.name,
+      render: (business) => {
+        const owner = users.find((user) => user.id === business.ownerId);
+        return <div className="flex min-w-44 items-center gap-2.5">
+          <img src={mediaUrl(business.gallery.coverUrl)} alt="" className="size-10 shrink-0 rounded-lg border border-[var(--admin-line)] object-cover" />
+          <div className="min-w-0"><p className="max-w-52 truncate text-xs font-bold">{business.name}</p><p className="mt-0.5 truncate text-[0.625rem] text-[var(--admin-muted)]">{business.category} · {owner?.name ?? business.ownerId ?? "صاحب نامشخص"}</p></div>
+        </div>;
+      },
+    },
+    {
+      key: "city",
+      label: "موقعیت",
+      value: (business) => locations.cities.find((city) => city.id === business.cityId)?.name ?? business.cityId ?? "",
+      render: (business) => {
+        const city = locations.cities.find((item) => item.id === business.cityId);
+        const province = locations.provinces.find((item) => item.id === business.provinceId);
+        return <div><p>{city?.name ?? business.cityId ?? "—"}</p><p className="mt-0.5 text-[0.625rem] text-[var(--admin-muted)]">{province?.name ?? ""}</p></div>;
+      },
+    },
+    {
+      key: "status",
+      label: "وضعیت",
+      value: (business) => statusOf(business),
+      render: (business) => <div className="space-y-1"><AdminBadge tone={statusTones[statusOf(business)]} dot>{statusNames[statusOf(business)]}</AdminBadge>{statusOf(business) === "rejected" && business.rejectionReason ? <p className="max-w-40 truncate text-[0.625rem] text-[var(--admin-red)]" title={business.rejectionReason}>{business.rejectionReason}</p> : null}</div>,
+    },
+    {
+      key: "mode",
+      label: "نوع حضور",
+      value: (business) => business.mode ?? "booking",
+      render: (business) => business.mode === "showcase" ? "ویترین" : "رزرو آنلاین",
+    },
+    {
+      key: "stats",
+      label: "آمار",
+      value: (business) => (bookingCounts.get(business.id) ?? 0) + business.reviewCount,
+      render: (business) => <div className="flex gap-3 text-[0.625rem] text-[var(--admin-muted)]"><span>{formatNumber(bookingCounts.get(business.id) ?? 0)} نوبت</span><span>{formatNumber(business.reviewCount)} نظر</span></div>,
+    },
+    {
+      key: "created",
+      label: "تاریخ ثبت",
+      value: (business) => business.createdAt ?? "",
+      render: (business) => business.createdAt ? formatJalaliDate(business.createdAt) : "—",
+    },
+  ];
+  const pending = businesses.filter((business) => statusOf(business) === "pending");
+  const approved = businesses.filter((business) => statusOf(business) === "approved");
+  const rejected = businesses.filter((business) => statusOf(business) === "rejected");
 
-  const policyField = (key: keyof CancellationPolicy, label: string) => (
-    <Input
-      label={label}
-      type="number"
-      value={String(cancellationPolicy[key])}
-      onChange={(event) => patchPolicy(key, event.target.value)}
-      disabled={inheritPolicy}
-      dir="ltr"
+  const stats = [
+    { label: "کل کسب‌وکارها", value: businesses.length, icon: IconBuildingStore, tone: "primary" as const, series: activitySeries(businesses), path: "/admin/businesses" },
+    { label: "در انتظار تأیید", value: pending.length, icon: IconClock, tone: "warning" as const, series: activitySeries(pending), path: "/admin/businesses?status=pending" },
+    { label: "تأیید شده", value: approved.length, icon: IconCircleCheck, tone: "success" as const, series: activitySeries(approved), path: "/admin/businesses?status=approved" },
+    { label: "نیازمند توجه", value: pending.length + rejected.length, icon: IconShieldX, tone: "danger" as const, series: activitySeries([...pending, ...rejected]), path: "/admin/businesses?status=rejected" },
+  ];
+  return <div id="admin-businesses" className="flex flex-col gap-5">
+    <AdminPageHeader
+      breadcrumb={["پنل مدیریت", "کسب‌وکارها"]}
+      title="مدیریت کسب‌وکارها"
+      description="تأیید، ویرایش، مشاهده جزئیات و مدیریت وضعیت کسب‌وکارها"
+      actions={<><AdminButton tone="ghost" size="sm" onClick={reload}><IconRefresh className="icon-sm" />به‌روزرسانی</AdminButton><AdminButton onClick={openCreate}><IconPlus className="icon-sm" />ایجاد کسب‌وکار</AdminButton></>}
     />
-  );
-
-  return (
-    <tr>
-      <AdminCell><Input label={t("admin.common.name")} value={name} onChange={(event) => setName(event.target.value)} /></AdminCell>
-      <AdminCell><Input label={t("admin.businesses.category")} value={category} onChange={(event) => setCategory(event.target.value)} /></AdminCell>
-      <AdminCell>
-        <select aria-label={t("admin.common.status")} className="ui-field w-full" value={status} onChange={(event) => setStatus(event.target.value as BusinessStatus)}>
-          <option value="active">{t("admin.common.active")}</option>
-          <option value="inactive">{t("admin.common.inactive")}</option>
-        </select>
-      </AdminCell>
-      <AdminCell>
-        <Input
-          label={t("admin.common.override")}
-          type="number"
-          min={0}
-          max={100}
-          value={override}
-          onChange={(event) => setOverride(event.target.value)}
-          helperText={t("admin.businesses.commissionHint")}
-          disabled={(business.mode ?? "booking") === "showcase"}
-        />
-      </AdminCell>
-      <AdminCell>
-        <fieldset className="flex min-w-64 flex-col gap-2" disabled={inheritPolicy}>
-          <legend className="mb-1 text-small font-bold text-text">{t("admin.businesses.cancellation")}</legend>
-          {policyField("freeWindowHours", t("admin.policy.cancellationFreeHours"))}
-          {policyField("depositRefundPercent", t("admin.policy.depositRefundPercent"))}
-          {policyField("noShowRefundPercent", t("admin.policy.noShowRefundPercent"))}
-        </fieldset>
-        <label className="mt-2 flex items-center gap-2 text-small text-text">
-          <input type="checkbox" checked={inheritPolicy} onChange={(event) => setInheritPolicy(event.target.checked)} />
-          {t("admin.businesses.usePlatformPolicy")}
-        </label>
-      </AdminCell>
-      <AdminCell>
-        <details className="min-w-80">
-          <summary className="cursor-pointer text-small font-bold text-primary">{t("admin.businesses.editLocation")}</summary>
-          <div className="mt-3 grid gap-3 md:grid-cols-2">
-            <Input label={t("admin.businesses.address")} value={address} onChange={(event) => setAddress(event.target.value)} />
-            <Input label={t("admin.businesses.phone")} value={phone} onChange={(event) => setPhone(event.target.value)} dir="ltr" />
-            <Input label={t("admin.businesses.about")} value={about} onChange={(event) => setAbout(event.target.value)} />
-            <Input label={t("admin.businesses.horizon")} type="number" min={1} max={365} value={horizon} onChange={(event) => setHorizon(event.target.value)} />
-            <label className="flex flex-col gap-1 text-small text-text-muted">
-              {t("frontend.business.province")}
-              <select aria-label={t("frontend.business.province")} className="ui-field" value={provinceId} onChange={(event) => patchLocation(() => {
-                setProvinceId(event.target.value);
-                const city = locations.cities.find((item) => item.provinceId === event.target.value && item.active !== false);
-                setCityId(city?.id ?? "");
-                setNeighborhoodId("");
-              })}>
-                {locations.provinces.filter((item) => item.active !== false).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-small text-text-muted">
-              {t("frontend.business.city")}
-              <select aria-label={t("frontend.business.city")} className="ui-field" value={cityId} onChange={(event) => patchLocation(() => {
-                setCityId(event.target.value);
-                setNeighborhoodId("");
-              })}>
-                {locations.cities.filter((item) => item.provinceId === provinceId && item.active !== false).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-small text-text-muted">
-              {t("frontend.business.neighborhood")}
-              <select aria-label={t("frontend.business.neighborhood")} className="ui-field" value={neighborhoodId} onChange={(event) => patchLocation(() => setNeighborhoodId(event.target.value))}>
-                {locations.neighborhoods.filter((item) => item.cityId === cityId && item.active !== false).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </select>
-            </label>
-            <Input label={t("admin.businesses.mapPin")} value={mapPin} onChange={(event) => patchLocation(() => setMapPin(event.target.value))} />
-            <Input label={t("admin.businesses.latitude")} type="number" step="any" value={lat} onChange={(event) => patchLocation(() => setLat(event.target.value))} dir="ltr" />
-            <Input label={t("admin.businesses.longitude")} type="number" step="any" value={lng} onChange={(event) => patchLocation(() => setLng(event.target.value))} dir="ltr" />
-          </div>
-        </details>
-      </AdminCell>
-      <AdminCell>
-        <div className="flex flex-col gap-2">
-          <Button size="sm" onClick={() => void save()} disabled={saving}>{saving ? t("common.loading") : t("admin.common.save")}</Button>
-          {message ? <p role="status" className="text-success">{message}</p> : null}
-          {error ? <p role="alert" className="text-danger">{t("admin.common.error")}</p> : null}
-        </div>
-      </AdminCell>
-    </tr>
-  );
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{stats.map((stat) => <AdminStatCard key={stat.label} icon={stat.icon} label={stat.label} value={stat.value} series={stat.series} tone={stat.tone} onClick={() => navigate(stat.path)} />)}</div>
+    <DataTable<BusinessDetail>
+      title="لیست کسب‌وکارها"
+      rows={businesses}
+      columns={columns}
+      pageSize={10}
+      search={(business) => `${business.name} ${business.category} ${business.address} ${users.find((user) => user.id === business.ownerId)?.name ?? ""}`}
+      filters={[
+        { key: "status", label: "وضعیت", value: (business) => statusOf(business), options: [{ value: "pending", label: statusNames.pending }, { value: "approved", label: statusNames.approved }, { value: "rejected", label: statusNames.rejected }, { value: "suspended", label: statusNames.suspended }] },
+        { key: "category", label: "دسته‌بندی", value: (business) => business.category, options: categoryNames.map((name) => ({ value: name, label: name })) },
+      ]}
+      actions={actionsFor}
+      bulkActions={() => [{ label: "تأیید انتخاب‌شده‌ها", icon: IconCircleCheck, run: (rows) => { void bulkApprove(rows); } }]}
+      detail={(business) => <BusinessDetailView
+        business={business}
+        users={users}
+        bookings={bookings}
+        financeRow={finance.rows.find((row) => row.businessId === business.id)}
+        onEdit={openEdit}
+        onChanged={reload}
+      />}
+      detailTitle={(business) => business.name}
+    />
+    <BusinessFormDrawer
+      key={`${editing?.id ?? "new"}-${formOpen}`}
+      open={formOpen}
+      onOpenChange={setFormOpen}
+      business={editing}
+      owners={owners}
+      categories={categories}
+      categoryNames={categoryNames}
+      locations={locations}
+      policy={policy}
+      onSaved={async () => { setFormOpen(false); reloadWithToast(editing ? "تغییرات کسب‌وکار ذخیره شد." : "کسب‌وکار جدید تأیید و ایجاد شد."); }}
+    />
+    <AdminConfirmDialog
+      open={Boolean(confirm)}
+      onOpenChange={(open) => { if (!open) setConfirm(undefined); }}
+      title={confirm?.kind === "approve" ? "تأیید کسب‌وکار" : confirm?.kind === "reject" ? "رد کسب‌وکار" : "تعلیق کسب‌وکار"}
+      description={confirm ? `«${confirm.business.name}»` : ""}
+      confirmLabel={confirm?.kind === "approve" ? "تأیید" : confirm?.kind === "reject" ? "رد با دلیل" : "تعلیق"}
+      danger={confirm?.kind === "reject" || confirm?.kind === "suspend"}
+      busy={submitting}
+      onConfirm={() => { void runConfirm(); }}
+    >
+      {confirm?.kind === "reject" ? <label className="mt-4 grid gap-2 text-xs font-bold">دلیل رد<textarea autoFocus value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className="admin-field font-normal" placeholder="دلیل رد برای اطلاع‌رسانی به صاحب کسب‌وکار" /></label> : <p className="mt-3 text-xs leading-6 text-[var(--admin-muted)]">این تصمیم ثبت و به صاحب کسب‌وکار اطلاع‌رسانی می‌شود.</p>}
+    </AdminConfirmDialog>
+  </div>;
 }
 
 export function AdminBusinesses() {
-  const resource = useAdminData("businesses", () => Promise.all([
+  const resource = useAdminData("admin-businesses-screen", () => Promise.all([
     adminService.getBusinesses(),
-    adminService.getPolicy(),
+    adminService.getUsers(),
+    adminService.getBookings(),
+    adminService.getCategories(),
     adminService.getLocations(),
+    adminService.getPolicy(),
+    adminService.getFinance("all"),
   ]));
-  return (
-    <AdminSection title={t("admin.businesses.title")} description={t("admin.businesses.description")}>
-      <AdminState resource={resource} isEmpty={([businesses]) => businesses.length === 0}>
-        {([businesses, platformPolicy, locations], reload) => (
-          <AdminTable headers={[
-            t("admin.common.name"),
-            t("admin.businesses.category"),
-            t("admin.common.status"),
-            t("admin.common.override"),
-            t("admin.businesses.cancellation"),
-            t("admin.businesses.location"),
-            t("admin.common.actions"),
-          ]}>
-            {businesses.map((business) => (
-              <BusinessRow key={business.id} business={business} platformPolicy={platformPolicy} locations={locations} onSaved={reload} />
-            ))}
-          </AdminTable>
-        )}
-      </AdminState>
-    </AdminSection>
-  );
+  return <AdminState resource={resource}>
+    {([businesses, users, bookings, categories, locations, policy, finance], reload) => <BusinessesContent
+      businesses={businesses}
+      users={users}
+      bookings={bookings}
+      categories={categories}
+      locations={locations}
+      policy={policy}
+      finance={finance}
+      reload={reload}
+    />}
+  </AdminState>;
 }

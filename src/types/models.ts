@@ -315,6 +315,18 @@ export interface AdminSettlementOverview {
   totalEligible: number;
 }
 
+export interface AdminActivityEntry {
+  id: string;
+  actorId: string;
+  actorName: string;
+  section: string;
+  action: string;
+  subjectId: string;
+  subjectName: string;
+  createdAt: string;
+  metadata?: Record<string, string>;
+}
+
 export interface PaymentResult {
   payment: Payment;
   booking: Booking;
@@ -350,6 +362,12 @@ export interface BusinessDetail {
   cityId?: string;
   neighborhoodId?: string;
   status?: BusinessStatus;
+  /** Approval metadata is admin-only; rejectionReason is required for rejected records. */
+  rejectionReason?: string;
+  approvedAt?: string;
+  approvedBy?: string;
+  createdAt?: string;
+  updatedAt?: string;
   commissionRateOverride?: number;
   /** Number of calendar days including today; absent means the default of 30. */
   bookingHorizonDays?: number;
@@ -392,7 +410,10 @@ export interface BusinessModeStatus {
   canSwitchToShowcase: boolean;
 }
 
-export type BusinessStatus = "active" | "inactive";
+export type BusinessStatus = "pending" | "approved" | "rejected" | "suspended";
+
+/** Legacy mock values are accepted only by the persistence compatibility boundary. */
+export type LegacyBusinessStatus = "active" | "inactive";
 export type AppointmentStatus = BookingStatus;
 
 export interface Appointment {

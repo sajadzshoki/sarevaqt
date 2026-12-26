@@ -9,7 +9,6 @@ import {
   IconLocation,
   IconMapPin,
   IconParking,
-  IconRosetteDiscountCheckFilled,
   IconShare,
   IconWifi,
   type Icon,
@@ -251,16 +250,7 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
         <section className="enter enter-1 flex items-center gap-3">
           <BrandMark />
           <div className="min-w-0 flex-1">
-            <h1 className="flex items-center gap-1.5 text-title text-text">
-              {business.name}
-              {business.isVerified && (
-                <IconRosetteDiscountCheckFilled
-                  className="icon-md text-primary"
-                  role="img"
-                  aria-label={t("common.verified")}
-                />
-              )}
-            </h1>
+            <h1 className="flex items-center gap-1.5 text-title text-text">{business.name}</h1>
             <Rating>
               {t("common.ratingWithReviews", {
                 rating: formatDecimal(business.rating),

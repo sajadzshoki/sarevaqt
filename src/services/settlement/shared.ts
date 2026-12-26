@@ -16,7 +16,7 @@ export function settlementDataForBusiness(
   const settlements = readSettlements();
   const reversals = readSettlementReversals();
   const businessEntries = entries.filter((entry) => entry.businessId === business.id);
-  const eligibleRows = eligibleSettlementRows(businessEntries, bookings, settlements);
+  const eligibleRows = eligibleSettlementRows(businessEntries, bookings, settlements, reversals);
   const history = settlements
     .filter((record) => record.businessId === business.id)
     .map((settlement) => {

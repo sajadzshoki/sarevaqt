@@ -6,6 +6,7 @@ import { readCustomBusinesses } from "@/mocks/businessStore";
 import { readBusinessMode } from "@/mocks/modeStore";
 import { sortByDistance } from "@/lib/distance";
 import { projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
+import { isBusinessVisible } from "@/lib/businessStatus";
 import type { BusinessMode, BusinessSummary, DiscoveryFilters, DiscoveryResult, HomeData } from "@/types/models";
 
 type DirectoryBusiness = BusinessSummary & {
@@ -57,10 +58,33 @@ export const mockDiscoveryService = {
       lat: detail.lat,
       lng: detail.lng,
     }));
-    const source = [...seedSource, ...customSource];
+    const generatedSource: DirectoryBusiness[] = details
+      .filter((detail) => detail.id.startsWith("admin-business-"))
+      .map((detail) => ({
+        id: detail.id,
+        name: detail.name,
+        coverUrl: detail.gallery.coverUrl,
+        rating: detail.rating,
+        reviewCount: detail.reviewCount,
+        distanceKm: detail.distanceKm,
+        isFavorite: false,
+        hasDetail: true,
+        cityId: detail.cityId ?? "",
+        neighborhoodId: detail.neighborhoodId ?? "",
+        categoryId: ["health", "barber", "sport", "car", "health"][details.indexOf(detail) % 5] ?? "health",
+        serviceNames: detail.services.map((service) => service.name),
+        mode: readBusinessMode(detail.id, detail.mode ?? "booking"),
+        isVerified: false,
+        isOpen: detail.isOpen,
+        amenities: detail.amenities,
+        lat: detail.lat,
+        lng: detail.lng,
+      }));
+    const source = [...seedSource, ...generatedSource, ...customSource];
     const query = filters.query?.trim().toLocaleLowerCase("fa") ?? "";
     const mode = filters.mode ?? (filters.onlineBooking ? "booking" : undefined);
     let businesses = source
+      .filter((item) => isBusinessVisible(details.find((detail) => detail.id === item.id) ?? { status: undefined }))
       .filter((item) => item.cityId === filters.cityId)
       .filter((item) => !filters.neighborhoodId || item.neighborhoodId === filters.neighborhoodId)
       .filter((item) => !filters.categoryId || filters.categoryId === "all" || item.categoryId === filters.categoryId)

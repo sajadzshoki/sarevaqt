@@ -30,6 +30,8 @@ interface SelectProps {
   disabled?: boolean;
   name?: string;
   className?: string;
+  /** Optional layer/theme class for portaled content inside a modal shell. */
+  contentClassName?: string;
   leading?: ReactNode;
 }
 
@@ -46,6 +48,7 @@ export function Select({
   disabled = false,
   name,
   className,
+  contentClassName,
   leading,
 }: SelectProps) {
   const [open, setOpen] = useState(false);
@@ -143,7 +146,7 @@ export function Select({
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
-            className="ui-popover-content p-2"
+            className={cn("ui-popover-content p-2", contentClassName)}
             align="start"
             sideOffset={4}
             onOpenAutoFocus={(event) => {

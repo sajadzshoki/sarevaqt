@@ -1,0 +1,192 @@
+import { useMemo } from "react";
+import {
+  AdminFormDrawer,
+  AdminGalleryUpload,
+  AdminImageUpload,
+  AdminMoneyInput,
+  AdminPercentInput,
+  AdminSearchableSelect,
+  AdminSwitch,
+  AdminTextInput,
+} from "@/components/admin/AdminFormDrawer";
+import { cancellationPolicyForBusiness } from "@/lib/booking";
+import { adminService, businessManagementService } from "@/services";
+import type { AdminLocationData } from "@/services/types";
+import type { AdminUser, BusinessDetail, BusinessMode, BusinessStatus, Category, PlatformPolicy, ScheduleRule, Service, Staff } from "@/types/models";
+
+const weekdays = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
+const minuteTime = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const timeMinute = (value: string) => {
+  const [hour, minute] = value.split(":").map(Number);
+  return Number.isFinite(hour) && Number.isFinite(minute) ? hour * 60 + minute : 0;
+};
+
+export interface BusinessFormValues {
+  name: string;
+  category: string;
+  ownerId: string;
+  address: string;
+  phone: string;
+  about: string;
+  provinceId: string;
+  cityId: string;
+  neighborhoodId: string;
+  mapPin: string;
+  lat: string;
+  lng: string;
+  mode: BusinessMode;
+  status: BusinessStatus;
+  rejectionReason: string;
+  coverUrl: string;
+  galleryImages: string[];
+  commissionRate: string;
+  inheritPolicy: boolean;
+  freeWindowHours: number;
+  depositRefundPercent: number;
+  noShowRefundPercent: number;
+  bookingHorizonDays: number;
+}
+
+function initialValues(business: BusinessDetail | undefined, owners: AdminUser[], categories: Category[], locations: AdminLocationData, policy: PlatformPolicy): BusinessFormValues {
+  const cityId = business?.cityId ?? "tehran";
+  const provinceId = business?.provinceId ?? (cityId === "shiraz" ? "province-shiraz" : cityId === "isfahan" ? "province-isfahan" : "province-tehran");
+  const neighborhoodId = business?.neighborhoodId ?? locations.neighborhoods.find((item) => item.cityId === cityId)?.id ?? "";
+  const currentPolicy = business ? cancellationPolicyForBusiness(business, policy) : {
+    freeWindowHours: policy.cancellationFreeHours,
+    depositRefundPercent: policy.depositRefundPercent,
+    noShowRefundPercent: policy.noShowRefundPercent,
+  };
+  return {
+    name: business?.name ?? "",
+    category: business?.category ?? categories[0]?.name ?? "",
+    ownerId: business?.ownerId ?? (business ? "" : owners[0]?.id ?? ""),
+    address: business?.address ?? "",
+    phone: business?.phone ?? "",
+    about: business?.about ?? "",
+    provinceId,
+    cityId,
+    neighborhoodId,
+    mapPin: business?.mapPin ?? business?.address ?? "",
+    lat: String(business?.lat ?? (cityId === "shiraz" ? 29.6 : cityId === "isfahan" ? 32.65 : 35.7)),
+    lng: String(business?.lng ?? (cityId === "shiraz" ? 52.54 : cityId === "isfahan" ? 51.67 : 51.4)),
+    mode: business?.mode ?? "booking",
+    status: business?.status ?? "approved",
+    rejectionReason: business?.rejectionReason ?? "",
+    coverUrl: business?.gallery.coverUrl ?? "/media/businesses/aria-cover.jpg",
+    galleryImages: business?.gallery.images?.filter((image) => image !== business.gallery.coverUrl) ?? [],
+    commissionRate: business?.commissionRateOverride == null ? "" : String(business.commissionRateOverride),
+    inheritPolicy: business?.cancellationPolicy == null,
+    freeWindowHours: currentPolicy.freeWindowHours,
+    depositRefundPercent: currentPolicy.depositRefundPercent,
+    noShowRefundPercent: currentPolicy.noShowRefundPercent,
+    bookingHorizonDays: business?.bookingHorizonDays ?? 30,
+  };
+}
+
+export function BusinessFormDrawer({ open, onOpenChange, business, owners, categories, categoryNames, locations, policy, onSaved }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  business?: BusinessDetail;
+  owners: AdminUser[];
+  categories: Category[];
+  categoryNames?: string[];
+  locations: AdminLocationData;
+  policy: PlatformPolicy;
+  onSaved: () => void | Promise<void>;
+}) {
+  const initial = useMemo(() => initialValues(business, owners, categories, locations, policy), [business, owners, categories, locations, policy]);
+  const ownerOptions = owners.filter((owner) => owner.role === "business" || owner.id === business?.ownerId).map((owner) => ({ value: owner.id, label: `${owner.name} · ${owner.phone}` }));
+  const categoryOptions = [...new Set([
+    ...(categoryNames ?? categories.map((category) => category.name)),
+    ...(business?.category ? [business.category] : []),
+  ])].map((name) => ({ value: name, label: name }));
+  return <AdminFormDrawer<BusinessFormValues>
+    key={`${business?.id ?? "new"}-${open}`}
+    open={open}
+    onOpenChange={onOpenChange}
+    title={business ? "ویرایش کسب‌وکار" : "ایجاد کسب‌وکار جدید"}
+    description={business ? "اطلاعات، عکس‌ها، وضعیت و قوانین کسب‌وکار را در یک فرم کامل ویرایش کنید." : "صاحب کسب‌وکار را انتخاب کنید؛ کسب‌وکار ایجادشده توسط مدیر بلافاصله تأیید می‌شود."}
+    initialValues={initial}
+    wide
+    validate={(values) => {
+      const errors: Partial<Record<keyof BusinessFormValues, string>> = {};
+      if (!values.name.trim()) errors.name = "نام کسب‌وکار الزامی است.";
+      if (!values.category) errors.category = "دسته‌بندی را انتخاب کنید.";
+      if (!business && !values.ownerId) errors.ownerId = "صاحب کسب‌وکار را انتخاب کنید.";
+      if (!values.address.trim()) errors.address = "آدرس الزامی است.";
+      if (!values.provinceId || !values.cityId || !values.neighborhoodId) errors.neighborhoodId = "موقعیت کامل را انتخاب کنید.";
+      if (values.lat === "" || values.lng === "" || !Number.isFinite(Number(values.lat)) || !Number.isFinite(Number(values.lng))) errors.lat = "عرض و طول جغرافیایی معتبر وارد کنید.";
+      if (values.status === "rejected" && !values.rejectionReason.trim()) errors.rejectionReason = "دلیل رد کسب‌وکار الزامی است.";
+      if (values.commissionRate && (Number(values.commissionRate) < 0 || Number(values.commissionRate) > 100)) errors.commissionRate = "نرخ کمیسیون باید بین ۰ تا ۱۰۰ باشد.";
+      return errors;
+    }}
+    onSubmit={async (values) => {
+      const gallery = { coverUrl: values.coverUrl, images: [values.coverUrl, ...values.galleryImages].filter(Boolean) };
+      if (!business) {
+        await adminService.createBusiness({
+          name: values.name.trim(), category: values.category, ownerId: values.ownerId,
+          address: values.address.trim(), phone: values.phone.trim(), about: values.about.trim(),
+          provinceId: values.provinceId, cityId: values.cityId, neighborhoodId: values.neighborhoodId,
+          mapPin: values.mapPin.trim(), addressText: values.address.trim(), lat: Number(values.lat), lng: Number(values.lng),
+          mode: values.mode, gallery,
+        });
+      } else {
+        await adminService.updateBusiness(business.id, {
+          name: values.name.trim(), category: values.category, address: values.address.trim(), phone: values.phone.trim(), about: values.about.trim(),
+          provinceId: values.provinceId, cityId: values.cityId, neighborhoodId: values.neighborhoodId,
+          mapPin: values.mapPin.trim(), addressText: values.address.trim(), lat: Number(values.lat), lng: Number(values.lng),
+          status: values.status, rejectionReason: values.rejectionReason.trim() || undefined, gallery,
+          commissionRateOverride: values.commissionRate === "" ? null : Number(values.commissionRate),
+          cancellationPolicy: values.inheritPolicy ? null : { freeWindowHours: values.freeWindowHours, depositRefundPercent: values.depositRefundPercent, noShowRefundPercent: values.noShowRefundPercent },
+          ...(values.mode === "booking" ? { bookingHorizonDays: values.bookingHorizonDays } : {}),
+        });
+      }
+      await onSaved();
+    }}
+  >{(values, patch, errors) => <div className="grid gap-4 md:grid-cols-2">
+    <AdminTextInput label="نام کسب‌وکار" value={values.name} onChange={(name) => patch({ name })} error={errors.name} required />
+    <AdminSearchableSelect label="دسته‌بندی" value={values.category} options={categoryOptions} onChange={(category) => patch({ category })} error={errors.category} />
+    {!business ? <AdminSearchableSelect label="صاحب کسب‌وکار" value={values.ownerId || null} options={ownerOptions} onChange={(ownerId) => patch({ ownerId })} error={errors.ownerId} /> : null}
+    {!business ? <AdminSearchableSelect label="حالت نمایش" value={values.mode} options={[{ value: "booking", label: "رزرو آنلاین" }, { value: "showcase", label: "ویترین" }]} onChange={(mode) => patch({ mode: mode as BusinessMode })} /> : null}
+    <div className="md:col-span-2"><AdminTextInput label="آدرس" value={values.address} onChange={(address) => patch({ address, mapPin: values.mapPin || address })} error={errors.address} required /></div>
+    <AdminTextInput label="تلفن" value={values.phone} onChange={(phone) => patch({ phone })} dir="ltr" />
+    <AdminTextInput label="برچسب موقعیت" value={values.mapPin} onChange={(mapPin) => patch({ mapPin })} />
+    <div className="md:col-span-2"><AdminTextInput label="درباره کسب‌وکار" value={values.about} onChange={(about) => patch({ about })} /></div>
+    <AdminSearchableSelect label="استان" value={values.provinceId} options={locations.provinces.filter((item) => item.active !== false).map((item) => ({ value: item.id, label: item.name }))} onChange={(provinceId) => { const city = locations.cities.find((item) => item.provinceId === provinceId); patch({ provinceId, cityId: city?.id ?? "", neighborhoodId: "" }); }} />
+    <AdminSearchableSelect label="شهر" value={values.cityId} options={locations.cities.filter((item) => item.provinceId === values.provinceId).map((item) => ({ value: item.id, label: item.name }))} onChange={(cityId) => patch({ cityId, neighborhoodId: "" })} />
+    <AdminSearchableSelect label="محله" value={values.neighborhoodId} options={locations.neighborhoods.filter((item) => item.cityId === values.cityId).map((item) => ({ value: item.id, label: item.name }))} onChange={(neighborhoodId) => patch({ neighborhoodId })} error={errors.neighborhoodId} />
+    <div className="grid grid-cols-2 gap-3"><AdminTextInput label="عرض جغرافیایی" value={values.lat} onChange={(lat) => patch({ lat })} dir="ltr" error={errors.lat} /><AdminTextInput label="طول جغرافیایی" value={values.lng} onChange={(lng) => patch({ lng })} dir="ltr" /></div>
+    <div className="md:col-span-2"><AdminImageUpload label="تصویر کاور" value={values.coverUrl} onChange={(coverUrl) => patch({ coverUrl })} /></div>
+    <div className="md:col-span-2"><AdminGalleryUpload label="گالری تصاویر" values={values.galleryImages} onChange={(galleryImages) => patch({ galleryImages })} /></div>
+    {business ? <>
+      <AdminSearchableSelect label="وضعیت کسب‌وکار" value={values.status} options={[{ value: "pending", label: "در انتظار تأیید" }, { value: "approved", label: "تأیید شده" }, { value: "rejected", label: "رد شده" }, { value: "suspended", label: "تعلیق شده" }]} onChange={(status) => patch({ status: status as BusinessStatus })} />
+      {values.status === "rejected" ? <div className="md:col-span-2"><AdminTextInput label="دلیل رد" value={values.rejectionReason} onChange={(rejectionReason) => patch({ rejectionReason })} error={errors.rejectionReason} required /></div> : null}
+      <AdminPercentInput label="نرخ کمیسیون اختصاصی (%)" value={Number(values.commissionRate) || 0} onChange={(commissionRate) => patch({ commissionRate: String(commissionRate) })} error={errors.commissionRate} hint="خالی برای استفاده از پیش‌فرض پلتفرم" />
+      <AdminTextInput label="افق رزرو (روز)" type="number" value={values.bookingHorizonDays} onChange={(bookingHorizonDays) => patch({ bookingHorizonDays: Number(bookingHorizonDays) })} min={1} max={365} />
+      <div className="md:col-span-2"><AdminSwitch label="استفاده از قوانین پیش‌فرض لغو" checked={values.inheritPolicy} onChange={(inheritPolicy) => patch({ inheritPolicy })} description="در صورت خاموش بودن، قوانین اختصاصی این کسب‌وکار ذخیره می‌شوند." /></div>
+      {!values.inheritPolicy ? <><AdminTextInput label="پنجره لغو رایگان (ساعت)" type="number" value={values.freeWindowHours} onChange={(value) => patch({ freeWindowHours: Number(value) })} /><AdminPercentInput label="بازپرداخت بیعانه بعد از پنجره (%)" value={values.depositRefundPercent} onChange={(depositRefundPercent) => patch({ depositRefundPercent })} /><AdminPercentInput label="بازپرداخت عدم حضور (%)" value={values.noShowRefundPercent} onChange={(noShowRefundPercent) => patch({ noShowRefundPercent })} /></> : null}
+    </> : <div className="md:col-span-2 rounded-lg bg-[var(--admin-soft)] p-3 text-xs text-[var(--admin-primary)]">کسب‌وکار جدید با وضعیت «تأیید شده» ایجاد می‌شود.</div>}
+  </div>}
+  </AdminFormDrawer>;
+}
+
+interface ServiceFormValues { id?: string; name: string; durationMinutes: string; price: string; paymentMode: "none" | "deposit"; depositKind: "percent" | "fixed"; depositValue: string; active: boolean; imageUrl: string }
+
+export function ServiceFormDrawer({ open, onOpenChange, business, service, onSaved }: { open: boolean; onOpenChange: (open: boolean) => void; business: BusinessDetail; service?: Service; onSaved: () => void | Promise<void> }) {
+  const initial: ServiceFormValues = { id: service?.id, name: service?.name ?? "", durationMinutes: String(service?.durationMinutes ?? 60), price: String(service?.price ?? 500000), paymentMode: service?.paymentMode ?? "none", depositKind: service?.depositKind ?? "percent", depositValue: String(service?.depositValue ?? 20), active: service?.active ?? true, imageUrl: service?.imageUrl ?? "" };
+  return <AdminFormDrawer<ServiceFormValues> key={`${service?.id ?? "new-service"}-${open}`} open={open} onOpenChange={onOpenChange} title={service ? "ویرایش خدمت" : "افزودن خدمت"} initialValues={initial} validate={(values) => ({ ...(!values.name.trim() ? { name: "نام خدمت الزامی است." } : {}), ...(Number(values.durationMinutes) <= 0 ? { durationMinutes: "مدت باید مثبت باشد." } : {}), ...(Number(values.price) < 0 ? { price: "قیمت معتبر نیست." } : {}), ...(values.paymentMode === "deposit" && Number(values.depositValue) <= 0 ? { depositValue: "مقدار بیعانه باید مثبت باشد." } : {}) })} onSubmit={async (values) => { await businessManagementService.saveService(business.id, { id: values.id, name: values.name.trim(), durationMinutes: Number(values.durationMinutes), price: Number(values.price), imageUrl: values.imageUrl, paymentMode: values.paymentMode, depositKind: values.depositKind, depositValue: Number(values.depositValue), active: values.active }); await onSaved(); }}>{(values, patch, errors) => <div className="grid gap-4"><AdminTextInput label="نام خدمت" value={values.name} onChange={(name) => patch({ name })} error={errors.name} /><div className="grid grid-cols-2 gap-3"><AdminTextInput label="مدت (دقیقه)" type="number" value={values.durationMinutes} onChange={(durationMinutes) => patch({ durationMinutes })} error={errors.durationMinutes} /><AdminMoneyInput label="قیمت" value={Number(values.price)} onChange={(price) => patch({ price: String(price) })} error={errors.price} /></div><AdminSearchableSelect label="پرداخت آنلاین" value={values.paymentMode} options={[{ value: "none", label: "بدون پرداخت آنلاین" }, { value: "deposit", label: "بیعانه آنلاین" }]} onChange={(paymentMode) => patch({ paymentMode: paymentMode as "none" | "deposit" })} />{values.paymentMode === "deposit" ? <div className="grid grid-cols-2 gap-3"><AdminSearchableSelect label="نوع بیعانه" value={values.depositKind} options={[{ value: "percent", label: "درصد" }, { value: "fixed", label: "مبلغ ثابت" }]} onChange={(depositKind) => patch({ depositKind: depositKind as "percent" | "fixed" })} /><AdminTextInput label="مقدار بیعانه" type="number" value={values.depositValue} onChange={(depositValue) => patch({ depositValue })} error={errors.depositValue} /></div> : null}<AdminImageUpload label="تصویر خدمت" value={values.imageUrl} onChange={(imageUrl) => patch({ imageUrl })} /><AdminSwitch label="خدمت فعال" checked={values.active} onChange={(active) => patch({ active })} /></div>}</AdminFormDrawer>;
+}
+
+interface StaffFormValues { id?: string; name: string; userId: string; active: boolean; serviceIds: string[] }
+
+export function StaffFormDrawer({ open, onOpenChange, business, staff, onSaved }: { open: boolean; onOpenChange: (open: boolean) => void; business: BusinessDetail; staff?: Staff; onSaved: () => void | Promise<void> }) {
+  const initial: StaffFormValues = { id: staff?.id, name: staff?.name ?? "", userId: staff?.userId ?? "", active: staff?.active ?? true, serviceIds: staff?.serviceIds ?? business.services.map((service) => service.id) };
+  return <AdminFormDrawer<StaffFormValues> key={`${staff?.id ?? "new-staff"}-${open}`} open={open} onOpenChange={onOpenChange} title={staff ? "ویرایش همکار" : "افزودن همکار"} initialValues={initial} validate={(values) => !values.name.trim() ? { name: "نام همکار الزامی است." } : {}} onSubmit={async (values) => { await businessManagementService.saveStaff(business.id, { id: values.id, name: values.name.trim(), userId: values.userId || undefined, active: values.active, serviceIds: values.serviceIds }); await onSaved(); }}>{(values, patch, errors) => <div className="grid gap-4"><AdminTextInput label="نام همکار" value={values.name} onChange={(name) => patch({ name })} error={errors.name} /><AdminTextInput label="شناسه حساب کاربری (اختیاری)" value={values.userId} onChange={(userId) => patch({ userId })} dir="ltr" /><AdminSwitch label="همکار فعال" checked={values.active} onChange={(active) => patch({ active })} /><div><p className="mb-2 text-xs font-bold">خدمات قابل انجام</p><div className="grid gap-2">{business.services.map((service) => <label key={service.id} className="flex items-center gap-2 rounded-lg border border-[var(--admin-line)] p-2 text-xs"><input type="checkbox" checked={values.serviceIds.includes(service.id)} onChange={() => patch({ serviceIds: values.serviceIds.includes(service.id) ? values.serviceIds.filter((id) => id !== service.id) : [...values.serviceIds, service.id] })} className="accent-[var(--admin-primary)]" />{service.name}</label>)}</div></div></div>}</AdminFormDrawer>;
+}
+
+interface ScheduleFormValues { id?: string; weekday: number; start: string; end: string; active: boolean; staffId: string }
+
+export function ScheduleFormDrawer({ open, onOpenChange, business, rule, onSaved }: { open: boolean; onOpenChange: (open: boolean) => void; business: BusinessDetail; rule?: ScheduleRule; onSaved: () => void | Promise<void> }) {
+  const initial: ScheduleFormValues = { id: rule?.id, weekday: rule?.weekday ?? 0, start: minuteTime(rule?.startMinute ?? 600), end: minuteTime(rule?.endMinute ?? 1200), active: rule?.active ?? true, staffId: rule?.staffId ?? "" };
+  return <AdminFormDrawer<ScheduleFormValues> key={`${rule?.id ?? "new-schedule"}-${open}`} open={open} onOpenChange={onOpenChange} title={rule ? "ویرایش برنامه کاری" : "افزودن برنامه کاری"} initialValues={initial} validate={(values) => timeMinute(values.start) >= timeMinute(values.end) ? { end: "پایان باید بعد از شروع باشد." } : {}} onSubmit={async (values) => { await businessManagementService.saveSchedule(business.id, { id: values.id, weekday: values.weekday, startMinute: timeMinute(values.start), endMinute: timeMinute(values.end), active: values.active, staffId: values.staffId || undefined }); await onSaved(); }}>{(values, patch, errors) => <div className="grid gap-4"><AdminSearchableSelect label="روز هفته" value={String(values.weekday)} options={weekdays.map((label, weekday) => ({ value: String(weekday), label }))} onChange={(weekday) => patch({ weekday: Number(weekday) })} /><div className="grid grid-cols-2 gap-3"><AdminTextInput label="شروع" type="time" value={values.start} onChange={(start) => patch({ start })} /><AdminTextInput label="پایان" type="time" value={values.end} onChange={(end) => patch({ end })} error={errors.end} /></div><AdminSearchableSelect label="همکار (اختیاری)" value={values.staffId || null} options={business.staff?.map((staff) => ({ value: staff.id, label: staff.name })) ?? []} onChange={(staffId) => patch({ staffId })} /><AdminSwitch label="برنامه فعال" checked={values.active} onChange={(active) => patch({ active })} /></div>}</AdminFormDrawer>;
+}

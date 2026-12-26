@@ -1,6 +1,7 @@
 import type { Booking, BusinessDetail, FinancePeriod, PlatformPolicy } from "@/types/models";
 import type {
   AdminBookingUpdate,
+  AdminBusinessCreateInput,
   AdminBusinessUpdate,
   AdminCategoryInput,
   AdminFinanceOverview,
@@ -11,7 +12,7 @@ import type {
   RecordSettlementInput,
   ReverseSettlementInput,
 } from "../types";
-import type { AdminSettlementOverview, AdminUser, Category } from "@/types/models";
+import type { AdminActivityEntry, AdminSettlementOverview, AdminUser, Category } from "@/types/models";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, {
@@ -27,11 +28,17 @@ export const apiAdminService: AdminService = {
   getBusinesses(): Promise<BusinessDetail[]> {
     return request("/admin/businesses");
   },
+  createBusiness(input: AdminBusinessCreateInput): Promise<BusinessDetail> {
+    return request("/admin/businesses", { method: "POST", body: JSON.stringify(input) });
+  },
   updateBusiness(businessId: string, input: AdminBusinessUpdate): Promise<BusinessDetail> {
     return request(`/admin/businesses/${encodeURIComponent(businessId)}`, {
       method: "PATCH",
       body: JSON.stringify(input),
     });
+  },
+  getActivity(): Promise<AdminActivityEntry[]> {
+    return request("/admin/activity");
   },
   getUsers(): Promise<AdminUser[]> {
     return request("/admin/users");

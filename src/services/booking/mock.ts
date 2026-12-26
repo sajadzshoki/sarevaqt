@@ -8,6 +8,7 @@ import { readBusinessMode } from "@/mocks/modeStore";
 import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import { readJson } from "@/mocks/store";
 import { canActOnBooking } from "@/lib/businessAccess";
+import { canBookBusiness } from "@/lib/businessStatus";
 import { invalidateBusinessCache } from "@/lib/businessCache";
 import {
   bookingHorizonDays,
@@ -33,6 +34,7 @@ function context(
   const detail = findBusinessDetail(businessId);
   if (!detail) return null;
   const business = { ...detail, mode: readBusinessMode(detail.id, detail.mode ?? "booking") };
+  if (!canBookBusiness(business)) return null;
   const services: Service[] = [];
   for (const serviceId of serviceIds) {
     const service = business.services.find((item) => item.id === serviceId && item.active !== false);

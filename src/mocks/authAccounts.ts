@@ -2,6 +2,7 @@ import usersJson from "./users.json";
 import { readJson, writeJson } from "./store";
 import { normalizePhone } from "@/lib/phone";
 import { scenarioNow } from "./scenario";
+import { generatedUsers } from "./adminDataset";
 import type { BusinessMode, Role, Session } from "@/types/models";
 
 export interface MockAccount {
@@ -46,7 +47,7 @@ function withLegacyCreationTime(account: MockAccount, index: number): MockAccoun
 
 export function listMockAccounts(): MockAccount[] {
   const byId = new Map<string, MockAccount>();
-  for (const account of [...seedAccounts, ...savedAccounts()]) {
+  for (const account of [...seedAccounts, ...generatedUsers(), ...savedAccounts()]) {
     const previous = byId.get(account.id);
     byId.set(account.id, account.createdAt || !previous?.createdAt
       ? account

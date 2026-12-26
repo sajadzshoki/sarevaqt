@@ -10,6 +10,7 @@ export type {
   AdminLoginInput,
   AdminService,
   AdminBusinessUpdate,
+  AdminBusinessCreateInput,
   AdminUserUpdate,
   AdminLocationData,
   AdminLocationInput,

@@ -1,17 +1,21 @@
 import { t, type MessageKey } from "@/i18n";
-import type { Booking, BookingStatus, BusinessDetail } from "@/types/models";
+import type { Booking, BookingStatus, BusinessDetail, BusinessStatus } from "@/types/models";
 
 export type BookingNotificationKind = "booking.created" | "booking.status_changed";
+export type NotificationKind = BookingNotificationKind | "business.status_changed";
 
 export interface NotificationItem {
   id: string;
-  kind: BookingNotificationKind;
+  kind: NotificationKind;
   recipientUserId: string;
-  bookingId: string;
+  /** Business-status notifications have no booking id. */
+  bookingId?: string;
   businessId: string;
   businessName: string;
-  status: BookingStatus;
+  status?: BookingStatus;
+  businessStatus?: BusinessStatus;
   previousStatus?: BookingStatus;
+  reason?: string;
   titleKey: MessageKey;
   messageKey: MessageKey;
   createdAt: string;
@@ -22,6 +26,13 @@ export interface BookingNotificationInput {
   booking: Booking;
   business: BusinessDetail;
   previousStatus?: BookingStatus;
+  createdAt?: string;
+}
+
+export interface BusinessStatusNotificationInput {
+  business: BusinessDetail;
+  status: BusinessStatus;
+  reason?: string;
   createdAt?: string;
 }
 
@@ -70,7 +81,8 @@ function readAll(): NotificationItem[] {
       if (typeof item !== "object" || item === null) return false;
       const candidate = item as Partial<NotificationItem>;
       return typeof candidate.id === "string" && typeof candidate.recipientUserId === "string"
-        && typeof candidate.bookingId === "string" && typeof candidate.createdAt === "string";
+        && typeof candidate.businessId === "string" && typeof candidate.createdAt === "string"
+        && (candidate.bookingId === undefined || typeof candidate.bookingId === "string");
     });
   } catch {
     return [];
@@ -121,6 +133,25 @@ export function publishBookingNotification(kind: BookingNotificationKind, input:
   if (items.length !== readAll().length) writeAll(items);
 }
 
+export function publishBusinessStatusNotification(input: BusinessStatusNotificationInput): void {
+  if (!input.business.ownerId) return;
+  const items = readAll();
+  items.push({
+    id: `notification-${Date.now()}-${++sequence}`,
+    kind: "business.status_changed",
+    recipientUserId: input.business.ownerId,
+    businessId: input.business.id,
+    businessName: input.business.name,
+    businessStatus: input.status,
+    reason: input.reason,
+    titleKey: "notifications.businessStatusTitle",
+    messageKey: "notifications.businessStatusMessage",
+    createdAt: input.createdAt ?? new Date().toISOString(),
+    read: false,
+  });
+  writeAll(items);
+}
+
 export function setNotificationRead(id: string, userId: string, read: boolean): void {
   const items = readAll();
   let found = false;
@@ -155,11 +186,15 @@ export function statusMessageKey(status: BookingStatus): MessageKey {
 }
 
 export function notificationText(item: NotificationItem): { title: string; description: string } {
+  const status = item.kind === "business.status_changed" && item.businessStatus
+    ? t(`manage.status.${item.businessStatus}`)
+    : item.status ? t(statusMessageKey(item.status)) : "";
   return {
     title: t(item.titleKey),
     description: t(item.messageKey, {
       business: item.businessName,
-      status: t(statusMessageKey(item.status)),
+      status,
+      reason: item.reason ?? "",
     }),
   };
 }

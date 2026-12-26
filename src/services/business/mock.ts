@@ -4,6 +4,7 @@ import { readBusinessMode } from "@/mocks/modeStore";
 import { readJson } from "@/mocks/store";
 import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import { businessBookings } from "@/lib/businessAccess";
+import { isBusinessVisible } from "@/lib/businessStatus";
 import { projectBusinessPrivacy } from "@/lib/businessPrivacy";
 import type { BusinessDetail, Session } from "@/types/models";
 import type { BusinessService, MaybePromise } from "../types";
@@ -32,11 +33,18 @@ function payload(detail: BusinessDetail): BusinessDetail {
   return projectBusinessPrivacy(base, session, bookings);
 }
 
+function publicPayload(detail: BusinessDetail): BusinessDetail | null {
+  const session = currentSession();
+  const privileged = session.userId === detail.ownerId
+    || (session.role === "admin" && session.adminAuthenticated === true);
+  return isBusinessVisible(detail) || privileged ? payload(detail) : null;
+}
+
 export const mockBusinessService: BusinessService = {
   getBusinessDetail(id: string): MaybePromise<BusinessDetail | null> {
     const detail = findBusinessDetail(id);
     if (readScenario() === "error") return Promise.reject(new Error("scenario: error"));
-    if (readScenario() === "slow") return scenarioDelay().then(() => (detail ? payload(detail) : null));
-    return detail ? payload(detail) : null;
+    if (readScenario() === "slow") return scenarioDelay().then(() => (detail ? publicPayload(detail) : null));
+    return detail ? publicPayload(detail) : null;
   },
 };

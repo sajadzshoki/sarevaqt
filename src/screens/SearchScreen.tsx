@@ -139,9 +139,6 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
       onRemove: () => update({ minReviews: null }),
     });
   }
-  if (filters.verified) {
-    chips.push({ id: "verified", label: t("search.verified"), onRemove: () => update({ verified: null }) });
-  }
   if (filters.open) {
     chips.push({ id: "open", label: t("search.openNow"), onRemove: () => update({ open: null }) });
   }

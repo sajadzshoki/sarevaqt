@@ -13,6 +13,7 @@ import type {
   FinanceData,
   FinancePeriod,
   AdminSettlementOverview,
+  AdminActivityEntry,
   SettlementData,
   BookingAvailability,
   BookingSlot,
@@ -91,6 +92,8 @@ export interface BusinessUpdateInput {
   about?: string;
   bookingHorizonDays?: number;
   commissionRate?: number;
+  /** Owner resubmission is explicit; ordinary approved edits do not change approval. */
+  resubmit?: boolean;
 }
 
 export interface ServiceInput {
@@ -98,6 +101,7 @@ export interface ServiceInput {
   name: string;
   durationMinutes?: number | null;
   price?: number | null;
+  imageUrl?: string;
   paymentMode?: "none" | "deposit";
   depositKind?: "percent" | "fixed";
   depositValue?: number;
@@ -228,6 +232,24 @@ export interface AdminLoginInput {
   password: string;
 }
 
+export interface AdminBusinessCreateInput {
+  name: string;
+  category: string;
+  ownerId: string;
+  address: string;
+  phone?: string;
+  provinceId?: string;
+  cityId?: string;
+  neighborhoodId?: string;
+  mapPin?: string;
+  addressText?: string;
+  lat?: number | null;
+  lng?: number | null;
+  about?: string;
+  mode?: BusinessMode;
+  gallery?: { coverUrl: string; images?: string[] };
+}
+
 export interface AdminBusinessUpdate {
   name?: string;
   category?: string;
@@ -243,6 +265,8 @@ export interface AdminBusinessUpdate {
   about?: string;
   bookingHorizonDays?: number;
   status?: BusinessStatus;
+  rejectionReason?: string;
+  gallery?: { coverUrl: string; images?: string[] };
   /** Null clears the override and makes new bookings use the platform default. */
   commissionRateOverride?: number | null;
   /** Null clears the policy override and makes new bookings use platform cancellation defaults. */
@@ -315,7 +339,9 @@ export interface ReverseSettlementInput {
 
 export interface AdminService {
   getBusinesses(): MaybePromise<BusinessDetail[]>;
+  createBusiness(input: AdminBusinessCreateInput): MaybePromise<BusinessDetail>;
   updateBusiness(businessId: string, input: AdminBusinessUpdate): MaybePromise<BusinessDetail>;
+  getActivity(): MaybePromise<AdminActivityEntry[]>;
   getUsers(): MaybePromise<AdminUser[]>;
   updateUser(userId: string, input: AdminUserUpdate): MaybePromise<AdminUser>;
   getLocations(): MaybePromise<AdminLocationData>;

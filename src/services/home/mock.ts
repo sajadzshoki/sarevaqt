@@ -4,8 +4,9 @@ import { listBusinessDetails } from "@/mocks/businessDirectory";
 import { readBusinessMode } from "@/mocks/modeStore";
 import { readScenario, scenarioDelay } from "@/mocks/scenario";
 import { projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
+import { isBusinessVisible } from "@/lib/businessStatus";
 import { sortByDistance } from "@/lib/distance";
-import type { HomeData } from "@/types/models";
+import type { BusinessSummary, HomeData } from "@/types/models";
 import type { HomeOrigin, HomeService, MaybePromise } from "../types";
 
 const base = homeJson as HomeData;
@@ -13,17 +14,35 @@ const base = homeJson as HomeData;
 function payload(cityId: string, origin?: HomeOrigin | null): HomeData {
   const city = readAdminLocations().cities.find((item) => item.id === cityId) ?? base.city;
   const details = listBusinessDetails();
-  const nearbyBusinesses = base.nearbyBusinesses.map((item) => {
-    const detail = details.find((business) => business.id === item.id);
-    return {
-      ...item,
-      name: detail?.name ?? item.name,
-      coverUrl: detail?.gallery.coverUrl ?? item.coverUrl,
-      rating: detail?.rating ?? item.rating,
-      reviewCount: detail?.reviewCount ?? item.reviewCount,
-      mode: readBusinessMode(item.id, detail?.mode ?? item.mode ?? "booking"),
-    };
-  });
+  const nearbyBusinesses: BusinessSummary[] = [
+    ...base.nearbyBusinesses.map((item) => {
+      const detail = details.find((business) => business.id === item.id);
+      return {
+        ...item,
+        name: detail?.name ?? item.name,
+        coverUrl: detail?.gallery.coverUrl ?? item.coverUrl,
+        rating: detail?.rating ?? item.rating,
+        reviewCount: detail?.reviewCount ?? item.reviewCount,
+        mode: readBusinessMode(item.id, detail?.mode ?? item.mode ?? "booking"),
+      };
+    }),
+    ...details.filter((detail) => detail.id.startsWith("admin-business-")).map((detail) => ({
+      id: detail.id,
+      name: detail.name,
+      coverUrl: detail.gallery.coverUrl,
+      rating: detail.rating,
+      reviewCount: detail.reviewCount,
+      distanceKm: detail.distanceKm,
+      isFavorite: false,
+      hasDetail: true,
+      cityId: detail.cityId,
+      neighborhoodId: detail.neighborhoodId,
+      categoryId: ["health", "barber", "sport", "car", "health"][details.indexOf(detail) % 5],
+      mode: readBusinessMode(detail.id, detail.mode ?? "booking"),
+      isOpen: detail.isOpen,
+      amenities: detail.amenities,
+    })),
+  ].filter((item) => isBusinessVisible(details.find((detail) => detail.id === item.id) ?? { status: undefined }));
   // Keep coordinates internal until distance has been calculated; the public
   // booking-summary projection removes them before the payload leaves the service.
   const sortedBusinesses = origin ? sortByDistance(nearbyBusinesses, origin) : nearbyBusinesses;
@@ -38,8 +57,8 @@ function payload(cityId: string, origin?: HomeOrigin | null): HomeData {
     ],
     nearbyBusinesses: projectedBusinesses,
   };
-  // The seed only has businesses in the seeded city (CUS-5).
-  if (cityId !== base.city.id) data.nearbyBusinesses = [];
+  // The original nearby carousel is Tehran-only; generated records use their own city.
+  if (cityId !== base.city.id) data.nearbyBusinesses = projectedBusinesses.filter((item) => item.cityId === cityId);
   if (readScenario() === "empty") {
     return { ...data, categories: [], nearbyBusinesses: [], hasUnreadNotifications: false };
   }
