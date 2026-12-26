@@ -232,6 +232,13 @@
     cursor: pointer;
   }
 
+  button,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
   :focus-visible {
     outline: var(--focus-ring);
     outline-offset: 2px;

@@ -52,6 +52,7 @@ const scenarioLabels: Record<ScenarioName, MessageKey> = {
 
 const simulationLabels: Record<SimulationKind, MessageKey> = {
   "booking.created": "dev.simulationBooking",
+  "booking.status_changed": "dev.simulationStatus",
   "payment.succeeded": "dev.simulationPaymentSucceeded",
   "payment.failed": "dev.simulationPaymentFailed",
 };
@@ -271,6 +272,9 @@ export function DevPanel({
             <h3 className="text-small font-bold">{t("dev.simulations")}</h3>
             <button type="button" onClick={() => simulate("booking.created")} className={itemClass}>
               {t("dev.simulateBooking")}
+            </button>
+            <button type="button" onClick={() => simulate("booking.status_changed")} className={itemClass}>
+              {t("dev.simulateStatus")}
             </button>
             <button type="button" onClick={() => simulate("payment.succeeded")} className={itemClass}>
               {t("dev.simulatePaymentSucceeded")}

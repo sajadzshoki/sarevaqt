@@ -25,8 +25,8 @@ import { AvatarUpload } from "@/components/profile/AvatarUpload";
 import { PageHeader } from "@/components/profile/PageHeader";
 import { useAppointments } from "@/composables/useAppointments";
 import { useFavorites } from "@/composables/favorites";
-import { useHomeData } from "@/composables/useHomeData";
 import { useSession } from "@/composables/session";
+import { useNotifications } from "@/composables/useNotifications";
 import { t, type MessageKey } from "@/i18n";
 import { formatNumber } from "@/lib/format";
 import { loginPath } from "@/lib/routes";
@@ -60,7 +60,7 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
   const { session, update, logout } = useSession();
   const { favorites } = useFavorites();
   const { bookings, reviews, loading } = useAppointments();
-  const home = useHomeData();
+  const { hasUnread } = useNotifications();
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(session.name ?? "");
@@ -184,7 +184,7 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
         <ProfileSection title={t("profile.account.title")}>
           {linkRow("/profile/location", IconMapPin, t("profile.account.location"), session.addressText || t("profile.account.locationEmpty"))}
           {linkRow("/settings", IconLock, t("profile.account.password"), session.passwordSet ? t("profile.account.passwordSet") : t("profile.account.passwordEmpty"))}
-          {linkRow("/profile/notifications", IconBell, t("common.notifications"), home.hasUnreadNotifications ? t("profile.account.unreadCount") : t("profile.account.notificationsEmpty"), home.hasUnreadNotifications)}
+          {linkRow("/profile/notifications", IconBell, t("common.notifications"), hasUnread ? t("profile.account.unreadCount") : t("profile.account.notificationsEmpty"), hasUnread)}
         </ProfileSection>
 
         <ProfileSection title={t("profile.program.title")}>

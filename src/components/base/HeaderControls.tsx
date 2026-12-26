@@ -2,6 +2,7 @@ import { IconBell, IconBriefcase, IconUser, IconUsers } from "@tabler/icons-reac
 import { useLocation, useNavigate } from "react-router";
 import { IconButton } from "@/components/base/IconButton";
 import { useSession } from "@/composables/session";
+import { useNotifications } from "@/composables/useNotifications";
 import { t } from "@/i18n";
 import { loginPath } from "@/lib/routes";
 import { cn } from "@/utils/cn";
@@ -16,11 +17,12 @@ interface NotificationsButtonProps {
 export function NotificationsButton({ dot = false, overPhoto = false, onSurface = false }: NotificationsButtonProps) {
   const navigate = useNavigate();
   const { session } = useSession();
+  const { hasUnread } = useNotifications();
   const target = "/profile/notifications";
   return (
     <IconButton
       label={t("common.notifications")}
-      dot={dot}
+      dot={dot || hasUnread}
       variant={overPhoto ? "scrim" : "plain"}
       onSurface={onSurface}
       onClick={() => navigate(session.userId ? target : loginPath(target))}

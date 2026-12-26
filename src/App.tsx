@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BrowserRouter,
+  HashRouter,
   Navigate,
   Route,
   Routes,
@@ -104,9 +105,17 @@ const routeError = (
   </AppLayout>
 );
 
+function isAndroidWebView(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /Android/i.test(navigator.userAgent) && /; wv\)/i.test(navigator.userAgent);
+}
+
 export default function App() {
+  // Android WebViews often cannot serve index.html for BrowserRouter subpaths.
+  // Keep the normal router everywhere else and use hash URLs only in that WebView.
+  const Router = isAndroidWebView() ? HashRouter : BrowserRouter;
   return (
-    <BrowserRouter>
+    <Router>
       <IconGradients />
       <AppErrorBoundary fallback={routeError}>
         <Suspense fallback={routeLoading}>
@@ -117,7 +126,7 @@ export default function App() {
           </SessionProvider>
         </Suspense>
       </AppErrorBoundary>
-    </BrowserRouter>
+    </Router>
   );
 }
 

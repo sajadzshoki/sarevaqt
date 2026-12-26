@@ -68,6 +68,18 @@
       "profile": "پروفایل"
     }
   },
+  "notifications": {
+    "createdTitle": "نوبت جدید",
+    "createdMessage": "نوبت جدید برای {business} ثبت شد.",
+    "statusTitle": "به‌روزرسانی نوبت",
+    "statusMessage": "وضعیت نوبت {business} به {status} تغییر کرد.",
+    "markRead": "خوانده شد",
+    "markUnread": "خوانده‌نشده",
+    "markAllRead": "خوانده کردن همه",
+    "empty": "اعلانی برای نمایش وجود ندارد.",
+    "unread": "نخوانده",
+    "read": "خوانده‌شده"
+  },
   "appointments": {
     "title": "نوبت‌های من",
     "description": "نوبت‌ها و نظرات ثبت‌شده توسط شما.",
@@ -834,7 +846,9 @@
     "uiGallery": "کیت رابط کاربری",
     "simulations": "شبیه‌سازی رویدادها",
     "simulateBooking": "شبیه‌سازی نوبت جدید",
+    "simulateStatus": "شبیه‌سازی تغییر وضعیت نوبت",
     "simulationBooking": "رویداد نوبت جدید ثبت شد.",
+    "simulationStatus": "رویداد تغییر وضعیت نوبت ثبت شد.",
     "simulatePaymentSucceeded": "شبیه‌سازی پرداخت موفق",
     "simulationPaymentSucceeded": "رویداد پرداخت موفق ثبت شد.",
     "simulatePaymentFailed": "شبیه‌سازی پرداخت ناموفق",

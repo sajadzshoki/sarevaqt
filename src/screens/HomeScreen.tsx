@@ -30,6 +30,7 @@ import { Skeleton } from "@/components/base/Skeleton";
 import { useFavorites } from "@/composables/favorites";
 import { useHomeData } from "@/composables/useHomeData";
 import { useHomeDiscovery } from "@/composables/useHomeDiscovery";
+import { useNotifications } from "@/composables/useNotifications";
 import { useSession } from "@/composables/session";
 import type { CategoryIcon, BusinessSummary } from "@/types/models";
 import { t } from "@/i18n";
@@ -100,7 +101,8 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
   const { favorites, toggle } = useFavorites();
   const { session } = useSession();
   const discovery = useHomeDiscovery();
-  const { categories, promotion, nearbyBusinesses, hasUnreadNotifications } = useHomeData();
+  const { hasUnread } = useNotifications();
+  const { categories, promotion, nearbyBusinesses } = useHomeData();
   // The card photo grows into the cover only for businesses with a detail route.
   const detailBusinessId = nearbyBusinesses.find((item) => item.hasDetail)?.id;
   const showDistance = session.lat != null && session.lng != null;
@@ -129,7 +131,7 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
           home
           className="enter enter-0"
           title={<Logo />}
-          notificationDot={hasUnreadNotifications}
+          notificationDot={hasUnread}
         />
 
         {/* As in the reference: illustration on the right, headline hugging the left edge. */}
