@@ -4,6 +4,7 @@ import { readBookings, readPayments, writeBookings, writePayments } from "@/mock
 import { readBusinessCustomers, writeBusinessCustomers } from "@/mocks/reviewStore";
 import { appendLedgerEntries, ensureLedgerForBookings } from "@/mocks/ledgerStore";
 import { refundLedgerEntries, summarizeLedger } from "@/lib/ledger";
+import { settlementDataForBusiness } from "../settlement/shared";
 import { applyBookingTransition, createBookingRecord } from "@/lib/bookingOperations";
 import { listMockAccounts, updateMockAccountProfile } from "@/mocks/authAccounts";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
@@ -578,5 +579,14 @@ export const mockBusinessManagementService: BusinessManagementService = {
     const bookings = readBookings().filter((booking) => booking.businessId === businessId);
     const entries = ensureLedgerForBookings(bookings).filter((entry) => entry.businessId === businessId);
     return summarizeLedger(entries, serverTime, period);
+  },
+
+  async getSettlements(businessId: string) {
+    await ready();
+    const detail = ownedBusiness(businessId);
+    assertBookingMode(detail);
+    const bookings = readBookings().filter((booking) => booking.businessId === businessId);
+    const entries = readScenario() === "empty" ? [] : ensureLedgerForBookings(bookings);
+    return settlementDataForBusiness(detail, entries, bookings);
   },
 };

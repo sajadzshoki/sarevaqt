@@ -7,8 +7,10 @@ import type {
   AdminLocationInput,
   AdminService,
   AdminUserUpdate,
+  RecordSettlementInput,
+  ReverseSettlementInput,
 } from "../types";
-import type { AdminUser, Category } from "@/types/models";
+import type { AdminSettlementOverview, AdminUser, Category } from "@/types/models";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, {
@@ -62,6 +64,18 @@ export const apiAdminService: AdminService = {
   },
   getFinance(period: FinancePeriod = "month"): Promise<AdminFinanceOverview> {
     return request(`/admin/finance?period=${encodeURIComponent(period)}`);
+  },
+  getSettlements(): Promise<AdminSettlementOverview> {
+    return request("/admin/settlements");
+  },
+  recordSettlement(input: RecordSettlementInput): Promise<AdminSettlementOverview> {
+    return request("/admin/settlements", { method: "POST", body: JSON.stringify(input) });
+  },
+  reverseSettlement(input: ReverseSettlementInput): Promise<AdminSettlementOverview> {
+    return request(`/admin/settlements/${encodeURIComponent(input.settlementId)}/reversal`, {
+      method: "POST",
+      body: JSON.stringify({ reason: input.reason }),
+    });
   },
   getPolicy(): Promise<PlatformPolicy> {
     return request("/admin/policy");

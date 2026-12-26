@@ -259,6 +259,57 @@ export interface FinanceData {
   entries: LedgerEntry[];
 }
 
+export interface SettlementRecord {
+  id: string;
+  businessId: string;
+  /** Complete booking groups are settled together; package sales are never included. */
+  ledgerEntryIds: string[];
+  /** Positive retained deposit minus net commission, integer Toman. */
+  amount: number;
+  /** Date chosen by the admin for the external bank payment. */
+  settlementDate: string;
+  bankReference: string;
+  note?: string;
+  createdAt: string;
+  createdBy: string;
+}
+
+export interface SettlementReversalRecord {
+  id: string;
+  settlementId: string;
+  reason: string;
+  createdAt: string;
+  createdBy: string;
+}
+
+export interface SettlementEligibleRow {
+  ledgerEntryId: string;
+  bookingId: string;
+  businessId: string;
+  bookingStatus: BookingStatus;
+  amount: number;
+  createdAt: string;
+}
+
+export interface SettlementHistoryItem {
+  settlement: SettlementRecord;
+  reversal?: SettlementReversalRecord;
+  status: "settled" | "reversed";
+}
+
+export interface SettlementData {
+  businessId: string;
+  businessName: string;
+  eligibleRows: SettlementEligibleRow[];
+  eligibleTotal: number;
+  history: SettlementHistoryItem[];
+}
+
+export interface AdminSettlementOverview {
+  businesses: SettlementData[];
+  totalEligible: number;
+}
+
 export interface PaymentResult {
   payment: Payment;
   booking: Booking;

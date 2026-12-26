@@ -12,6 +12,8 @@ import type {
   CategoryIcon,
   FinanceData,
   FinancePeriod,
+  AdminSettlementOverview,
+  SettlementData,
   BookingAvailability,
   BookingSlot,
   CancellationResult,
@@ -145,6 +147,8 @@ export interface BusinessManagementService {
   listCustomers(businessId: string): MaybePromise<BusinessCustomer[]>;
   addCustomer(businessId: string, input: AddBusinessCustomerInput): MaybePromise<BusinessCustomer>;
   getFinance(businessId: string, period?: FinancePeriod): MaybePromise<FinanceData>;
+  /** Owner/admin read-only settlement status and history; staff are forbidden. */
+  getSettlements(businessId: string): MaybePromise<SettlementData>;
 }
 
 export interface SlotRequest {
@@ -273,6 +277,20 @@ export interface AdminFinanceOverview {
   rows: AdminFinanceRow[];
 }
 
+export interface RecordSettlementInput {
+  businessId: string;
+  /** Selected complete booking groups; every eligible row in each group is required. */
+  bookingIds: string[];
+  settlementDate: string;
+  bankReference: string;
+  note?: string;
+}
+
+export interface ReverseSettlementInput {
+  settlementId: string;
+  reason: string;
+}
+
 export interface AdminService {
   getBusinesses(): MaybePromise<BusinessDetail[]>;
   updateBusiness(businessId: string, input: AdminBusinessUpdate): MaybePromise<BusinessDetail>;
@@ -285,6 +303,9 @@ export interface AdminService {
   getBookings(): MaybePromise<Booking[]>;
   updateBookingStatus(businessId: string, bookingId: string, status: BookingStatus): MaybePromise<Booking>;
   getFinance(period?: FinancePeriod): MaybePromise<AdminFinanceOverview>;
+  getSettlements(): MaybePromise<AdminSettlementOverview>;
+  recordSettlement(input: RecordSettlementInput): MaybePromise<AdminSettlementOverview>;
+  reverseSettlement(input: ReverseSettlementInput): MaybePromise<AdminSettlementOverview>;
   getPolicy(): MaybePromise<PlatformPolicy>;
   updatePolicy(patch: Partial<PlatformPolicy>): MaybePromise<PlatformPolicy>;
 }

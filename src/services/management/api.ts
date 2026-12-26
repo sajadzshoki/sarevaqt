@@ -58,4 +58,5 @@ export const apiBusinessManagementService: BusinessManagementService = {
   getFinance: (businessId, period: FinancePeriod = "month") => request<FinanceData>(
     `${path(businessId)}/finance?period=${period}`,
   ),
+  getSettlements: (businessId) => request(`${path(businessId)}/settlements`),
 };

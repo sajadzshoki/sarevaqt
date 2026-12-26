@@ -4,6 +4,9 @@ import { listMockAccounts, saveMockAccount } from "@/mocks/authAccounts";
 import { readAdminCategories, readAdminLocations, readAdminUsers, writeAdminCategories, writeAdminLocations } from "@/mocks/adminStore";
 import { writeBusinessDetail } from "@/mocks/businessStore";
 import { ensureLedgerForBookings } from "@/mocks/ledgerStore";
+import { readSettlements, readSettlementReversals, writeSettlements, writeSettlementReversals } from "@/mocks/settlementStore";
+import { adminSettlementOverview } from "../settlement/shared";
+import { eligibleSettlementRows, settlementRowsTotal } from "@/lib/settlement";
 import { readPolicy, writePolicy } from "@/mocks/policyStore";
 import { readScenario, scenarioNow } from "@/mocks/scenario";
 import { commissionRateForBusiness } from "@/lib/booking";
@@ -20,6 +23,8 @@ import type {
   FinancePeriod,
   PlatformPolicy,
   Role,
+  SettlementRecord,
+  SettlementReversalRecord,
 } from "@/types/models";
 import type {
   AdminBusinessUpdate,
@@ -30,6 +35,8 @@ import type {
   AdminService,
   AdminUserUpdate,
   MaybePromise,
+  RecordSettlementInput,
+  ReverseSettlementInput,
 } from "../types";
 import { mockBusinessManagementService } from "../management/mock";
 import { adminReady, currentSession, requireAdmin } from "./shared";
@@ -67,6 +74,69 @@ function validatePolicy(policy: PlatformPolicy): PlatformPolicy {
     || policy.depositMinFixed < 0 || policy.depositMaxFixed < 0
     || policy.depositMinFixed > policy.depositMaxFixed) invalid("admin:invalid_policy");
   return policy;
+}
+
+function settlementOverview() {
+  const businesses = listBusinessDetails();
+  const bookings = readBookings();
+  const entries = ensureLedgerForBookings(bookings);
+  return adminSettlementOverview(businesses, entries, bookings);
+}
+
+function validSettlementDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function createSettlement(input: RecordSettlementInput) {
+  if (!input.businessId || input.bookingIds.length === 0
+    || new Set(input.bookingIds).size !== input.bookingIds.length
+    || !validSettlementDate(input.settlementDate) || !input.bankReference.trim()) invalid("admin:invalid_settlement");
+  const bookings = readBookings();
+  const entries = ensureLedgerForBookings(bookings);
+  const eligible = eligibleSettlementRows(entries, bookings, readSettlements())
+    .filter((row) => row.businessId === input.businessId);
+  const eligibleBookingIds = new Set(eligible.map((row) => row.bookingId));
+  const selectedBookingIds = new Set(input.bookingIds);
+  if ([...selectedBookingIds].some((bookingId) => !eligibleBookingIds.has(bookingId))) {
+    invalid("admin:no_eligible_settlement");
+  }
+  const selectedRows = eligible.filter((row) => selectedBookingIds.has(row.bookingId));
+  const amount = settlementRowsTotal(selectedRows);
+  if (selectedRows.length === 0 || amount <= 0) invalid("admin:no_eligible_settlement");
+  const session = currentSession();
+  const record: SettlementRecord = {
+    id: `settlement-${Date.now()}`,
+    businessId: input.businessId,
+    ledgerEntryIds: selectedRows.map((row) => row.ledgerEntryId),
+    amount,
+    settlementDate: input.settlementDate,
+    bankReference: input.bankReference.trim(),
+    note: input.note?.trim() || undefined,
+    createdAt: scenarioNow().toISOString(),
+    createdBy: session.userId ?? "admin",
+  };
+  writeSettlements([...readSettlements(), record]);
+  return settlementOverview();
+}
+
+function reverseSettlement(input: ReverseSettlementInput) {
+  if (!input.reason.trim()) invalid("admin:invalid_settlement");
+  const settlements = readSettlements();
+  const settlement = settlements.find((item) => item.id === input.settlementId);
+  if (!settlement) invalid("admin:not_found");
+  const reversals = readSettlementReversals();
+  if (reversals.some((item) => item.settlementId === settlement.id)) invalid("admin:already_reversed");
+  const reversal: SettlementReversalRecord = {
+    id: `settlement-reversal-${Date.now()}`,
+    settlementId: settlement.id,
+    reason: input.reason.trim(),
+    createdAt: scenarioNow().toISOString(),
+    createdBy: currentSession().userId ?? "admin",
+  };
+  writeSettlementReversals([...reversals, reversal]);
+  return settlementOverview();
 }
 
 function userPayload(account: ReturnType<typeof listMockAccounts>[number]): AdminUser {
@@ -254,6 +324,18 @@ export const mockAdminService: AdminService = {
         rows,
       };
     });
+  },
+
+  getSettlements() {
+    return ready(() => settlementOverview());
+  },
+
+  async recordSettlement(input: RecordSettlementInput) {
+    return ready(() => createSettlement(input));
+  },
+
+  async reverseSettlement(input: ReverseSettlementInput) {
+    return ready(() => reverseSettlement(input));
   },
 
   getPolicy(): MaybePromise<PlatformPolicy> {

@@ -116,6 +116,40 @@ describe("admin management writes", () => {
     expect(completed.status).toBe("completed");
     expect(readBookings().find((item) => item.id === created.id)?.status).toBe("completed");
   });
+  it("records eligible settlements once and exposes append-only history to owners only", async () => {
+    writeJson("session", customer);
+    const created = await mockBookingService.create({
+      businessId: "aria-beauty",
+      serviceIds: ["svc-haircut"],
+      startsAt: "2025-12-13T10:00:00+03:30",
+    });
+    await mockBookingService.pay(created.id);
+    writeJson("session", admin);
+    await mockAdminService.updateBookingStatus("aria-beauty", created.id, "in_progress");
+    await mockAdminService.updateBookingStatus("aria-beauty", created.id, "completed");
+    const input = {
+      businessId: "aria-beauty",
+      bookingIds: [created.id],
+      settlementDate: "2025-12-10",
+      bankReference: "bank-test-1",
+      note: "پرداخت خارج از اپ",
+    };
+    const recorded = await mockAdminService.recordSettlement(input);
+    const business = recorded.businesses.find((item) => item.businessId === "aria-beauty");
+    expect(business?.history[0]).toMatchObject({
+      settlement: { amount: 90000, bankReference: "bank-test-1" },
+      status: "settled",
+    });
+    expect(business?.eligibleRows).toEqual([]);
+    await expect(mockAdminService.recordSettlement(input)).rejects.toThrow("admin:no_eligible_settlement");
+    const reversed = await mockAdminService.reverseSettlement({ settlementId: business!.history[0]!.settlement.id, reason: "اشتباه در مرجع بانکی" });
+    expect(reversed.businesses.find((item) => item.businessId === "aria-beauty")?.history[0]?.status).toBe("reversed");
+    writeJson("session", { role: "business", userId: "owner-aria", cityId: "tehran", businessId: "aria-beauty" });
+    const ownerHistory = await mockBusinessManagementService.getSettlements("aria-beauty");
+    expect(ownerHistory.history[0]?.status).toBe("reversed");
+    writeJson("session", { role: "staff", userId: "staff-aria", cityId: "tehran", businessId: "aria-beauty" });
+    await expect(mockBusinessManagementService.getSettlements("aria-beauty")).rejects.toThrow("business:forbidden");
+  });
 });
 
 describe("admin policy snapshots", () => {

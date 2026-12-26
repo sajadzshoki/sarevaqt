@@ -8,6 +8,7 @@ import { ListRow } from "@/components/base/ListRow";
 import { Skeleton } from "@/components/base/Skeleton";
 import { StatTile } from "@/components/base/StatTile";
 import { ManagementPanel } from "@/components/management/ManagementPanel";
+import { BusinessSettlementHistory } from "@/components/settlement/BusinessSettlementHistory";
 import { useSession } from "@/composables/session";
 import { t, type MessageKey } from "@/i18n";
 import { formatJalaliDayMonth, formatNumber } from "@/lib/format";
@@ -85,6 +86,7 @@ function FinanceContent({ businessId }: { businessId: string }) {
               ))}
             </ul>
           </section>
+          <BusinessSettlementHistory businessId={businessId} />
         </>
       )}
     </div>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AdminSection } from "@/components/admin/AdminSection";
 import { AdminState } from "@/components/admin/AdminState";
 import { AdminCell, AdminTable } from "@/components/admin/AdminTable";
+import { SettlementManager } from "@/components/settlement/SettlementManager";
 import { Button } from "@/components/base/Button";
 import { useAdminData } from "@/composables/useAdminData";
 import { t } from "@/i18n";
@@ -51,6 +52,7 @@ export function AdminFinance() {
           </>
         )}
       </AdminState>
+      <SettlementManager />
     </AdminSection>
   );
 }
