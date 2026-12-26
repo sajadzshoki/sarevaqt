@@ -1,5 +1,5 @@
-import { IconMessageCircle, IconRefresh } from "@tabler/icons-react";
-import { useState, type FormEvent } from "react";
+import { IconMessageCircle, IconRefresh, IconShieldCheck } from "@tabler/icons-react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { OtpCodeInput } from "@/components/auth/OtpCodeInput";
 import { Button } from "@/components/base/Button";
@@ -7,11 +7,13 @@ import { Logo } from "@/components/base/Logo";
 import { PageHeader } from "@/components/base/PageHeader";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
+import { requestSmsOtp, requestWebOtp } from "@/lib/otp";
 import { homeForRole, loginPath, safeReturnTo } from "@/lib/routes";
 import { useBackOrHome } from "@/lib/useBackOrHome";
 import { authService } from "@/services";
 
 const emptyDigits = () => ["", "", "", ""];
+const RESEND_SECONDS = 120;
 
 export function OtpScreen() {
   const navigate = useNavigate();
@@ -23,8 +25,60 @@ export function OtpScreen() {
   const [digits, setDigits] = useState<string[]>(emptyDigits);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [seconds, setSeconds] = useState(RESEND_SECONDS);
+  const [smsConsent, setSmsConsent] = useState(false);
   const goBack = useBackOrHome();
   const code = digits.join("");
+  const busyRef = useRef(false);
+  busyRef.current = busy || verifying;
+
+  const complete = useCallback((result: Awaited<ReturnType<typeof authService.verifyOtp>>) => {
+    replace(result.session);
+    if (result.isNewUser) {
+      const query = new URLSearchParams({ phone });
+      if (returnTo) query.set("returnTo", returnTo);
+      // Customer onboarding remains only a city confirmation, never role selection.
+      navigate(`/auth/role?${query.toString()}`);
+    } else {
+      navigate(returnTo || homeForRole(result.session.role));
+    }
+  }, [navigate, phone, replace, returnTo]);
+
+  const verifyCode = useCallback(async (value: string) => {
+    if (value.length !== 4 || busyRef.current) return;
+    setVerifying(true);
+    setError("");
+    try {
+      complete(await Promise.resolve(authService.verifyOtp(requestId, value)));
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "";
+      setError(t(message === "auth: invalid_otp" ? "auth.invalidOtp" : "auth.authError"));
+      setDigits(emptyDigits());
+    } finally {
+      setVerifying(false);
+    }
+  }, [complete, requestId]);
+
+  useEffect(() => {
+    if (seconds <= 0) return;
+    const timer = window.setInterval(() => setSeconds((current) => Math.max(0, current - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [seconds > 0]);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    void requestWebOtp(controller.signal).then((value) => { if (active && value) void verifyCode(value); });
+    return () => { active = false; controller.abort(); };
+  }, [verifyCode]);
+
+  const enableSms = async () => {
+    setSmsConsent(true);
+    const value = await requestSmsOtp();
+    if (value) void verifyCode(value);
+    else setError(t("auth.smsUnavailable"));
+  };
 
   if (!requestId || !phone) return <Navigate to={loginPath(returnTo)} replace />;
 
@@ -35,26 +89,11 @@ export function OtpScreen() {
       setError(t("auth.invalidOtp"));
       return;
     }
-    setBusy(true);
-    try {
-      const result = await Promise.resolve(authService.verifyOtp(requestId, code));
-      replace(result.session);
-      if (result.isNewUser) {
-        const query = new URLSearchParams({ phone });
-        if (returnTo) query.set("returnTo", returnTo);
-        navigate(`/auth/role?${query.toString()}`);
-      } else {
-        navigate(returnTo || homeForRole(result.session.role));
-      }
-    } catch (reason) {
-      const message = reason instanceof Error ? reason.message : "";
-      setError(t(message === "auth: invalid_otp" ? "auth.invalidOtp" : "auth.authError"));
-    } finally {
-      setBusy(false);
-    }
+    await verifyCode(code);
   };
 
   const resend = async () => {
+    if (seconds > 0) return;
     setError("");
     setBusy(true);
     try {
@@ -63,6 +102,7 @@ export function OtpScreen() {
       if (returnTo) query.set("returnTo", returnTo);
       setParams(query);
       setDigits(emptyDigits());
+      setSeconds(RESEND_SECONDS);
     } catch {
       setError(t("auth.authError"));
     } finally {
@@ -79,20 +119,26 @@ export function OtpScreen() {
         <p className="text-body text-text-muted">{t("auth.otpSubtitle", { phone })}</p>
       </div>
       <form className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-5 shadow-card" onSubmit={verify}>
-        <OtpCodeInput label={t("auth.otpLabel")} value={digits} onChange={(next) => { setDigits(next); setError(""); }} invalid={Boolean(error)} disabled={busy} autoFocus />
+        <OtpCodeInput label={t("auth.otpLabel")} value={digits} onChange={(next) => { setDigits(next); setError(""); }} invalid={Boolean(error)} disabled={busy || verifying} autoFocus />
+        <p className="flex items-center gap-2 text-small text-text-muted"><IconShieldCheck className="icon-md" aria-hidden="true" />{t("auth.autoVerify")}</p>
         {error ? <p role="alert" className="rounded-md bg-danger-bg p-3 text-small text-danger">{error}</p> : null}
-        <Button type="submit" size="lg" block disabled={busy || digits.some((digit) => !digit)}>
-          {busy ? t("common.loading") : t("auth.verify")}
+        <Button type="submit" size="lg" block disabled={busy || verifying || digits.some((digit) => !digit)}>
+          {busy || verifying ? t("common.loading") : t("auth.verify")}
         </Button>
       </form>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="soft" size="sm" disabled={busy} onClick={() => void resend()} iconStart={<IconRefresh className="icon-sm" aria-hidden="true" />}>
-          {t("auth.resend")}
+        <Button variant="soft" size="sm" disabled={busy || seconds > 0} onClick={() => void resend()} iconStart={<IconRefresh className="icon-sm" aria-hidden="true" />}>
+          {seconds > 0 ? t("auth.resendCountdown", { seconds: String(seconds) }) : t("auth.resend")}
         </Button>
         <Button variant="soft" size="sm" onClick={() => navigate(loginPath(returnTo))}>
           {t("auth.changePhone")}
         </Button>
       </div>
+      {!smsConsent ? (
+        <Button variant="soft" size="sm" onClick={() => void enableSms()} iconStart={<IconMessageCircle className="icon-md" aria-hidden="true" />}>
+          {t("auth.smsConsent")}
+        </Button>
+      ) : null}
     </section>
   );
 }

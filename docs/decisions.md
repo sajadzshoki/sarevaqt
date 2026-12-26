@@ -453,8 +453,12 @@ Each decision: date, decision, reason. Visual decisions live in
   not IDs. Cancelled/completed bookings never show a venue balance. Finance retry is error-only.
 - **D89 — Android/PWA and SMS contract.** Add a Capacitor Android project and installable PWA while
   retaining the existing React/Vite web app. The backend SMS message must contain the app identifier,
-  a four-digit OTP and the one-time-code marker; the exact wire format is documented for backend
-  implementation. Real-device installation, Android share/SMS consent/autofill, PWA install and
+  a four-digit OTP and the one-time-code marker. The backend SMS body MUST be exactly one line in
+  the form `sarevaqt <OTP> one-time-code`; for example `sarevaqt 1234 one-time-code`. The app
+  identifier is the literal `sarevaqt`, the OTP is four ASCII digits, and the final token is the
+  literal `one-time-code` (no SSML or extra markup). The native
+  SMS retriever extracts the last four digits; web uses the standard OTP credential transport.
+  Real-device installation, Android share/SMS consent/autofill, PWA install and
   deep-link/safe-area behavior require physical-device verification and are not claimed from a
   container build alone.
 

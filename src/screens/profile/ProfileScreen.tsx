@@ -12,6 +12,7 @@ import {
   IconMapPin,
   IconMoon,
   IconStar,
+  IconX,
   type Icon,
 } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
@@ -64,6 +65,7 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(session.name ?? "");
+  const [avatarUrl, setAvatarUrl] = useState(session.avatarUrl ?? null);
 
   const signOut = async () => {
     setError("");
@@ -76,12 +78,21 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
   };
 
   const startEdit = () => {
-    if (!editing) setName(session.name ?? "");
+    if (!editing) {
+      setName(session.name ?? "");
+      setAvatarUrl(session.avatarUrl ?? null);
+    }
     setEditing((current) => !current);
   };
 
+  const cancelEdit = () => {
+    setName(session.name ?? "");
+    setAvatarUrl(session.avatarUrl ?? null);
+    setEditing(false);
+  };
+
   const saveEdit = () => {
-    update({ name: name.trim() || undefined });
+    update({ name: name.trim() || undefined, avatarUrl });
     setEditing(false);
   };
 
@@ -163,14 +174,19 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
         {editing ? (
           <Card className="flex flex-col gap-4 p-4">
             <AvatarUpload
-              value={session.avatarUrl}
-              onChange={(avatarUrl) => update({ avatarUrl })}
+              value={avatarUrl}
+              onChange={setAvatarUrl}
               userId={session.userId}
               name={name}
               phone={session.phone}
             />
             <Input label={t("profile.editName")} value={name} onChange={(event) => setName(event.target.value)} />
-            <Button onClick={saveEdit}>{t("common.save")}</Button>
+            <div className="flex gap-2">
+              <Button className="flex-1" onClick={saveEdit}>{t("common.save")}</Button>
+              <Button className="flex-1" variant="soft" onClick={cancelEdit} iconStart={<IconX className="icon-md" aria-hidden="true" />}>
+                {t("common.cancel")}
+              </Button>
+            </div>
           </Card>
         ) : null}
 

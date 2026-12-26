@@ -1,3 +1,4 @@
+import { IconShieldCheck } from "@tabler/icons-react";
 import { useRef, type ClipboardEvent, type KeyboardEvent } from "react";
 import { normalizePhone } from "@/lib/phone";
 import { cn } from "@/utils/cn";
@@ -14,7 +15,7 @@ interface OtpCodeInputProps {
 const normalize = (value: string) => normalizePhone(value).replace(/\D/g, "");
 const boxes = (value: string[]) => Array.from({ length: 4 }, (_, index) => value[index] ?? "");
 
-/** Four independent digit fields. Pasting or SMS autofill populates boxes instead of one long input. */
+/** Four independent digit fields plus native SMS and web OTP auto-fill. */
 export function OtpCodeInput({ value, onChange, disabled, autoFocus, invalid, label }: OtpCodeInputProps) {
   const digits = boxes(value);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -43,7 +44,10 @@ export function OtpCodeInput({ value, onChange, disabled, autoFocus, invalid, la
 
   return (
     <fieldset className="flex flex-col gap-2" disabled={disabled}>
-      <legend className="text-small font-bold text-text">{label}</legend>
+      <legend className="mb-1 flex items-center gap-2 text-small font-bold text-text">
+        <IconShieldCheck className="icon-md text-primary" aria-hidden="true" />
+        {label}
+      </legend>
       <div className="grid grid-cols-4 gap-2" dir="ltr">
         {digits.map((digit, index) => (
           <input
