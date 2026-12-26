@@ -4,6 +4,7 @@ import { readAdminActivity, readAdminBookings, appendAdminActivity, writeAdminBo
 import { listMockAccounts, saveMockAccount } from "@/mocks/authAccounts";
 import { readAdminCategories, readAdminLocations, readAdminUsers, writeAdminCategories, writeAdminLocations } from "@/mocks/adminStore";
 import { readContentPages, writeContentPage } from "@/mocks/contentStore";
+import { readAppVersions, writeAppVersions } from "@/mocks/releaseStore";
 import { writeBusinessDetail, writeCustomBusiness } from "@/mocks/businessStore";
 import { appendLedgerEntries, ensureLedgerForBookings } from "@/mocks/ledgerStore";
 import { readSettlements, readSettlementReversals, writeSettlements, writeSettlementReversals } from "@/mocks/settlementStore";
@@ -28,6 +29,7 @@ import type {
   CancellationPolicy,
   Category,
   ContentPage,
+  AppVersion,
   CategoryIcon,
   FinancePeriod,
   PlatformPolicy,
@@ -41,6 +43,7 @@ import type {
   AdminBusinessUpdate,
   AdminCategoryInput,
   AdminContentPageInput,
+  AdminAppVersionInput,
   AdminFinanceOverview,
   AdminLocationData,
   AdminLocationInput,
@@ -411,6 +414,56 @@ export const mockAdminService: AdminService = {
       });
       return next;
     }, "content", "edit");
+  },
+
+  getAppVersions(): MaybePromise<AppVersion[]> {
+    return ready(() => [...readAppVersions()].sort((a, b) => b.versionCode - a.versionCode), "app-versions", "view");
+  },
+
+  saveAppVersion(input: AdminAppVersionInput): MaybePromise<AppVersion[]> {
+    return ready(() => {
+      const current = readAppVersions();
+      const existing = input.id ? current.find((item) => item.id === input.id) : undefined;
+      if (input.id && !existing) invalid("admin:not_found");
+      if (!Number.isInteger(input.versionCode) || input.versionCode <= 0
+        || !input.versionName.trim() || !input.releaseNotesMarkdown.trim()
+        || !["myket", "bazaar"].includes(input.platform)) invalid("admin:invalid_version");
+      try {
+        const url = new URL(input.storeUrl);
+        if (url.protocol !== "https:") invalid("admin:invalid_version");
+      } catch {
+        invalid("admin:invalid_version");
+      }
+      if (current.some((item) => item.id !== input.id && item.platform === input.platform && item.versionCode === input.versionCode)) {
+        invalid("admin:version_exists");
+      }
+      const now = scenarioNow().toISOString();
+      const version: AppVersion = {
+        id: existing?.id ?? `version-${Date.now()}`,
+        versionCode: input.versionCode,
+        versionName: input.versionName.trim(),
+        releaseNotesMarkdown: input.releaseNotesMarkdown,
+        platform: input.platform,
+        storeUrl: input.storeUrl.trim(),
+        mandatory: input.mandatory,
+        published: input.published,
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+      };
+      const next = writeAppVersions(input.id
+        ? current.map((item) => item.id === version.id ? version : item)
+        : [...current, version]);
+      const session = currentSession();
+      appendAdminActivity({
+        actorId: session.userId ?? "unknown",
+        actorName: session.name ?? session.phone ?? session.userId ?? "admin",
+        section: "app-versions",
+        action: "appVersion.saved",
+        subjectId: version.id,
+        subjectName: `${version.platform} ${version.versionName}`,
+      });
+      return next;
+    }, "app-versions", "edit");
   },
 
   saveCategory(input: AdminCategoryInput): MaybePromise<Category[]> {

@@ -15,6 +15,29 @@ export interface ContentPage {
   updatedAt: string;
 }
 
+export type StorePlatform = "myket" | "bazaar";
+
+export interface AppVersion {
+  id: string;
+  versionCode: number;
+  versionName: string;
+  releaseNotesMarkdown: string;
+  platform: StorePlatform;
+  storeUrl: string;
+  mandatory: boolean;
+  published: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReleaseRuntime {
+  platform: StorePlatform | null;
+  versionCode: number | null;
+  native: boolean;
+  simulated: boolean;
+  canCheckUpdate: boolean;
+}
+
 export interface Category {
   id: string;
   name: string;

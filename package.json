@@ -8,12 +8,17 @@
     "dev:api": "vite --mode api-dev",
     "build:preview": "vite build --mode mock",
     "build": "vite build --mode api",
+    "build:myket": "vite build --mode myket",
+    "build:bazaar": "vite build --mode bazaar",
     "cap:sync": "npm run build:preview && cap sync android",
+    "cap:sync:myket": "npm run build:myket && cap sync android",
+    "cap:sync:bazaar": "npm run build:bazaar && cap sync android",
     "build:android": "npm run cap:sync && cd android && ./gradlew assembleDebug",
     "preview": "vite preview"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.2",
+    "@capacitor/app": "^8.1.3",
     "@capacitor/core": "^8.7.2",
     "@capacitor/share": "^8.0.4",
     "@capawesome/capacitor-android-sms-retriever": "^0.1.2",

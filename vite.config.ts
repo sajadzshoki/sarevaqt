@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import { storeConfigs } from "./src/config/stores";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,7 +14,9 @@ const __dirname = path.dirname(__filename);
 export default defineConfig(({ mode }) => {
   // Mock is used by development/preview; explicit `api` and `api-dev` modes use the API.
   // The exact alias keeps mock modules out of the API production graph.
-  const implementation = mode === "api" || mode === "api-dev" ? "api" : "mock";
+  const implementation = ["api", "api-dev", "myket", "bazaar"].includes(mode) ? "api" : "mock";
+  const storeBuild = mode === "myket" || mode === "bazaar" ? mode : "web";
+  if (!(storeBuild in storeConfigs)) throw new Error(`Unknown store build: ${storeBuild}`);
   const devI18nPath = path.resolve(__dirname, "src/i18n/fa.json");
 
   // The product messages stay in fa.json for typed t() calls. In the API production
@@ -36,6 +39,7 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
+    define: { __SAR_VAQHT_STORE__: JSON.stringify(storeBuild) },
     plugins: [excludeDevI18n, react(), tailwindcss(), viteSingleFile()],
     // The preview proxy reaches the dev server under a generated host name.
     server: { allowedHosts: true },

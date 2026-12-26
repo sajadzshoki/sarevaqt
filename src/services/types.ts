@@ -7,6 +7,9 @@ import type {
   Category,
   ContentPage,
   ContentSlug,
+  AppVersion,
+  ReleaseRuntime,
+  StorePlatform,
   AdminUser,
   Booking,
   BookingStatus,
@@ -57,6 +60,13 @@ export interface HomeService {
 
 export interface ContentService {
   getPage(slug: ContentSlug): MaybePromise<ContentPage | null>;
+}
+
+export interface ReleaseService {
+  getRuntime(): MaybePromise<ReleaseRuntime>;
+  getUpdate(runtime: ReleaseRuntime): MaybePromise<AppVersion | null>;
+  listRecentReleaseNotes(platform?: StorePlatform): MaybePromise<AppVersion[]>;
+  dismissOptional(versionId: string): MaybePromise<void>;
 }
 
 export interface DiscoveryService {
@@ -330,6 +340,17 @@ export interface AdminContentPageInput {
   markdown: string;
 }
 
+export interface AdminAppVersionInput {
+  id?: string;
+  versionCode: number;
+  versionName: string;
+  releaseNotesMarkdown: string;
+  platform: StorePlatform;
+  storeUrl: string;
+  mandatory: boolean;
+  published: boolean;
+}
+
 export interface AdminFinanceRow {
   businessId: string;
   businessName: string;
@@ -368,6 +389,8 @@ export interface AdminService {
   saveCategory(input: AdminCategoryInput): MaybePromise<Category[]>;
   getContentPages(): MaybePromise<ContentPage[]>;
   saveContentPage(input: AdminContentPageInput): MaybePromise<ContentPage[]>;
+  getAppVersions(): MaybePromise<AppVersion[]>;
+  saveAppVersion(input: AdminAppVersionInput): MaybePromise<AppVersion[]>;
   getBookings(): MaybePromise<Booking[]>;
   updateBooking(businessId: string, bookingId: string, input: AdminBookingUpdate): MaybePromise<Booking>;
   updateBookingStatus(businessId: string, bookingId: string, status: BookingStatus): MaybePromise<Booking>;

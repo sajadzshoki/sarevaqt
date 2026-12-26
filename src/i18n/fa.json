@@ -1190,7 +1190,13 @@
     "simulateStore": "شبیه‌سازی استور",
     "simulateVersion": "شبیه‌سازی version code",
     "webNoUpdate": "وب/PWA مودال update ندارد.",
-    "dismissed": "این نسخه قبلاً نادیده گرفته شده است."
+    "dismissed": "این نسخه قبلاً نادیده گرفته شده است.",
+    "whatsNewHint": "release notes نسخه‌های اخیر",
+    "invalidCode": "version code معتبر و مثبت وارد کنید.",
+    "versionNameRequired": "version name الزامی است.",
+    "notesRequired": "release notes الزامی است.",
+    "storeUrlRequired": "لینک استور باید با HTTPS شروع شود.",
+    "unpublished": "منتشر نشده"
   },
   "feedback": {
     "title": "پیشنهادات و انتقادها",

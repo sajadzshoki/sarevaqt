@@ -19,6 +19,7 @@ import {
   IconMoon,
   IconPackage,
   IconPhoto,
+  IconRefresh,
   IconSearch,
   IconSettings,
   IconShieldCheck,
@@ -67,6 +68,9 @@ const groups: AdminNavGroup[] = [
     { to: "/admin/content/about", label: "دربارهٔ سر وقت", icon: IconInfoCircle },
     { to: "/admin/content/terms", label: "قوانین و مقررات", icon: IconFileText },
     { to: "/admin/content/privacy", label: "حریم خصوصی", icon: IconShieldCheck },
+  ] },
+  { label: "انتشار", items: [
+    { to: "/admin/app-versions", label: "نسخه‌های اپ", icon: IconRefresh },
   ] },
   { label: "مدیریت محتوا", items: [
     { to: "/admin/locations", label: "مدیریت مناطق", icon: IconMapPin },

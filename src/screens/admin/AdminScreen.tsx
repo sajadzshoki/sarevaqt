@@ -5,6 +5,7 @@ import { AdminOverview } from "./AdminOverview";
 import { AdminBusinesses } from "./AdminBusinesses";
 import { AdminCategories } from "./AdminCategories";
 import { AdminContent } from "./AdminContent";
+import { AdminAppVersions } from "./AdminAppVersions";
 
 const pages: Record<string, { title: string; description: string }> = {
   users: { title: "مدیریت کاربران", description: "مدیریت حساب‌ها، نقش‌ها و وضعیت کاربران در مرحله بعدی کامل می‌شود." },
@@ -37,6 +38,7 @@ export function AdminScreen({ section: fixedSection }: { section?: string } = {}
   if (section === "businesses") return <AdminBusinesses />;
   if (section === "categories") return <AdminCategories />;
   if (section === "content") return <AdminContent />;
+  if (section === "app-versions") return <AdminAppVersions />;
   if (pages[section]) return <AdminPlaceholder section={section} />;
   return <Navigate to="/admin" replace />;
 }

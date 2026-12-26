@@ -4,8 +4,9 @@ import { useDevPanel } from "@/composables/useDevPanel";
 import { useSession } from "@/composables/session";
 import { t, type MessageKey } from "@/i18n";
 import { homeForRole } from "@/lib/routes";
+import { readReleaseSimulation, writeReleaseSimulation } from "@/lib/releaseRuntime";
 import type { Theme } from "@/lib/useTheme";
-import type { Role, Session } from "@/types/models";
+import type { Role, Session, StorePlatform } from "@/types/models";
 import type { Screen } from "@/screens/types";
 import { cn } from "@/utils/cn";
 
@@ -52,7 +53,14 @@ export function DevPanel({ onNavigate, theme, onToggleTheme }: DevPanelProps) {
   const [open, setOpen] = useState(false);
   const { session, replace } = useSession();
   const { testUsers } = useDevPanel();
+  const [simulation, setSimulation] = useState(() => readReleaseSimulation());
   const ThemeIcon = theme === "dark" ? IconSun : IconMoon;
+
+  const updateSimulation = (patch: Partial<{ store: StorePlatform | null; versionCode: number | null }>) => {
+    const next = { ...simulation, ...patch };
+    setSimulation(next);
+    writeReleaseSimulation(next);
+  };
 
   const chooseRole = (role: Exclude<Role, "guest">) => {
     const next: Session = {
@@ -123,6 +131,16 @@ export function DevPanel({ onNavigate, theme, onToggleTheme }: DevPanelProps) {
               <ThemeIcon className="icon-sm" aria-hidden="true" />
               {t(theme === "dark" ? "preview.light" : "preview.dark")}
             </button>
+            <label className={labelClass}>{t("versions.simulateStore")}
+              <select aria-label={t("versions.simulateStore")} value={simulation.store ?? ""} onChange={(event) => updateSimulation({ store: event.target.value ? event.target.value as StorePlatform : null })} className={fieldClass}>
+                <option value="">{t("versions.webNoUpdate")}</option>
+                <option value="myket">{t("versions.storeMyket")}</option>
+                <option value="bazaar">{t("versions.storeBazaar")}</option>
+              </select>
+            </label>
+            <label className={labelClass}>{t("versions.simulateVersion")}
+              <input aria-label={t("versions.simulateVersion")} type="number" min={1} dir="ltr" value={simulation.versionCode ?? ""} onChange={(event) => updateSimulation({ versionCode: event.target.value ? Number(event.target.value) : null })} className={fieldClass} />
+            </label>
           </section>
         </div>
       ) : (

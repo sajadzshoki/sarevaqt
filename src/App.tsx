@@ -41,6 +41,8 @@ import { FavoritesScreen } from "@/screens/profile/FavoritesScreen";
 import { LocationScreen } from "@/screens/profile/LocationScreen";
 import { ProfileScreen } from "@/screens/profile/ProfileScreen";
 import { ContentScreen } from "@/screens/profile/ContentScreen";
+import { WhatsNewScreen } from "@/screens/profile/WhatsNewScreen";
+import { ReleaseUpdateGate } from "@/components/release/ReleaseUpdateGate";
 import { NotificationsScreen } from "@/screens/profile/NotificationsScreen";
 import { CitySelectionGate } from "@/components/profile/CitySelectionGate";
 import { ReviewsScreen } from "@/screens/profile/ReviewsScreen";
@@ -231,6 +233,7 @@ function AppShell() {
                 <Route path="/profile/reviews" element={<ReviewsScreen />} />
                 <Route path="/profile/offers" element={<OffersScreen />} />
                 <Route path="/profile/location" element={<LocationScreen />} />
+                <Route path="/profile/whats-new" element={<WhatsNewScreen />} />
                 <Route
                   path="/settings"
                   element={<SettingsScreen theme={theme} onToggleTheme={toggleTheme} />}
@@ -272,6 +275,7 @@ function AppShell() {
         </Routes>
       </AppErrorBoundary>
       <CitySelectionGate />
+      <ReleaseUpdateGate />
       {DevPanel && !isUiGallery && (
         <Suspense fallback={null}>
           <DevPanel

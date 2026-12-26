@@ -1,10 +1,11 @@
-import type { Booking, BusinessDetail, ContentPage, FinancePeriod, PlatformPolicy } from "@/types/models";
+import type { AppVersion, Booking, BusinessDetail, ContentPage, FinancePeriod, PlatformPolicy } from "@/types/models";
 import type {
   AdminBookingUpdate,
   AdminBusinessCreateInput,
   AdminBusinessUpdate,
   AdminCategoryInput,
   AdminContentPageInput,
+  AdminAppVersionInput,
   AdminFinanceOverview,
   AdminLocationData,
   AdminLocationInput,
@@ -68,6 +69,15 @@ export const apiAdminService: AdminService = {
   saveContentPage(input: AdminContentPageInput): Promise<ContentPage[]> {
     return request(`/admin/content/${encodeURIComponent(input.id)}`, {
       method: "PATCH",
+      body: JSON.stringify(input),
+    });
+  },
+  getAppVersions(): Promise<AppVersion[]> {
+    return request("/admin/app-versions");
+  },
+  saveAppVersion(input: AdminAppVersionInput): Promise<AppVersion[]> {
+    return request(input.id ? `/admin/app-versions/${encodeURIComponent(input.id)}` : "/admin/app-versions", {
+      method: input.id ? "PATCH" : "POST",
       body: JSON.stringify(input),
     });
   },
