@@ -19,12 +19,12 @@ export function Switch({ checked, onChange, label, disabled = false }: SwitchPro
       onClick={() => onChange(!checked)}
       className={cn(
         "pressable relative h-6 w-11 shrink-0 rounded-full p-0.5 after:absolute after:inset-x-0 after:-inset-y-2",
-        checked ? "bg-primary" : "bg-border",
+        checked ? "bg-primary" : "bg-surface-2 ring-1 ring-inset ring-primary/20",
       )}
     >
       <span
         className={cn(
-          "block size-5 rounded-full bg-on-primary transition-motion",
+          "block size-5 rounded-full bg-on-primary shadow-card transition-motion",
           checked && "-translate-x-5",
         )}
         aria-hidden="true"

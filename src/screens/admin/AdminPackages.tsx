@@ -110,7 +110,7 @@ function PackageForm({
           id={definition ? `limits-${definition.id}` : "limits-new"}
           className="ui-field min-h-24 w-full resize-y p-3 text-small"
           dir="ltr"
-          placeholder={`${t("admin.packages.limitsJson")}…`}
+          placeholder='{"maxServices":3}'
           value={limitsText}
           onChange={(event) => setLimitsText(event.target.value)}
           aria-describedby={definition ? `limits-hint-${definition.id}` : "limits-hint-new"}

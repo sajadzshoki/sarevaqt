@@ -9,12 +9,13 @@ import { BusinessSchedulePanel } from "@/components/management/BusinessScheduleP
 import { BusinessServicesPanel } from "@/components/management/BusinessServicesPanel";
 import { BusinessSettingsPanel } from "@/components/management/BusinessSettingsPanel";
 import { BusinessStaffPanel } from "@/components/management/BusinessStaffPanel";
+import { BusinessMorePanel } from "@/components/management/BusinessMorePanel";
 import { BusinessApprovalStatus } from "@/components/management/BusinessApprovalStatus";
 import { businessManagementService } from "@/services";
 import { t } from "@/i18n";
 import type { BusinessDetail } from "@/types/models";
 
-const sections = ["settings", "services", "schedule", "staff", "appointments", "customers", "finance", "packages"] as const;
+const sections = ["settings", "services", "schedule", "staff", "appointments", "customers", "finance", "packages", "more"] as const;
 type ManagementSection = (typeof sections)[number];
 
 function isSection(value: string): value is ManagementSection {
@@ -30,13 +31,16 @@ export function BusinessManagementScreen() {
   const [approvalError, setApprovalError] = useState(false);
   useEffect(() => {
     let active = true;
-    setApproval(null);
-    setApprovalError(false);
-    if (id) {
-      void Promise.resolve(businessManagementService.getBusiness(id)).then((business) => {
-        if (active) setApproval(business);
-      }).catch(() => { if (active) setApprovalError(true); });
-    }
+    void Promise.resolve()
+      .then(() => {
+        if (!active) return null;
+        setApproval(null);
+        setApprovalError(false);
+        if (!id) return null;
+        return businessManagementService.getBusiness(id);
+      })
+      .then((business) => { if (active && business) setApproval(business); })
+      .catch(() => { if (active) setApprovalError(true); });
     return () => { active = false; };
   }, [id]);
   if (!id) return <Navigate to="/business" replace />;
@@ -61,5 +65,6 @@ export function BusinessManagementScreen() {
   if (section === "customers") return <BusinessCustomersPanel businessId={id} onBack={onBack} />;
   if (section === "finance") return <BusinessFinancePanel businessId={id} onBack={onBack} />;
   if (section === "packages") return <BusinessPackagesPanel businessId={id} onBack={onBack} />;
+  if (section === "more") return <BusinessMorePanel businessId={id} onBack={onBack} />;
   return <BusinessStaffPanel businessId={id} onBack={onBack} />;
 }

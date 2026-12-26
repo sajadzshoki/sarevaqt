@@ -1,12 +1,12 @@
 import type { Icon } from "@tabler/icons-react";
-import type { CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/utils/cn";
 
 export interface NavItem {
   id: string;
   label: string;
   icon: Icon;
-  /** Filled version shown on the violet circle when active; falls back to `icon`. */
+  /** Filled version shown in the orb when active; falls back to `icon`. */
   activeIcon?: Icon;
 }
 
@@ -17,75 +17,282 @@ interface BottomNavProps {
   onChange: (id: string) => void;
 }
 
+const BAR_HEIGHT = 66;
+const BAR_RADIUS = 33;
+const NOTCH_WIDTH = 88;
+const NOTCH_DEPTH = 34;
+const ORB_SIZE = 52;
+const ORB_TOP = -26;
+const MIN_CENTER_INSET = 75;
+// At the clamp, the notch replaces a tiny part of the top corner join.
+// The path below keeps that join valid without moving the 88px notch or orb.
+const CENTER_INSET = MIN_CENTER_INSET;
+const MOTION_DURATION = 360;
+const CURVE = 0.5522847498;
+
+function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
+  const cx = 3 * x1;
+  const bx = 3 * (x2 - x1) - cx;
+  const ax = 1 - cx - bx;
+  const cy = 3 * y1;
+  const by = 3 * (y2 - y1) - cy;
+  const ay = 1 - cy - by;
+  const sampleX = (time: number) => ((ax * time + bx) * time + cx) * time;
+  const sampleY = (time: number) => ((ay * time + by) * time + cy) * time;
+  return (x: number) => {
+    if (x <= 0 || x >= 1) return x;
+    let low = 0;
+    let high = 1;
+    for (let index = 0; index < 14; index += 1) {
+      const time = (low + high) / 2;
+      if (sampleX(time) < x) low = time;
+      else high = time;
+    }
+    return sampleY((low + high) / 2);
+  };
+}
+
+// Same curve as --ease-out; this is the deliberate nav-notch motion exception.
+const navEase = cubicBezier(0.22, 1, 0.36, 1);
+
+export function clampNavCenter(center: number, width: number) {
+  if (width <= CENTER_INSET * 2) return width / 2;
+  return Math.min(Math.max(center, CENTER_INSET), width - CENTER_INSET);
+}
+
 /**
- * Floating glass bar (depth level 2, the only blurred layer on its screen).
- * One violet circle slides to the active item and the icons crossfade over it;
- * the circle stays inside the bar and every label sits on the same line.
- * The caller owns active-state and navigation behavior; the indicator slides
- * between equal items without remounting the bar.
+ * With equal columns, this symmetric inset puts both edge-item centers on
+ * the 75px clamp. It is measured from the bar width, not a breakpoint.
+ */
+export function navItemsPadding(width: number, count: number) {
+  if (width <= 0 || count < 2) return 0;
+  const calculated = (count * CENTER_INSET) / (count - 1) - width / (2 * (count - 1));
+  return Math.min(width / 2, Math.max(0, calculated));
+}
+
+/** One closed pill path with a smooth concave notch in its top edge. */
+export function createNavPath(width: number, center: number) {
+  const activeCenter = clampNavCenter(center, width);
+  const left = activeCenter - NOTCH_WIDTH / 2;
+  const right = activeCenter + NOTCH_WIDTH / 2;
+  const control = NOTCH_WIDTH * 0.22;
+  const rightEnd = width - BAR_RADIUS;
+  const h = BAR_HEIGHT;
+  const r = BAR_RADIUS;
+  const k = CURVE * r;
+  // Normally both are 33. At an edge-clamped notch they become 31,
+  // allowing the exact 88px notch to meet the rounded end cleanly.
+  const topLeft = Math.min(r, Math.max(0, left));
+  const topRight = Math.min(r, Math.max(0, width - right));
+  const topLeftK = CURVE * topLeft;
+  const topRightK = CURVE * topRight;
+  return [
+    `M ${topLeft} 0`,
+    `L ${left} 0`,
+    `C ${left + control} 0 ${left + control} ${NOTCH_DEPTH} ${activeCenter} ${NOTCH_DEPTH}`,
+    `C ${right - control} ${NOTCH_DEPTH} ${right - control} 0 ${right} 0`,
+    `L ${width - topRight} 0`,
+    `C ${width - topRight + topRightK} 0 ${width} ${topRight - topRightK} ${width} ${topRight}`,
+    `L ${width} ${r}`,
+    `C ${width} ${r + k} ${rightEnd + k} ${h} ${rightEnd} ${h}`,
+    `L ${r} ${h}`,
+    `C ${r - k} ${h} 0 ${r + k} 0 ${r}`,
+    `L 0 ${topLeft}`,
+    `C 0 ${topLeft - topLeftK} ${topLeft - topLeftK} 0 ${topLeft} 0`,
+    "Z",
+  ].join(" ");
+}
+
+/**
+ * Floating RTL navigation with a measured SVG notch and a raised gradient orb.
+ * The active item is supplied by the route-owning caller. One rAF loop moves
+ * the notch and orb together; reduced-motion users get an immediate jump.
  */
 export function BottomNav({ label, items, value, onChange }: BottomNavProps) {
-  const activeIndex = Math.max(
-    items.findIndex((item) => item.id === value),
-    0,
-  );
-  const slideVars = { "--slide-count": items.length, "--slide-index": activeIndex } as CSSProperties;
+  const barRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const animationFrame = useRef(0);
+  const reducedMotion = useRef(false);
+  const [geometry, setGeometry] = useState({ width: 0, center: 0 });
+  const geometryRef = useRef(geometry);
+  const previousWidth = useRef(0);
+  const activeIndex = Math.max(items.findIndex((item) => item.id === value), 0);
+  const activeId = items[activeIndex]?.id;
+  const itemsKey = items.map((item) => item.id).join("|");
+  const innerPadding = navItemsPadding(geometry.width, items.length);
+  const itemsStyle = { "--nav-items-padding": `${innerPadding}px` } as CSSProperties;
+
+  const commitGeometry = useCallback((next: { width: number; center: number }) => {
+    const current = geometryRef.current;
+    if (current.width === next.width && current.center === next.center) return;
+    geometryRef.current = next;
+    setGeometry(next);
+  }, []);
+
+  const measure = useCallback((animate: boolean) => {
+    const bar = barRef.current;
+    const button = itemRefs.current[activeIndex];
+    const itemId = itemsKey.split("|")[activeIndex];
+    if (!bar || !button || !itemId) return;
+    const barBox = bar.getBoundingClientRect();
+    const buttonBox = button.getBoundingClientRect();
+    const width = barBox.width;
+    if (!width) return;
+    const target = clampNavCenter(buttonBox.left - barBox.left + buttonBox.width / 2, width);
+    const current = geometryRef.current;
+    if (animationFrame.current) {
+      window.cancelAnimationFrame(animationFrame.current);
+      animationFrame.current = 0;
+    }
+    if (current.width !== width || !animate || reducedMotion.current) {
+      commitGeometry({ width, center: target });
+      return;
+    }
+    if (Math.abs(current.center - target) < 0.01) {
+      commitGeometry({ width, center: target });
+      return;
+    }
+    const from = current.center;
+    const startedAt = window.performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min((now - startedAt) / MOTION_DURATION, 1);
+      const center = from + (target - from) * navEase(progress);
+      commitGeometry({ width, center });
+      if (progress < 1) animationFrame.current = window.requestAnimationFrame(tick);
+      else animationFrame.current = 0;
+    };
+    animationFrame.current = window.requestAnimationFrame(tick);
+  }, [activeIndex, commitGeometry, itemsKey]);
+
+  const measureRef = useRef(measure);
+
+  useEffect(() => {
+    measureRef.current = measure;
+    // The first measured width also establishes the dynamic item padding.
+    // Re-measure without animation after that layout, then animate only
+    // route/active-item changes while the width stays stable.
+    const widthChanged = previousWidth.current !== geometry.width;
+    previousWidth.current = geometry.width;
+    const frame = window.requestAnimationFrame(() => {
+      measureRef.current(!widthChanged && geometry.width > 0);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [measure, geometry.width]);
+
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    if (typeof ResizeObserver === "undefined") {
+      const onResize = () => measureRef.current(false);
+      window.addEventListener("resize", onResize);
+      return () => window.removeEventListener("resize", onResize);
+    }
+    const observer = new ResizeObserver(() => measureRef.current(false));
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reducedMotion.current = query.matches;
+    const update = () => {
+      reducedMotion.current = query.matches;
+      if (query.matches) measureRef.current(false);
+    };
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => () => {
+    if (animationFrame.current) window.cancelAnimationFrame(animationFrame.current);
+  }, []);
+
+  const activeItem = items[activeIndex];
+  const ActiveIcon = activeItem?.activeIcon ?? activeItem?.icon;
+  const moreActive = activeId === "more";
 
   return (
     <nav
       aria-label={label}
-      className="enter enter-7 pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-app px-2 pb-safe xs:px-3"
+      dir="rtl"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-app px-4 pb-safe"
     >
-      <div className="pointer-events-auto rounded-xl border border-border bg-glass px-1 shadow-float backdrop-blur-glass">
-        <div className="relative" style={slideVars}>
-          <span
+      <div ref={barRef} className="pointer-events-auto relative w-full rounded-full nav-bar-size nav-bar-backdrop">
+        {geometry.width > 0 ? (
+          <svg
             aria-hidden="true"
-            className="slide-indicator pointer-events-none absolute start-0 top-2 flex h-9 items-center justify-center"
+            className="absolute inset-0 h-full w-full overflow-visible nav-bar-shadow"
+            width="100%"
+            height="100%"
+            viewBox={`0 0 ${geometry.width} ${BAR_HEIGHT}`}
+            preserveAspectRatio="none"
+            data-nav-width={geometry.width}
+            data-nav-center={geometry.center}
           >
-            <span className="size-10 shrink-0 -translate-y-0.5 rounded-full bg-gradient-promo shadow-raised" />
-          </span>
-          <ul className="relative flex">
-            {items.map((item) => {
-              const active = item.id === value;
-              const ItemIcon = item.icon;
-              const ActiveIcon = item.activeIcon ?? item.icon;
-              return (
-                <li key={item.id} className="min-w-0 flex-1">
-                  <button
-                    type="button"
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => onChange(item.id)}
-                    className="pressable flex w-full flex-col items-center gap-0.5 pb-1.5 pt-2"
-                  >
+            <path
+              d={createNavPath(geometry.width, geometry.center)}
+              fill="var(--color-glass)"
+              stroke="var(--nav-border)"
+              strokeWidth={1}
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        ) : null}
+        <ul
+          className="relative z-10 flex h-full nav-items-padding"
+          style={itemsStyle}
+          data-nav-padding={innerPadding}
+        >
+          {items.map((item, index) => {
+            const active = item.id === activeId;
+            const ItemIcon = item.icon;
+            return (
+              <li key={item.id} className="min-w-0 flex-1">
+                <button
+                  ref={(element) => { itemRefs.current[index] = element; }}
+                  type="button"
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => onChange(item.id)}
+                  className="pressable flex h-full min-h-11 w-full flex-col items-center justify-center gap-0 px-0 pb-0 pt-2"
+                >
+                  <span className="grid size-6 place-items-center">
+                    <ItemIcon
+                      className={cn("nav-item-icon", active ? "invisible" : "text-text-muted")}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="flex h-8 w-full items-center justify-center">
                     <span
                       className={cn(
-                        "relative grid h-9 w-10 place-items-center transition-motion",
-                        active && "-translate-y-0.5",
+                        "line-clamp-2 break-words text-center text-small leading-4",
+                        active ? (item.id === "more" ? "text-primary" : "text-nav-active") : "text-text-muted",
                       )}
-                    >
-                      <ItemIcon
-                        className={cn("icon-lg text-text-muted transition-motion", active && "opacity-0")}
-                        aria-hidden="true"
-                      />
-                      <ActiveIcon
-                        className={cn(
-                          "icon-lg absolute inset-0 m-auto text-on-primary transition-motion",
-                          !active && "opacity-0",
-                        )}
-                        aria-hidden="true"
-                      />
-                    </span>
-                    <span
-                      className={cn("whitespace-nowrap text-small", active ? "text-nav-active" : "text-text-muted")}
                     >
                       {item.label}
                     </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {geometry.width > 0 && ActiveIcon ? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute z-20 grid place-items-center rounded-full text-on-primary nav-orb-size nav-orb-shadow",
+              moreActive ? "bg-gradient-nav-orb-more" : "bg-gradient-nav-orb",
+            )}
+            style={{
+              left: 0,
+              top: 0,
+              transform: `translate3d(${geometry.center - ORB_SIZE / 2}px, ${ORB_TOP}px, 0)`,
+            }}
+          >
+            <ActiveIcon className="icon-lg text-on-primary" />
+          </span>
+        ) : null}
       </div>
     </nav>
   );

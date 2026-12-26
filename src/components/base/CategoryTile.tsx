@@ -10,6 +10,10 @@ interface CategoryTileProps {
   onClick?: () => void;
   selected?: boolean;
   tone?: CategoryTone;
+  /** Home's uniform, colour-free category grid. */
+  neutral?: boolean;
+  /** Slightly smaller tiles used only by that grid. */
+  compact?: boolean;
 }
 
 const imageTones: Record<CategoryTone, string> = {
@@ -22,9 +26,9 @@ const imageTones: Record<CategoryTone, string> = {
 };
 
 /** Transparent artwork with distinct image tiles; icon-only shortcuts keep the approved gradients. */
-export function CategoryTile({ icon: TileIcon, imageUrl, label, tone = "violet", onClick, selected }: CategoryTileProps) {
+export function CategoryTile({ icon: TileIcon, imageUrl, label, tone = "violet", onClick, selected, neutral = false, compact = false }: CategoryTileProps) {
   const health = tone === "health";
-  const treatment = imageUrl || !health ? imageTones[tone] : "bg-gradient-card-health";
+  const treatment = neutral ? "border-border bg-surface-top" : imageUrl || !health ? imageTones[tone] : "bg-gradient-card-health";
 
   return (
     <button
@@ -32,15 +36,17 @@ export function CategoryTile({ icon: TileIcon, imageUrl, label, tone = "violet",
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        "pressable flex min-h-20 w-full flex-col items-center justify-center gap-1.5 rounded-md border border-border px-1 py-3 shadow-card",
+        "pressable flex w-full flex-col items-center justify-center rounded-md border border-border",
+        !neutral && "shadow-card",
+        compact ? "min-h-16 gap-1 px-1 py-2" : "min-h-20 gap-1.5 px-1 py-3",
         treatment,
         selected && "border-primary ring-2 ring-primary/20",
       )}
     >
       {imageUrl ? (
-        <img src={mediaUrl(imageUrl)} alt="" width={40} height={40} className="size-10 shrink-0 object-contain" aria-hidden="true" />
+        <img src={mediaUrl(imageUrl)} alt="" width={40} height={40} className={cn("shrink-0 object-contain", compact ? "size-8" : "size-10", neutral && "grayscale")} aria-hidden="true" />
       ) : TileIcon ? (
-        <TileIcon className={cn("icon-xl", health ? "icon-gradient-health" : "icon-gradient")} aria-hidden="true" />
+        <TileIcon className={cn(compact ? "icon-lg" : "icon-xl", neutral ? "text-text-muted" : health ? "icon-gradient-health" : "icon-gradient")} aria-hidden="true" />
       ) : null}
       <span className="max-w-full whitespace-normal text-center text-small leading-4 text-text">{label}</span>
     </button>

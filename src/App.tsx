@@ -41,6 +41,7 @@ import { RoleScreen } from "@/screens/auth/RoleScreen";
 import { FavoritesScreen } from "@/screens/profile/FavoritesScreen";
 import { LocationScreen } from "@/screens/profile/LocationScreen";
 import { ProfileScreen } from "@/screens/profile/ProfileScreen";
+import { SupportScreen } from "@/screens/profile/SupportScreen";
 import { ContentScreen } from "@/screens/profile/ContentScreen";
 import { WhatsNewScreen } from "@/screens/profile/WhatsNewScreen";
 import { FeedbackScreen } from "@/screens/profile/FeedbackScreen";
@@ -149,7 +150,7 @@ function AppShell() {
   const scrolledByUs = useRef(false);
   const lastPath = useRef(location.pathname);
 
-  const navigate = (to: string, restoreHomeScroll = false) => {
+  const navigate = (to: string, restoreHomeScroll = false, preserveScroll = false, state?: { from?: string }) => {
     if (to === location.pathname) return;
     if (location.pathname === "/") homeScroll.current = window.scrollY;
     const kind = pathOrder(to) > pathOrder(location.pathname) ? "forward" : "back";
@@ -157,12 +158,13 @@ function AppShell() {
       kind,
       () => {
         setSeen((current) => new Set(current).add(location.pathname));
-        routerNavigate(to);
+        routerNavigate(to, { state });
       },
       // Back returns to where the card was, so the cover photo can land on it.
       () => {
         scrolledByUs.current = true;
-        window.scrollTo(0, restoreHomeScroll ? homeScroll.current : 0);
+        // Search owns its cached reading position; do not overwrite it with zero.
+        if (!preserveScroll) window.scrollTo(0, restoreHomeScroll ? homeScroll.current : 0);
       },
     );
   };
@@ -177,12 +179,15 @@ function AppShell() {
       scrolledByUs.current = false;
       return;
     }
+    // Search restores its own cached position; a global zero scroll would jump.
+    if (location.pathname === "/search" && isBusinessDetailPath(previous)) return;
     window.scrollTo(0, location.pathname === "/" && isBusinessDetailPath(previous) ? homeScroll.current : 0);
   }, [location]);
 
   // Only the seeded cards with `hasDetail` call this; other cards stay inert.
   const openBusiness = (businessId: string) => {
-    navigate(`/business/${businessId}`);
+    const from = location.pathname === "/search" ? `${location.pathname}${location.search}` : undefined;
+    navigate(`/business/${businessId}`, false, false, from ? { from } : undefined);
   };
 
   const isUiGallery = location.pathname === "/dev/ui";
@@ -235,6 +240,7 @@ function AppShell() {
                 <Route path="/appointments" element={<AppointmentsScreen />} />
                 <Route path="/profile" element={<ProfileScreen theme={theme} onToggleTheme={toggleTheme} />} />
                 <Route path="/profile/notifications" element={<NotificationsScreen />} />
+                <Route path="/profile/support" element={<SupportScreen />} />
                 <Route path="/profile/favorites" element={<FavoritesScreen />} />
                 <Route path="/profile/reviews" element={<ReviewsScreen />} />
                 <Route path="/profile/offers" element={<OffersScreen />} />
@@ -258,7 +264,11 @@ function AppShell() {
             </Route>
             <Route
               path="/business/:id"
-              element={screenContent(<BusinessRoute onBack={() => navigate("/", true)} />)}
+              element={screenContent(<BusinessRoute onBack={() => {
+                const from = (location.state as { from?: string } | null)?.from;
+                if (from) navigate(from, false, true);
+                else navigate("/", true);
+              }} />)}
             />
             <Route
               path="/dev/ui"

@@ -3,38 +3,48 @@
 Statuses and transitions, slot calculation, overlaps, staff, payment, cancellation, commission.
 Policies, limits and percentages are **admin-editable data, never constants in code** (D26);
 every booking stores the cancellation policy and commission rate it was created under (D27).
-Anything marked **TBD/proposed** lives in [open-questions.md](open-questions.md).
+Anything marked **TBD/proposed** lives in [open-questions.md](open-questions.md). The current
+implementations are mock/local frontend workflows; a real API server and transactional payment backend
+are not implemented (OQ-23), so API-client behavior is not server proof.
 
 ## Statuses and transitions
 
 ```
-                 payment (if required, D5)
-checkout ───────────────────────────────────► confirmed ──► in_progress ──► completed
-   │                                            │               │
-   │ payment failed → retry (dev panel can      ├───────────────┤
-   │ simulate failure)                          ▼               ▼
-   └── (payment mode "none": straight to)    cancelled        no_show
+checkout ──successful aggregate deposit payment──► confirmed ──► in_progress ──► completed
+   │                         │  │                       │
+   │                         │  └─► cancelled (business/own staff)
+   │                         └─► no_show (business/own staff; serverTime > startsAt)
+   └─► failed payment/retry or expiry releases the resource hold
+confirmed ──► cancelled (customer only before startsAt; business/own staff)
+in_progress ──► cancelled (business/own staff; customer cannot cancel after startsAt)
 ```
+`cancelled`, `completed` and `no_show` are terminal. A failed deposit payment leaves the booking in
+`checkout`; the current mock exposes the local payment outcome through its mock/test setup, not through
+the reduced dev drawer.
 
 | From | To | Who | Notes |
 |---|---|---|---|
 | (new) | `confirmed` | system | immediately when the service has no online payment; after successful deposit payment (CUS-15, D5). No business approval step. |
 | `confirmed` | `in_progress` | business, staff (own) | service started (BIZ-12/13) |
 | `in_progress` | `completed` | business, staff (own) | service finished; unlocks the review (CUS-19) |
-| `confirmed`, `in_progress` | `cancelled` | customer (own), business, staff (own) | refunds per the cancellation policy below (CUS-20, D22) |
-| `confirmed` | `no_show` | business, staff (own) | customer did not arrive after the free window; refund per no-show percent (D47) |
-| `completed`, `no_show` | — | — | terminal; booking-mode review allowed once from `completed`; manually added customers use BIZ-20 |
+| `confirmed`, `in_progress` | `cancelled` | customer (own, only before `startsAt`), business, staff (own) | refunds per the cancellation policy below (CUS-20, D22); a customer cannot cancel after the appointment starts |
+| `confirmed` | `no_show` | business, staff (own) | current mock guard is `serverTime > startsAt`; refund per no-show percent (D47) |
+| `cancelled`, `completed`, `no_show` | — | — | terminal; booking-mode review allowed once from `completed`; manually added customers use BIZ-20 |
 
-All transitions go through `PATCH /bookings/:id/status`; the client never fakes a transition the
-API would reject. `completed` is required by the "today" stats; `no_show` exists because the
-cancellation policy has a no-show refund percent.
+The mock uses shared transition helpers. Customer cancellation calls `POST /bookings/:id/cancel`;
+owner/staff management status changes call
+`PATCH /businesses/:id/manage/appointments/:bookingId/status`. The API clients speak these contracts,
+but the real server must enforce the same transitions and authorization. `completed` is required by
+the "today" stats; `no_show` exists because the cancellation policy has a no-show refund percent.
+There is no implemented `checkout → cancelled` transition in `applyBookingTransition`; failed or
+expired checkout holds release their resource instead.
 
-Business or own staff may mark `no_show` manually only when `serverTime` is after the booking's
-free cancellation window. The existing refund rule defines that window as the final
-`freeWindowHours` before `startsAt`, so its end boundary is `startsAt`; the transition is allowed
-strictly after that instant, not at the instant itself. It is terminal and calls the same
-aggregate-deposit refund policy as other no-show handling (D47). Staff can act only on their own
-bookings (D46).
+The **current mock guard** allows business or own staff to mark `no_show` only from `confirmed` and
+only when `serverTime > startsAt` (strictly after, not at the boundary). It does not use
+`freeWindowHours` for this guard; `freeWindowHours` is used by cancellation refund math. The transition
+is terminal and applies `noShowRefundPercent` to the aggregate deposit (D47). Staff can act only on
+their own bookings (D46). A real API server must preserve or explicitly review this behavior; it is
+not verified server-side.
 
 ## Reviews
 
@@ -60,7 +70,8 @@ bookings (D46).
   commission and package rules remain unchanged.
 - Switching to booking requires at least one **active** service with `durationMinutes > 0` and at
   least one **active, valid** schedule rule (`startMinute < endMinute`). No additional price or
-  payment configuration requirement is added by this rule.
+  payment configuration requirement is added by this mode-switch rule; actual booking creation still
+  requires each selected service to satisfy `isBookableService`, including a price.
 - Switching to showcase is blocked while a future booking exists. A future booking is `confirmed` or
   `in_progress` with `endsAt` after `serverTime`, including manual bookings; `cancelled` and `no_show`
   are excluded (D31).
@@ -76,8 +87,8 @@ bookings (D46).
   step first; it does not navigate away from the business page (D41).
 - An unauthenticated customer can complete the sheet draft and chooses Login (or attempts to
   confirm); the app sends them to Login with a return target containing the business id and draft
-  selection. After OTP/password login (and role selection for a new account), the
-  customer returns to the same business, the sheet reopens with services/date/staff/slot draft
+  selection. After OTP/password login and the post-OTP customer-details step where required (owner
+  registration is separate), the customer returns to the same business; the sheet reopens with services/date/staff/slot draft
   preserved where possible, and availability is fetched again before confirmation (CUS-24).
   A stale slot is cleared rather than booked.
 
@@ -89,8 +100,9 @@ bookings (D46).
   payload `serverTime`, not the device clock. The business panel can edit the value in Phase 5.
 - The horizontal Jalali-day strip starts today and ends at the horizon. There is no standalone
   date picker. A day with no active working window is closed; a working day with no remaining
-  slots is full. Both are disabled. Past times are hidden, and the first available day is
-  preselected automatically. A day is considered against `serverTime` (D12).
+  slots is full. Both are disabled. Past times are hidden. With no requested in-horizon date, the
+  first available day is preselected; a valid requested date is retained even when it is full/closed.
+  A day is considered against `serverTime` (D12).
 - Inputs: active business/staff `ScheduleRule`s, optional `ScheduleBreak`s, the **ordered selected
   services**, their summed `durationMinutes`, the selected date, existing bookings and optional
   staff. One booking occupies one continuous interval for the whole service sequence.
@@ -113,8 +125,10 @@ bookings (D46).
 ## Overlaps and staff capacity
 
 - The conflict resource is the **staff member** when one is selected (CUS-13). A legacy booking with
-  no staff is conservatively treated as occupying the business resource. With no staff, capacity is
-  one business resource; with staff, different staff may occupy the same clock time.
+  no `staffId` conservatively conflicts with every staff resource as well as a business resource.
+  With no staff records, capacity is one business resource; with staff records, “any staff” uses
+  active members capable of every selected service, and different staff may occupy the same clock time.
+  If no capable staff member exists, the slot is unavailable.
 - **Manual bookings (BIZ-14, phone or walk-in) run the exact same test** — one code path (D6/D97).
 - A staff member with a defined schedule uses only that schedule, including its breaks; business
   hours are a fallback, never an additional union. Staff without a defined schedule inherit the
@@ -128,8 +142,9 @@ bookings (D46).
 
 - A positive deposit creates `checkout` with a resource hold for `paymentHoldMinutes`, an admin
   platform-policy field defaulting to **10 minutes**. The hold expiry is stored on the new booking;
-  failed payment or expiry releases the resource. Confirmed/in-progress bookings remain conflicts;
-  cancelled/no-show bookings do not.
+  failed payment or expiry releases the resource. `confirmed`, `in_progress` and `completed` bookings
+  remain conflicts; held `checkout` bookings remain conflicts until expiry; `cancelled`/`no_show`
+  bookings do not.
 - Online and manual creation call the same slot engine. Payment success excludes only the booking
   being paid, rechecks its staff resource against all other current bookings, and confirms only if
   the complete interval is still available. The API server must perform this check and payment
@@ -154,8 +169,8 @@ at the business. A mix of no-payment and deposit services is allowed.
 
 - Deposit configuration (percent or fixed) must fall inside the admin-set limits (ADM-9), and its
   value must not exceed the service price. Every selected service is validated independently.
-- `failed`/dismissed payment keeps the booking unconfirmed and retryable; the dev panel can
-  simulate success/failure. Money: integer Toman everywhere. Cancellation, refunds and commission
+- `failed`/dismissed payment keeps the booking unconfirmed and retryable; the mock/test setup can
+  simulate success/failure (the reduced dev drawer has no payment control). Money: integer Toman everywhere. Cancellation, refunds and commission
   use the aggregate `depositAmount`, never a single item's deposit (D42).
 
 ## Cancellation and refunds (D22/D37 — admin-editable policy, ADM-7)
@@ -170,9 +185,13 @@ Policy fields (stored per platform, snapshotted onto each booking — D27):
 
 Refund math (only the aggregate booking deposit is included):
 
-- **Within the free window:** 100% of the aggregate deposit is refunded (OQ-15 resolved).
-- **After the free window / no-show:** the aggregate deposit is refunded per the policy percent.
-- **Cancelled by the business:** 100% of the aggregate deposit is refunded.
+- **Within the free window:** customer/staff cancellation refunds 100% of the aggregate deposit when
+  `now <= startsAt` and the start is within `freeWindowHours`; the customer transition additionally
+  requires `now < startsAt` (OQ-15 resolved).
+- **After the free window:** customer/staff cancellation uses `depositRefundPercent`; staff use the
+  same refund calculation as customers. **Cancelled by the business:** 100% of the aggregate deposit
+  is refunded regardless of the customer window.
+- **No-show:** uses `noShowRefundPercent`; the current transition guard is strictly after `startsAt`.
 - Multi-service cancellation is one booking cancellation; item snapshots remain unchanged for
   reporting and commission calculations. No amount outside the aggregate deposit is included in
   a refund calculation.
@@ -199,7 +218,8 @@ Refund math (only the aggregate booking deposit is included):
 - Everything lands in the **ledger** (FIN-7): online payment, commission (+ reversals), business
   share, refunds and package sales. Entries carry an accounting `pending`/`settled` status; current
   mock writers emit `settled` to mean the financial event is final. External bank settlement is a
-  separate append-only record: only final, complete, positive retained `business_share` groups with
-  no recorded settlement are eligible, and recording/reversing a settlement never rewrites ledger rows.
+  separate append-only record: only final, complete, positive retained `business_share` groups for
+  `completed`, `cancelled` or `no_show` bookings with no recorded settlement are eligible, and
+  recording/reversing a settlement never rewrites ledger rows.
   A package purchase is a negative business ledger amount; `FinanceData.packageSales` reports its
   positive absolute total (D58).

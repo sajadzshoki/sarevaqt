@@ -1,8 +1,14 @@
 import {
   IconArrowLeft,
+  IconBarbell,
+  IconCar,
   IconClock,
+  IconGridDots,
+  IconHeart,
   IconHistory,
   IconMapPin,
+  IconScissors,
+  IconStar,
   type Icon,
 } from "@tabler/icons-react";
 import { useState } from "react";
@@ -27,9 +33,9 @@ import { useHomeData } from "@/composables/useHomeData";
 import { useHomeDiscovery } from "@/composables/useHomeDiscovery";
 import { useNotifications } from "@/composables/useNotifications";
 import { useSession } from "@/composables/session";
-import type { BusinessSummary, Neighborhood } from "@/types/models";
+import type { BusinessSummary, CategoryIcon, Neighborhood } from "@/types/models";
 import { t } from "@/i18n";
-import { categoryImageUrl, categoryTones } from "@/lib/categoryArtwork";
+import { categoryImageUrl } from "@/lib/categoryArtwork";
 import { formatDecimal, formatPercent } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 
@@ -46,6 +52,14 @@ interface BusinessCarouselProps {
   neighborhoods: readonly Neighborhood[];
 }
 
+const categoryIcons: Record<CategoryIcon, Icon> = {
+  grid: IconGridDots,
+  barbell: IconBarbell,
+  scissors: IconScissors,
+  heart: IconHeart,
+  car: IconCar,
+};
+
 function neighborhoodLabel(item: BusinessSummary, neighborhoods: readonly Neighborhood[]): string {
   return neighborhoods.find((neighborhood) => neighborhood.id === item.neighborhoodId)?.name ?? "";
 }
@@ -61,6 +75,8 @@ function BusinessCarousel({ items, favorites, toggle, onOpenBusiness, showDistan
           name={item.name}
           imageUrl={mediaUrl(item.coverUrl)}
           logoUrl={item.logoUrl}
+          services={item.serviceNames}
+          isOpen={item.isOpen}
           rating={formatDecimal(item.rating)}
           ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
           distance={showDistance
@@ -119,6 +135,10 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
         .slice(0, 4),
     }))
     .filter((group) => group.items.length > 0);
+  const overallBest = [...discovery.businesses]
+    .sort((a, b) => b.rating - a.rating || (b.reviewCount ?? 0) - (a.reviewCount ?? 0))
+    .slice(0, 4);
+  const loaded = !discovery.error && !discovery.loading;
 
   return (
     <>
@@ -134,7 +154,11 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
         <section className="enter enter-1 relative isolate flex flex-row items-center gap-2">
           <div className="min-w-0 flex-1 text-start">
             <h1 className="font-display text-display-hero text-text">
-              {t("home.hero.line1")}
+              <span className="block">{t("home.hero.line1")}</span>
+              <span className="block whitespace-nowrap">
+                <span className="text-accent">{t("home.hero.line2Start")}</span>{" "}
+                {t("home.hero.line2End")}
+              </span>
             </h1>
             <p className="mt-1 text-body text-text-muted">{t("home.hero.subtitle")}</p>
           </div>
@@ -161,22 +185,21 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
         </div>
 
         {categories.length > 0 ? (
-          <div className="enter enter-3">
-            <Carousel
-              label={t("home.categories")}
-              items={categories}
-              getKey={(category) => category.id}
-              itemClassName="w-20"
-              renderItem={(category) => (
+          <section aria-label={t("home.categories")} className="enter enter-3 grid grid-cols-4 gap-2">
+            {categories.map((category) => {
+              const TileIcon = categoryIcons[category.icon];
+              return (
                 <CategoryTile
-                  imageUrl={category.imageUrl ?? categoryImageUrl(category.icon)}
+                  key={category.id}
+                  icon={TileIcon}
                   label={category.name}
-                  tone={category.tone ?? categoryTones[category.icon]}
+                  neutral
+                  compact
                   onClick={() => openSearch(category.id)}
                 />
-              )}
-            />
-          </div>
+              );
+            })}
+          </section>
         ) : (
           <div className="enter enter-3">
             <EmptyState message={t("home.emptyCategories")} />
@@ -203,25 +226,15 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
           />
         </div>
 
-        {discovery.error ? (
-          <ErrorState message={t("common.error")} retryLabel={t("common.retry")} onRetry={discovery.reload} />
-        ) : discovery.loading ? (
-          <Skeleton className="h-40 w-full rounded-lg" />
-        ) : (
-          <>
-            {bestGroups.map((group) => (
-              <DiscoverySection
-                key={group.category.id}
-                title={t("home.bestInCategory", { category: group.category.name })}
-                imageUrl={group.category.imageUrl ?? categoryImageUrl(group.category.icon)}
-                items={group.items}
-                {...carouselProps}
-              />
-            ))}
-            <DiscoverySection title={t("home.recentlyViewed")} icon={IconHistory} items={discovery.recentlyViewed} {...carouselProps} />
-            <DiscoverySection title={t("home.recentlyBooked")} icon={IconClock} items={discovery.recentlyBooked} {...carouselProps} />
-          </>
-        )}
+        {loaded ? bestGroups.slice(0, 2).map((group) => (
+          <DiscoverySection
+            key={group.category.id}
+            title={t("home.bestInCategory", { category: group.category.name })}
+            imageUrl={group.category.imageUrl ?? categoryImageUrl(group.category.icon)}
+            items={group.items}
+            {...carouselProps}
+          />
+        )) : null}
 
         <section className="enter enter-5 flex flex-col gap-3">
           <SectionHeader
@@ -239,7 +252,9 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
                 <BusinessCard
                   name={item.name}
                   imageUrl={mediaUrl(item.coverUrl)}
-          logoUrl={item.logoUrl}
+                  logoUrl={item.logoUrl}
+                  services={item.serviceNames}
+                  isOpen={item.isOpen}
                   rating={formatDecimal(item.rating)}
                   ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
                   distance={t("common.distance", { value: formatDecimal(item.distanceKm) })}
@@ -256,6 +271,45 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
             <EmptyState message={t("home.emptyNearby")} />
           )}
         </section>
+
+        {discovery.error ? (
+          <ErrorState message={t("common.error")} retryLabel={t("common.retry")} onRetry={discovery.reload} />
+        ) : discovery.loading ? (
+          <Skeleton className="h-40 w-full rounded-lg" />
+        ) : (
+          <>
+            <DiscoverySection title={t("home.overallBest")} icon={IconStar} items={overallBest} {...carouselProps} />
+            <div className="enter enter-5">
+              <PromoBanner
+                layout="inline"
+                title={t("home.nearbyBannerTitle")}
+                subtitle={t("home.nearbyBannerSubtitle")}
+                icon={<IconMapPin className="icon-lg text-accent-bright" aria-hidden="true" />}
+                action={
+                  <Button
+                    variant="promo"
+                    size="sm"
+                    iconEnd={<IconArrowLeft className="icon-sm" aria-hidden="true" />}
+                    onClick={() => openSearch()}
+                  >
+                    {t("home.nearbyBannerAction")}
+                  </Button>
+                }
+              />
+            </div>
+            {bestGroups.slice(2).map((group) => (
+              <DiscoverySection
+                key={group.category.id}
+                title={t("home.bestInCategory", { category: group.category.name })}
+                imageUrl={group.category.imageUrl ?? categoryImageUrl(group.category.icon)}
+                items={group.items}
+                {...carouselProps}
+              />
+            ))}
+            <DiscoverySection title={t("home.recentlyViewed")} icon={IconHistory} items={discovery.recentlyViewed} {...carouselProps} />
+            <DiscoverySection title={t("home.recentlyBooked")} icon={IconClock} items={discovery.recentlyBooked} {...carouselProps} />
+          </>
+        )}
 
         <NearestBusinessMap key={session.cityId} cityId={session.cityId} onOpenBusiness={onOpenBusiness} />
       </main>

@@ -11,7 +11,7 @@ interface ErrorStateProps {
 /** Recoverable data error; the dev panel remains available around it. */
 export function ErrorState({ message, retryLabel, onRetry }: ErrorStateProps) {
   return (
-    <Card role="alert" className="flex flex-col items-center gap-3 p-4 text-center">
+    <Card role="alert" className="mx-auto flex w-full flex-col items-center justify-center gap-3 self-center p-4 text-center">
       <IconInfoCircle className="icon-lg text-danger" aria-hidden="true" />
       <p className="text-body text-danger">{message}</p>
       <Button variant="soft" onClick={onRetry}>

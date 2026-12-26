@@ -25,6 +25,8 @@ function payload(cityId: string, origin?: HomeOrigin | null): HomeData {
         logoUrl: detail ? detail.logoUrl ?? undefined : item.logoUrl,
         rating: detail?.rating ?? item.rating,
         reviewCount: detail?.reviewCount ?? item.reviewCount,
+        serviceNames: detail?.services.map((service) => service.name) ?? item.serviceNames,
+        isOpen: detail?.isOpen ?? item.isOpen,
         mode: readBusinessMode(item.id, detail?.mode ?? item.mode ?? "booking"),
       };
     }),
@@ -43,6 +45,7 @@ function payload(cityId: string, origin?: HomeOrigin | null): HomeData {
       categoryId: ["health", "barber", "sport", "car", "health"][details.indexOf(detail) % 5],
       mode: readBusinessMode(detail.id, detail.mode ?? "booking"),
       isOpen: detail.isOpen,
+      serviceNames: detail.services.map((service) => service.name),
       amenities: detail.amenities,
     })),
   ].filter((item) => isBusinessVisible(details.find((detail) => detail.id === item.id) ?? { status: undefined }));

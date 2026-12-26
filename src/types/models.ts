@@ -15,6 +15,18 @@ export interface ContentPage {
   updatedAt: string;
 }
 
+export interface SupportFaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+/** Customer-facing support content; both fields are editable by an administrator. */
+export interface SupportContent {
+  phone: string;
+  items: SupportFaqItem[];
+}
+
 export type StorePlatform = "myket" | "bazaar";
 
 export interface AppVersion {
@@ -133,6 +145,8 @@ export interface BusinessSummary {
   mode?: BusinessMode;
   isVerified?: boolean;
   isOpen?: boolean;
+  /** Public service names used for the compact card preview. */
+  serviceNames?: string[];
   amenities?: AmenityKey[];
   lat?: number;
   lng?: number;

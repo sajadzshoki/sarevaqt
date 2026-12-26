@@ -1,5 +1,5 @@
 import { IconArrowRight } from "@tabler/icons-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { IconButton } from "@/components/base/IconButton";
 import { NotificationsButton, RoleSwitch, ThemeToggleButton } from "@/components/base/HeaderControls";
 import { t } from "@/i18n";
@@ -17,7 +17,7 @@ interface PageHeaderProps {
   trailing?: Accessory;
   /** Business cover mode: fixed over the photo, with a glass title after scrolling. */
   overlay?: boolean;
-  /** Home's centered logo moves right as the page scrolls. */
+  /** Home keeps its logo static at the inline-start (right in RTL) edge of the header. */
   home?: boolean;
   /** The cover owns its sentinel; other headers use the shared top-of-page sentinel. */
   scrolled?: boolean;
@@ -52,37 +52,8 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   const [sentinelRef, observedScrolled] = useScrolledPast<HTMLSpanElement>();
-  const [logoOffset, setLogoOffset] = useState(0);
-  const homeBarRef = useRef<HTMLDivElement>(null);
-  const homeLogoRef = useRef<HTMLDivElement>(null);
   const glass = scrolled ?? observedScrolled;
   const coverTitle = overlay && typeof title === "string";
-
-  useEffect(() => {
-    if (!home) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const bar = homeBarRef.current;
-      const logo = homeLogoRef.current;
-      if (!bar || !logo) return;
-      // The logo starts centered and finishes flush with the physical right
-      // page-padding edge. Measure instead of using a small hard-coded nudge.
-      const distance = Math.max(0, (bar.clientWidth - logo.offsetWidth) / 2);
-      setLogoOffset(Math.min(window.scrollY / 160, 1) * distance);
-    };
-    const onScroll = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, [home]);
 
   const back = onBack ? (
     <IconButton
@@ -130,19 +101,9 @@ export function PageHeader({
         <header className={cn("sticky top-0 z-30 -mx-4", className)}>
           {glassLayer}
           <div className="relative px-4 pb-3 pt-safe">
-            <div ref={homeBarRef} className="relative flex min-h-12 items-center">
+            <div className="relative flex min-h-12 items-center">
+              <div data-home-logo className="relative shrink-0">{title}</div>
               <div className="absolute end-0 flex items-center">{controls}</div>
-              <div
-                ref={homeLogoRef}
-                data-home-logo
-                className="mx-auto will-change-transform"
-                style={{
-                  transform: `translateX(${logoOffset}px)`,
-                  transition: "transform var(--duration-base) var(--ease-out)",
-                }}
-              >
-                {title}
-              </div>
             </div>
           </div>
         </header>

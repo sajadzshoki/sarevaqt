@@ -8,6 +8,7 @@ import { AdminContent } from "./AdminContent";
 import { AdminAppVersions } from "./AdminAppVersions";
 import { AdminFeedback } from "./AdminFeedback";
 import { AdminFeedbackCategories } from "./AdminFeedbackCategories";
+import { AdminSupport } from "./AdminSupport";
 
 const pages: Record<string, { title: string; description: string }> = {
   users: { title: "مدیریت کاربران", description: "مدیریت حساب‌ها، نقش‌ها و وضعیت کاربران در مرحله بعدی کامل می‌شود." },
@@ -43,6 +44,7 @@ export function AdminScreen({ section: fixedSection }: { section?: string } = {}
   if (section === "app-versions") return <AdminAppVersions />;
   if (section === "feedback") return <AdminFeedback />;
   if (section === "feedback-categories") return <AdminFeedbackCategories />;
+  if (section === "support") return <AdminSupport />;
   if (pages[section]) return <AdminPlaceholder section={section} />;
   return <Navigate to="/admin" replace />;
 }

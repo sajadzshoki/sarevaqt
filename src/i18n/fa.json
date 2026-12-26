@@ -34,15 +34,18 @@
     "cancel": "انصراف",
     "yes": "بله",
     "no": "خیر",
-    "notAvailable": "—"
+    "notAvailable": "—",
+    "listSeparator": "، "
   },
   "home": {
     "city": "شهر: {city}",
     "hero": {
-      "line1": "نوبتت رو بگیر، سر وقت برس",
+      "line1": "نوبتت رو بگیر،",
+      "line2Start": "سر وقت",
+      "line2End": "برس",
       "subtitle": "سریع، راحت، مطمئن"
     },
-    "searchPlaceholder": "جستجو در کسب‌وکارها و خدمات…",
+    "searchPlaceholder": "مثلاً سالن زیبایی یا میکاپ…",
     "categories": "دسته‌بندی‌ها",
     "promo": {
       "title": "تا {percent} تخفیف",
@@ -50,6 +53,10 @@
     },
     "nearby": "کسب‌وکارهای نزدیک",
     "bestInCategory": "بهترین‌ها در {category}",
+    "overallBest": "بهترین‌های سر وقت",
+    "nearbyBannerTitle": "نوبت بعدی‌ات را سر وقت رزرو کن",
+    "nearbyBannerSubtitle": "کسب‌وکارهای نزدیک را ببینید و نوبت بگیرید.",
+    "nearbyBannerAction": "جستجو و رزرو",
     "recentlyViewed": "مشاهده‌های اخیر",
     "recentlyBooked": "نوبت‌های اخیر",
     "nearestMap": "کسب‌وکارها روی نقشه",
@@ -117,7 +124,7 @@
   "review": {
     "ratingLabel": "امتیاز",
     "textLabel": "متن نظر",
-    "textPlaceholder": "تجربه خود را بنویسید…",
+    "textPlaceholder": "مثلاً خدمات خیلی خوب بود و نوبت منظم بود.",
     "submit": "ثبت نظر",
     "created": "نظر شما ثبت شد.",
     "bookingHint": "این نظر به نوبت تکمیل‌شده شما متصل می‌شود.",
@@ -230,6 +237,10 @@
   },
   "business": {
     "imageCounter": "{current}/{total}",
+    "card": {
+      "openNow": "باز است",
+      "closedNow": "تعطیل است"
+    },
     "gallery": {
       "label": "گالری عکس‌های {name}",
       "positions": "موقعیت عکس‌ها",
@@ -313,6 +324,8 @@
       "appointments": "نوبت‌ها",
       "customers": "مشتریان",
       "finance": "مالی",
+      "more": "بیشتر",
+      "moreDescription": "پکیج‌ها و تنظیمات کسب‌وکار را از اینجا مدیریت کنید.",
       "packages": "پکیج‌ها",
       "settings": "تنظیمات"
     },
@@ -380,6 +393,14 @@
       "businessWide": "همه همکاران / عمومی",
       "staffTitle": "همکاران",
       "staffDescription": "همکاران، خدمات قابل انجام و دسترسی محدود به نوبت‌های خودشان را مدیریت کنید.",
+      "addStaff": "افزودن همکار",
+      "viewStaff": "مشاهده جزئیات {name}",
+      "backToStaff": "بازگشت به همکاران",
+      "staffDetails": "اطلاعات همکار",
+      "bookings": "نوبت‌های همکار",
+      "income": "درآمد دریافتی",
+      "incomeHint": "جمع پرداختی نوبت‌های غیرلغوشده",
+      "phoneUnavailable": "شماره ثبت نشده",
       "newStaff": "همکار جدید",
       "editStaff": "ویرایش همکار",
       "staffName": "نام همکار",
@@ -409,6 +430,7 @@
       "manualBooking": "ثبت نوبت دستی",
       "manualBookingDescription": "نوبت تلفنی یا حضوری با همان قوانین تداخل زمانی.",
       "customerName": "نام مشتری",
+      "customer": "مشتری",
       "customerPhone": "شماره مشتری",
       "customersTitle": "مشتریان",
       "customersDescription": "مشتریان امروز و مشتریانی که دستی اضافه شده‌اند.",
@@ -496,6 +518,28 @@
       "demoCode": "کد آزمایشی: {code}",
       "otpSent": "کد OTP دریافت شد.",
       "required": "شماره، کد OTP و رمز عبور را کامل وارد کنید."
+    },
+    "support": {
+      "title": "پشتیبانی و سوالات متداول",
+      "description": "شماره تماس و پرسش‌های نمایش داده‌شده در پروفایل کاربر را مدیریت کنید.",
+      "save": "ذخیرهٔ تغییرات",
+      "saving": "در حال ذخیره…",
+      "phoneLabel": "شماره پشتیبانی",
+      "phonePlaceholder": "مثلاً ۰۲۱-۸۸۷۷۶۶۵۵",
+      "faqTitle": "پرسش‌های متداول",
+      "add": "افزودن سوال",
+      "questionNumber": "سوال {number}",
+      "remove": "حذف",
+      "removeLabel": "حذف سوال {number}",
+      "questionLabel": "سوال",
+      "questionPlaceholder": "مثلاً چطور نوبت را لغو کنم؟",
+      "answerLabel": "پاسخ",
+      "answerAria": "پاسخ سوال {number}",
+      "answerPlaceholder": "مثلاً از بخش نوبت‌های من می‌توانید نوبت را لغو کنید.",
+      "empty": "هنوز سوالی اضافه نشده است.",
+      "required": "شماره پشتیبانی و متن همهٔ سوالات و پاسخ‌ها الزامی است.",
+      "saveError": "ذخیرهٔ پشتیبانی انجام نشد؛ دوباره تلاش کنید.",
+      "saved": "تغییرات پشتیبانی ذخیره شد."
     },
     "nav": {
       "overview": "نمای کلی",
@@ -632,7 +676,8 @@
       "mapPin": "برچسب پین",
       "latitude": "عرض جغرافیایی",
       "longitude": "طول جغرافیایی",
-      "horizon": "افق رزرو (روز)"
+      "horizon": "افق رزرو (روز)",
+      "rejectionReasonPlaceholder": "مثلاً مدارک ناقص است"
     },
     "users": {
       "title": "مدیریت کاربران",
@@ -719,7 +764,7 @@
     "otpMethod": "با کد یکبارمصرف",
     "loginMethod": "روش ورود",
     "passwordLabel": "رمز عبور",
-    "passwordPlaceholder": "رمز عبور خود را وارد کنید",
+    "passwordPlaceholder": "مثلاً ۸ کاراکتر یا بیشتر",
     "loginWithPassword": "ورود با رمز عبور",
     "otpTitle": "کد تأیید را وارد کنید",
     "otpSubtitle": "کد ارسال‌شده به {phone} را وارد کنید.",
@@ -785,10 +830,10 @@
       "notificationsEmpty": "اعلان تازه‌ای نیست"
     },
     "program": {
-      "title": "برنامه",
+      "title": "اپلیکیشن",
       "theme": "تم",
       "support": "پشتیبانی",
-      "supportHint": "راهنمای استفاده از سر وقت",
+      "supportHint": "پاسخ سوالات متداول و شماره پشتیبانی",
       "about": "درباره سر وقت",
       "aboutHint": "نسخه ۱٫۰"
     },
@@ -796,7 +841,15 @@
       "title": "پنل کسب‌وکار سر وقت",
       "subtitle": "مدیریت خدمات، زمان‌بندی و نوبت‌ها",
       "open": "ورود به پنل کسب‌وکار",
+      "enterMyBusiness": "ورود به کسب‌وکار من",
       "create": "ثبت کسب‌وکار جدید"
+    },
+    "supportPage": {
+      "title": "پشتیبانی و سوالات متداول",
+      "phoneLabel": "شماره پشتیبانی",
+      "call": "تماس با پشتیبانی",
+      "faq": "سوالات متداول",
+      "empty": "سوالی برای نمایش ثبت نشده است."
     },
     "notifications": {
       "title": "اعلان‌ها",
@@ -845,13 +898,14 @@
       "description": "شهر، محله و موقعیت تقریبی.",
       "firstUse": "برای نمایش کسب‌وکارهای شهر خود، یک‌بار شهر را انتخاب کنید.",
       "fullNameLabel": "نام و نام خانوادگی (اختیاری)",
-      "fullNamePlaceholder": "نام خود را وارد کنید",
+      "fullNamePlaceholder": "مثلاً مریم حسینی",
       "fullNameHint": "می‌توانید این مرحله را خالی بگذارید و بعداً در پروفایل ویرایش کنید.",
       "cityLabel": "شهر",
       "cityRequired": "انتخاب شهر الزامی است.",
       "neighborhoodLabel": "محله (اختیاری)",
+      "neighborhoodPlaceholder": "مثلاً انتخاب محله",
       "addressLabel": "آدرس متنی",
-      "addressPlaceholder": "آدرس خود را وارد کنید",
+      "addressPlaceholder": "مثلاً خیابان شهید بهشتی، پلاک ۱۲، واحد ۳",
       "useMyLocation": "استفاده از موقعیت من",
       "locating": "در حال دریافت موقعیت…",
       "locationSaved": "موقعیت ذخیره شد.",
@@ -971,15 +1025,15 @@
   "ui": {
     "close": "بستن",
     "input": {
-      "placeholder": "مقدار را وارد کنید…"
+      "placeholder": "مثلاً: مقدار نمونه…"
     },
     "search": {
-      "placeholder": "جستجو…"
+      "placeholder": "مثلاً نام کسب‌وکار یا خدمت…"
     },
     "noResults": "نتیجه‌ای برای «{query}» پیدا نشد.",
     "select": {
       "placeholder": "انتخاب کنید",
-      "search": "جستجو در گزینه‌ها…",
+      "search": "مثلاً نام یا مقدار…",
       "noResults": "گزینه‌ای برای «{query}» پیدا نشد."
     },
     "datePicker": {
@@ -1014,6 +1068,32 @@
       "thursday": "پ",
       "friday": "ج"
     }
+  },
+  "inputExamples": {
+    "businessName": "مثلاً سالن زیبایی آریا",
+    "category": "مثلاً خدمات زیبایی",
+    "address": "مثلاً تهران، خیابان بهار، پلاک ۱۲",
+    "phone": "مثلاً ۰۲۱-۸۸۷۷۶۶۵۵",
+    "staffName": "مثلاً علی رضایی",
+    "mobile": "مثلاً ۰۹۱۲۳۴۵۶۷۸۹",
+    "customerName": "مثلاً سارا محمدی",
+    "serviceName": "مثلاً میکاپ حرفه‌ای",
+    "duration": "مثلاً ۶۰",
+    "price": "مثلاً ۶۵۰۰۰۰",
+    "horizon": "مثلاً ۳۰",
+    "percent": "مثلاً ۱۰",
+    "deposit": "مثلاً ۱۰۰۰۰۰",
+    "personName": "مثلاً مریم حسینی",
+    "password": "••••••••",
+    "newPassword": "مثلاً ۸ کاراکتر یا بیشتر",
+    "name": "مثلاً نام نمونه",
+    "campaign": "مثلاً تخفیف آخر هفته",
+    "package": "مثلاً پکیج یک‌ماهه",
+    "reference": "مثلاً REF-1042",
+    "settlementNote": "مثلاً تسویهٔ نوبت‌های این هفته",
+    "number": "مثلاً ۱۰۰",
+    "time": "مثلاً ۰۹:۳۰",
+    "money": "مثلاً ۲۵۰۰۰۰"
   },
   "devUi": {
     "title": "کیت رابط کاربری",
@@ -1050,7 +1130,10 @@
     "forms": "فرم‌ها",
     "formsDescription": "فیلدها، انتخاب جستجوپذیر و انتخاب زمان با همه حالت‌ها.",
     "inputLabel": "نام",
-    "inputPlaceholder": "نام خود را وارد کنید",
+    "inputPlaceholder": "مثلاً مریم حسینی",
+    "serviceMakeup": "میکاپ حرفه‌ای",
+    "serviceNails": "خدمات ناخن",
+    "serviceHaircut": "کوتاهی و براشینگ",
     "inputHelper": "این فیلد ضروری است.",
     "inputErrorLabel": "فیلد با خطا",
     "inputErrorValue": "مقدار نامعتبر",
@@ -1113,6 +1196,7 @@
       "create": "ایجاد کسب‌وکار",
       "created": "کسب‌وکار ایجاد شد.",
       "about": "درباره کسب‌وکار",
+      "aboutPlaceholder": "مثلاً: شرح خدمات، ویژگی‌ها و ساعت کاری کسب‌وکار…",
       "photos": "عکس‌های کسب‌وکار",
       "uploadPhotos": "انتخاب عکس‌ها",
       "documents": "مدارک کسب‌وکار",
@@ -1241,6 +1325,7 @@
     "markdownRequired": "متن صفحه الزامی است.",
     "pageTitle": "عنوان صفحه",
     "markdown": "متن Markdown",
+    "markdownPlaceholder": "مثلاً: ## دربارهٔ سر وقت",
     "slug": "شناسه",
     "updatedAt": "تاریخ به‌روزرسانی",
     "edit": "ویرایش",
@@ -1255,6 +1340,8 @@
     "versionCode": "کد نسخه",
     "versionName": "نام نسخه",
     "releaseNotes": "یادداشت‌های انتشار (Markdown)",
+    "releaseNotesPlaceholder": "مثلاً: رفع اشکال و بهبود تجربهٔ کاربری",
+    "simulateVersionPlaceholder": "مثلاً ۱۰۰",
     "platform": "پلتفرم",
     "storeLink": "لینک استور",
     "mandatory": "اجباری",
@@ -1304,6 +1391,8 @@
     "statusReviewed": "بررسی‌شده",
     "statusDone": "انجام‌شده",
     "internalNote": "یادداشت داخلی",
+    "descriptionPlaceholder": "مثلاً سرویس خدمات و برخورد دوستانه بود.",
+    "adminNotePlaceholder": "مثلاً نیاز به بررسی دوباره دارد.",
     "newBadge": "نیازمند بررسی",
     "detail": "جزئیات بازخورد",
     "save": "ذخیرهٔ وضعیت",

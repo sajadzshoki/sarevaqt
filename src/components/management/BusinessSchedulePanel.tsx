@@ -308,7 +308,7 @@ function ScheduleForm({ business, onSaved }: { business: BusinessDetail; onSaved
       <BookingImpactNotice business={business} enabled={!staffOnly && scope === "business"} />
       {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
       {saved ? <p role="status" className="text-small text-success">{t("manage.panel.saved")}</p> : null}
-      <div className="sticky bottom-0 z-20 -mx-4 mt-auto border-t border-border bg-glass p-4 pb-safe shadow-float backdrop-blur-glass">
+      <div className="sticky bottom-nav-offset z-20 -mx-4 mt-auto border-t border-border bg-glass p-4 pb-safe shadow-float backdrop-blur-glass">
         <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1 text-small text-text-muted">{t(dirty ? "manage.panel.unsaved" : "manage.panel.scheduleSaved")}</p>
           <Button onClick={() => void save()} disabled={!dirty || saving || !canSave}>

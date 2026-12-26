@@ -8,7 +8,7 @@ display is Jalali. Nothing here is a backend yet — the mock implementations sp
 
 ```
 Province 1─* City 1─* Neighborhood
-User (role) ── Business (owner)          Staff (business member, limited role)
+Session / MockAccount (role) ── BusinessDetail (owner)  Staff (business member, limited role)
 PlatformPolicy (cancellation + commission + deposit limits)     ← admin-editable data
 Business (mode: booking | showcase) 1─* Service (per-service payment mode + deposit)
 Business 1─* ScheduleRule (booking mode only)       Business 1─* Staff 1─* ScheduleRule
@@ -27,34 +27,37 @@ Notification: Event definition → message template → recipient resolver → a
 
 | Entity | Key fields |
 |---|---|
-| **User** | `id`, `phone`, `role` (customer/business/staff/admin), `name`, `avatarUrl?`, `cityId` (required), `citySelected?` (one-time first-use confirmation), `neighborhoodId?`, `addressText?`, `lat?`, `lng?`, `passwordSet?`, `businessId?`, `businessMode?`, `favoriteBusinessIds`, **`createdAt`** (deterministic first-N ordering; legacy accounts are backfilled) |
-| **Province / City / Neighborhood** | `id`, `name`, `provinceId?`, `cityId?`, `active` (admin-managed, ADM-3) |
-| **PlatformPolicy** | `cancellationFreeHours` (seed 6), `depositRefundPercent` (0), `noShowRefundPercent` (0), `commissionRateDefault`, `paymentHoldMinutes` (seed 10), `depositMin`/`depositMax` (percent-or-fixed limits, ADM-7/8/9) — admin-editable data, never constants (D26/D98) |
-| **Business** | `id`, `ownerId`, `name`, `categoryId`, `addressText`, `provinceId`, `cityId`, `neighborhoodId`, `mapPin`, `lat?`, `lng?`, `phone` (required for showcase), `gallery` (`coverUrl`, `count`, optional `images[]`), `contactVisibility?` (`full` \| `public`, set by the service projection), `rating`, `reviewCount`, `verified`, `status`, **`mode`** (`booking` \| `showcase`, BIZ-16), **`bookingHorizonDays?`** (default 30; editable in Phase 5, BIZ-7/CUS-23), `scheduleRules?` (business-wide hours), `breaks?` (contained, nonoverlapping business breaks), `commissionRateOverride?` (falls back to platform default in booking mode), `revenueModel` kept only as reporting metadata |
-| **Service** | `id`, `businessId`, `name`, `durationMinutes?` and `price?` (optional in showcase catalog; booking-mode validation in BIZ-19), `imageUrl?`, `active`, **`paymentMode`** (`none` \| `deposit`, booking mode only), **`depositKind?`** (`percent` \| `fixed`), **`depositValue?`** — optional deposit, never above `price`; only the deposit is charged online and the remainder is paid at the business (D21/D37) |
-| **BusinessCustomer** | `id`, `businessId`, `customerId?`, `phone` (required for manual addition), `createdAt` — BIZ-20; a manually added customer can review without a booking |
+| **Session** | `role`, `userId`, `adminAuthenticated?`, `cityId`, `citySelected?`, `neighborhoodId`, `phone?`, `name?`, `avatarUrl?`, `addressText?`, `lat?`, `lng?`, `passwordSet?`, `businessId?`, `businessMode?` |
+| **MockAccount (mock only)** | `id`, `name`, `role`, `cityId`, `citySelected?`, `phone`, `businessId?`, `businessMode?`, `password?`, `neighborhoodId?`, `avatarUrl?`, `addressText?`, `lat?`, `lng?`, `active?`, `createdAt?`, `adminPermissions?`; favorites are stored by the favorites service, not a `favoriteBusinessIds` field |
+| **Province / City / Neighborhood** | `id`, `name`, `provinceId?` (city), `cityId` (neighborhood; required), `active?` (admin-managed, ADM-3) |
+| **PlatformPolicy** | `cancellationFreeHours` (seed 6), `depositRefundPercent` (0), `noShowRefundPercent` (0), `commissionRateDefault`, `paymentHoldMinutes` (seed 10), `depositMinPercent`/`depositMaxPercent` and `depositMinFixed`/`depositMaxFixed`, `businessDocumentRequired` — admin-editable data, never constants (D26/D98) |
+| **BusinessDetail** | `id`, `name`, `logoUrl?`, `category`, `isVerified`, `rating`, `reviewCount`, `address`, `distanceKm`, `isOpen`, `gallery` (`coverUrl`, `count`, optional `images[]`), `documents?`, `contactVisibility?` (`full` \| `public`), `about`, `serviceCount`, `services`, `amenities`, `mode?`, `ownerId?`, `provinceId?`, `cityId?`, `neighborhoodId?`, `status?`, `rejectionReason?`, `approvedAt?`, `approvedBy?`, `createdAt?`, `updatedAt?`, `commissionRateOverride?`, `bookingHorizonDays?`, `phone?`, `addressText?`, `mapPin?`, `lat?`, `lng?`, `scheduleRules?`, `breaks?`, `bookings?`, `reviews?`, `staff?`, `serverTime?`, `cancellationPolicy?`, `commissionRate?` |
+| **Service** | `id`, `businessId?`, `name`, `durationMinutes?` and `price?` (optional in showcase catalog; booking creation requires an active service with duration and a price), `imageUrl?`, `active?`, **`paymentMode?`** (`none` \| `deposit`, booking mode only), **`depositKind?`** (`percent` \| `fixed`), **`depositValue?`** — optional deposit, never above `price`; only the deposit is charged online and the remainder is paid at the business (D21/D37) |
+| **BusinessCustomer** | `id`, `businessId`, `customerId?`, `phone` (required for manual addition), `name?`, `avatarUrl?`, `createdAt` — BIZ-20; a manually added customer can review without a booking |
 | **Appointment** (management dashboard projection) | `id`, `customer` {`id?`, `name`, `avatarUrl?`}, `serviceName`, `startsAt`, `status`; the optional customer ID is available only in authorized management data and stabilizes avatar presentation |
-| **Staff** | `id`, `businessId`, `userId?`, `name`, `permissions` (manage own bookings / view all), `active`, **`serviceIds?`** (capable services; omitted/empty legacy value means all business services), `scheduleRules?` (defined staff hours replace business hours), `breaks?` (staff breaks) |
+| **Staff** | `id`, `businessId`, `userId?`, `name`, `phone?`, `status?` (`invited` \| `active` \| `rejected` \| `cancelled`), `permissions?` (currently `own_bookings` only), `active`, **`serviceIds?`** (capable services; omitted/empty legacy value means all business services), `scheduleRules?` (defined staff hours replace business hours), `breaks?` (staff breaks) |
 | **ScheduleRule** | `id`, `businessId`, `staffId?`, `weekday` (0=Saturday), `startMinute`, `endMinute`, `active` |
 | **ScheduleBreak** | `id`, `weekday` (0=Saturday), `startMinute`, `endMinute`, `active`; every active break is contained in an active working window and does not overlap another break |
 | **BookingItem** | `serviceId`, `serviceName`, `serviceSnapshot` (full service snapshot), `durationMinutes`, `servicePrice`, `depositAmount`, `balanceDueAtBusiness`; items are ordered and consecutive within one booking |
 | **Booking** | `id`, `businessId`, `customerId`, `serviceIds` (ordered), `items` (one snapshot per item), `staffId?`, `businessName`, `businessCoverUrl` (customer-list snapshots), `startsAt`, `endsAt`, `status`, `source` (online \| manual), **`totalDurationMinutes`**, **`totalPrice`**, **`depositAmount`** (aggregate online deposit), `paidTotal` (online deposit paid), **`balanceDueAtBusiness`** (aggregate remainder), `createdAt`, `paymentExpiresAt?` (checkout hold release), **snapshots (D27)**: `cancellationPolicy` {`freeWindowHours`, `depositRefundPercent`, `noShowRefundPercent`}, `commissionRate`, `cancelledBy?` (customer \| business \| staff), `refundedAmount?` (never above aggregate `depositAmount`). Legacy `serviceId`, `serviceName`, `serviceSnapshot`, `servicePrice` fields remain on old records and identify the first item; new records also retain them for compatibility |
 | **Payment** | `id`, `bookingId`, `amount` (the single aggregate online deposit), `kind` (`deposit`), `status` (pending \| succeeded \| failed), `paidAt?` |
-| **Review** | `id`, `businessId`, `customerId`, `customerName`, `customerAvatarUrl?`, `bookingId?` (required for booking-mode reviews; optional for a manually added customer, BIZ-20), `source` (`booking` \| `manual_customer`), `rating` (1–5), `text`, `createdAt` |
+| **Review / BusinessReview** | `id`, `businessId`, `customerId?`, `customerName`, `customerAvatarUrl?`, `bookingId?` (required by the booking-review workflow; optional for a manually added customer, BIZ-20), `source` (`booking` \| `manual_customer`), `rating` (1–5), `text`, `createdAt`; `ProfileReview` is the smaller profile projection |
 | **Campaign** | `id`, `title`, `limit` (N users), `usedCount` (unique redeemed customers), `active`, `createdAt` |
 | **CampaignRedemption / CampaignOffer** | redemption `id`, `campaignId`, `customerId`, `createdAt`; offer adds `eligible`, `redeemed`, `remaining`, `canRedeem` (D57) |
 | **Package / BusinessPackage** | definition `id`, `name`, `price`, `durationDays`, generic `limits` (e.g. `maxServices`), `featureFlags`, `active`, `createdAt`; assignment adds `businessId`, `packageId`, `packageName?`/`packagePrice?` snapshots, optional `saleKey`, `status` (active \| expired), `expiresAt`, `createdAt`. No definitions are seeded; final contents remain OQ-17 (D56) |
 | **Entitlements** | `businessId`, active `assignments`, additive `features`, merged `limits`; built by the central entitlement helper (D59) |
-| **FinanceData** | booking totals plus **`packageSales`** (positive absolute package-sale reporting total), `entries` (signed ledger rows) |
+| **FinanceData** | `serverTime`, `period`, `onlinePayments`, **`packageSales`** (positive absolute package-sale reporting total), `grossCommission`, `commissionReversed`, `commission`, `refunds`, `businessShare`, `entries` (signed ledger rows) |
 | **LedgerEntry** | `id`, `bookingId?`, `businessId`, `packageId?`, `type` (see enums), `amount` (signed Toman from the business perspective; package purchase is negative), `status` (`pending` \| `settled`), `createdAt` — ledger rows cover online payment, commission, business share, refunds and package sales. `settled` means the accounting event is final; external settlement is stored separately in `SettlementRecord`/`SettlementReversalRecord`, so recording or reversing a settlement does not mutate ledger rows |
-| **NotificationItem** | `id`, `kind` (`booking.created` \| `booking.status_changed`), `recipientUserId`, `bookingId`, `businessId`, `businessName`, `status`, `previousStatus?`, `titleKey`, `messageKey`, `createdAt`, `read` — mock/local inbox data; no contact or exact-location payload |
+| **NotificationItem** | `id`, `kind` (`booking.created` \| `booking.status_changed` \| `business.status_changed` \| `staff.invitation`), `recipientUserId`, `bookingId?`, `businessId`, `businessName`, `status?`, `businessStatus?`, `staffName?`, `invitationStatus?`, `previousStatus?`, `reason?`, `titleKey`, `messageKey`, `createdAt`, `read` — mock/local inbox data; no contact or exact-location payload |
 
 ### Business-mode fields
 
-- `Business.mode` is required and is `booking` or `showcase` (BIZ-16). Onboarding and settings use
-  the same value; mode-switch validation is defined in booking-rules.md (BIZ-19).
-- Showcase services are an optional catalog: `durationMinutes` and `price` may be absent. Booking
-  mode requires at least one service with a duration and a working schedule before entry (BIZ-19).
+- `BusinessDetail.mode` is optional on legacy payloads and is `booking` or `showcase` when present;
+  the services normalize an absent value to `booking` (BIZ-16). Onboarding and settings use the same
+  value; mode-switch validation is defined in booking-rules.md (BIZ-19).
+- Showcase services are an optional catalog: `durationMinutes` and `price` may be absent. The separate
+  mode-switch guard requires an active service with a duration and a working schedule; actual booking
+  creation additionally requires the service to satisfy `isBookableService` (including a price).
 - `ScheduleRule`, slots, payments, deposits and booking finance apply only to booking mode.
 - `bookingHorizonDays` defaults to 30 when absent. It is a number of calendar days including
   today, so the customer strip has at most 30 days by default; Phase 5 edits the business setting.
@@ -77,18 +80,20 @@ Notification: Event definition → message template → recipient resolver → a
 
 ### Discovery filters (CUS-29)
 
-`DiscoveryFilters` contains the selected `cityId` scope plus optional `neighborhoodId`, `query`,
+`DiscoveryFilters` contains the selected `cityId` scope plus optional `offset`/`limit` for pagination and optional `neighborhoodId`, `query`,
 `categoryId`, `mode` (with legacy `onlineBooking` compatibility), `minRating`, `minReviews`,
 `verified`, `open`, `amenities` and `sort`. `lat`/`lng` are optional user-origin coordinates used
 only for distance sorting; they are not business contact fields. Services calculate distance before
 projecting summaries: booking-mode business coordinates and extra contact fields are omitted, while
 showcase summaries retain their existing payload. The URL uses `q`, `neighborhood`,
 `category`, `mode` (or legacy `online`), `minRating`, `minReviews`, `verified`, `open`, `amenities`
-and `sort`; `cityId` remains the scope. `DiscoveryResult.businesses` uses the public
+and `sort`; `cityId` remains the scope. Paginated responses may also include `total`, `offset`, `limit`,
+and `hasMore`. `DiscoveryResult.businesses` uses the public
 `BusinessSummary` shape, with optional `isVerified`, `isOpen` and `amenities` for those filters.
 The sheet edits a draft and writes these params only when applied; active chips and clear-all use
-the same parser/serializer. The real API server must apply the filters and the D63 privacy projection
-server-side as well.
+the same parser/serializer. `verified` remains a legacy service/URL compatibility field; the current
+filter sheet does not expose it and approval status is authoritative (D78). The real API server must
+apply the filters and the D63 privacy projection server-side as well.
 
 ### Campaign and entitlement rules
 
@@ -116,26 +121,29 @@ server-side as well.
 | `PaymentStatus` | `pending`, `succeeded`, `failed` |
 | `BookingSource` | `online`, `manual` (BIZ-14) |
 | `CancelledBy` | `customer`, `business`, `staff` |
-| `BusinessStatus` | `active`, `inactive` (already in mock) |
+| `BusinessStatus` | `pending`, `approved`, `rejected`, `suspended`; legacy `active`/`inactive` values are accepted only at the persistence compatibility boundary (D77) |
 | `BusinessMode` | `booking`, `showcase` (BIZ-16; presentation-only mode has no bookings or commission) |
 | `LedgerType` | `online_payment`, `commission`, `commission_reversal`, `business_share`, `refund`, `package_sale` |
 | `Weekday` | `0`=Saturday … `6`=Friday |
 
 Status labels are mapped to Persian in the UI, never stored as display strings.
 
-## API contract (frontend prepares for it)
+## API contract (proposed; server not implemented)
 
-REST-shaped, JSON, same field names as the mocks:
+The paths below are a **proposed REST-shaped contract**, not a list of verified server endpoints or a
+claim that the backend exists. The implemented frontend clients are the source of truth for current
+paths and payloads (`src/services/*/api.ts`); server authorization, persistence and privacy enforcement
+remain OQ-23. Paths are shown without the clients' `/api` prefix for readability:
 
 ```
 POST /auth/otp/request { phone } → { requestId, expiresIn }
-POST /auth/otp/verify  { requestId, code } → { session, user, isNewUser } # mock code shown in dev panel (D11)
+POST /auth/otp/verify  { requestId, code } → { session, user, isNewUser } # mock demoCode is 1234 (D11)
 POST /auth/password/login { phone, password } → { session, user }
 POST /auth/onboarding { phone, role, businessMode? } → { session, user }
 POST /auth/password { phone, password }                         # setup only in Phase 3
 POST /auth/logout
-GET  /me → User
-PATCH /me → User/Session # profile updates; account replacement sends a complete session
+GET  /me → Session / account projection
+PATCH /me → Session # profile updates; account replacement sends a complete session
 GET  /home?cityId=&lat?&lng= → { city, categories, promotion, nearby, best } # optional user origin for distance sorting
 GET  /discovery?cityId&neighborhoodId&q&categoryId&mode&minRating&minReviews&verified&open&amenities&sort&lat&lng → DiscoveryResult  # CUS-21/CUS-29; public summary projection
 GET  /businesses/:id → BusinessDetail, services, amenities, gallery, mode, phone?, bookingHorizonDays?
@@ -153,10 +161,11 @@ GET  /businesses/:id/availability?serviceIds&date?&staffId? → {
   serverTime, horizonDays, date?, days: [{ date, available, reason?, slotCount }], slots: [{ startsAt, endsAt, staffId? }],
   takenSlots: [{ startsAt, endsAt, staffId? }]
 } # Jalali-day strip + available/disabled-taken cells; breaks are omitted (CUS-23/D98)
-POST /bookings { serviceIds, staffId?, startsAt } → Booking            # auto-confirm (D5); one aggregate deposit
+POST /bookings { businessId, serviceIds, serviceId?, startsAt, staffId? } → Booking
 POST /bookings/:id/pay → { payment, booking }                # deposit flow; remainder at business
-GET  /bookings?mine|businessId&date → Booking[]
-PATCH /bookings/:id/status { status }                                 # transition rules: booking-rules.md
+GET  /bookings?mine=true → Booking[]                         # own customer bookings
+POST /bookings/:id/cancel { by } → { booking, refundedAmount, ledger[] }
+GET  /businesses/:id/slots?serviceId&date&staffId? → BookingSlot[]
 GET  /businesses/:id/manage/appointments?date? → Booking[]       # owner all; staff own only
 PATCH /businesses/:id/manage/appointments/:bookingId/status { status } → Booking
 POST /businesses/:id/manage/appointments → Booking               # BIZ-14 manual booking
@@ -164,9 +173,8 @@ GET  /businesses/:id/manage/customers → BusinessCustomer[]       # owner/admin
 POST /businesses/:id/manage/customers { phone, name? } → BusinessCustomer # BIZ-20
 GET  /businesses/:id/manage/finance?period=month|all → FinanceData # owner/admin; signed ledger
 POST /reviews { bookingId?, businessId, rating, text, source? }   # booking or manual_customer
-POST /bookings/:id/cancel { by } → { booking, refundedAmount, ledger[] } # D27/D48/D52
-PATCH /bookings/:id/status { status }                            # includes D47 no_show transition
-POST /bookings/:id/no-show                                       # dedicated alternative; same D47 rules
+# No customer PATCH /bookings/:id/status or POST /bookings/:id/no-show client exists;
+# management status transitions use the management route above and booking-rules.md.
 GET  /locations/provinces|cities|neighborhoods
 GET  /admin/policy ; PATCH /admin/policy                         # ADM-7/8/9, admin-editable data
 GET  /ledger?businessId|period → LedgerEntry[]                   # FIN-7, settlement status

@@ -18,8 +18,8 @@ import { Avatar } from "@/components/base/Avatar";
 import { BrandMark } from "@/components/base/BrandMark";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
-import { CategoryTile } from "@/components/base/CategoryTile";
 import { EmptyState } from "@/components/base/EmptyState";
+import { QuickAccessCard } from "@/components/management/QuickAccessCard";
 import { ListRow } from "@/components/base/ListRow";
 import { Photo } from "@/components/base/Photo";
 import { PageHeader } from "@/components/base/PageHeader";
@@ -95,20 +95,20 @@ function ManageDashboard({ entering }: ManageScreenProps) {
         <ul aria-label={t("manage.quick.label")} className="enter enter-2 grid grid-cols-2 gap-2">
           {session.role !== "staff" ? (
             <li>
-              <CategoryTile tone="violet" icon={IconBriefcaseFilled} label={t("manage.quick.services")} onClick={() => navigate(panelPath("services"))} />
+              <QuickAccessCard tone="violet" icon={IconBriefcaseFilled} label={t("manage.quick.services")} onClick={() => navigate(panelPath("services"))} />
             </li>
           ) : null}
           <li>
-            <CategoryTile tone="blue" icon={IconCalendarEventFilled} label={t("manage.quick.schedule")} onClick={() => navigate(panelPath("schedule"))} />
+            <QuickAccessCard tone="blue" icon={IconCalendarEventFilled} label={t("manage.quick.schedule")} onClick={() => navigate(panelPath("schedule"))} />
           </li>
           {session.role !== "staff" ? (
             <li>
-              <CategoryTile tone="rose" icon={IconUsers} label={t("manage.quick.staff")} onClick={() => navigate(panelPath("staff"))} />
+              <QuickAccessCard tone="rose" icon={IconUsers} label={t("manage.quick.staff")} onClick={() => navigate(panelPath("staff"))} />
             </li>
           ) : null}
           {session.role !== "staff" ? (
             <li>
-              <CategoryTile tone="amber" icon={IconCreditCardFilled} label={t("manage.quick.payments")} onClick={() => navigate(panelPath("finance"))} />
+              <QuickAccessCard tone="amber" icon={IconCreditCardFilled} label={t("manage.quick.payments")} onClick={() => navigate(panelPath("finance"))} />
             </li>
           ) : null}
         </ul>

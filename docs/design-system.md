@@ -13,7 +13,7 @@ Soft, luminous, dimensional. Violet dominates and carries structure and interact
 Orange is a spark, reserved for moments of attention:
 
 - the CTA gradient's warm end, the discount, the key words of the hero headline,
-- the promo action button, the active bottom-nav label in dark mode, a favourited heart,
+- the promo action button, the active bottom-nav label in dark mode (except «بیشتر», which uses `primary`), a favourited heart,
 - one orange glow and one sparkle on the discount banner.
 
 Nothing else is orange. Do not colour everything.
@@ -47,7 +47,11 @@ Derived tokens (added because the table above cannot express them; keep this lis
 | `scrim` | `rgba(21,17,58,.45)` | same | buttons and pills over photos |
 | `on-primary` | `#FFFFFF` | `#FFFFFF` | text/icons on gradients, scrim, accent |
 | `accent-bright` | `#FFA352` | `#FFA352` | orange text/icons sitting on the promo gradient |
-| `nav-active` | `primary` | `accent` | label of the active bottom-nav item |
+| `nav-active` | `primary` | `accent` | label of the active bottom-nav item; the «بیشتر» item always uses `primary` |
+| `blur-nav` | `8px` | `8px` | `nav-bar-backdrop` blur behind the floating bottom nav |
+| `nav-border` | primary 32% mixed with `border` | primary 38% mixed with `border` | 1px SVG pill/notch outline |
+| `gradient-nav-orb` / `elevation-nav-orb` | accent → `#C45FB5` → primary; `0 8px 22px rgba(124,77,255,.45)` | same gradient and shadow | raised active-item orb |
+| `gradient-nav-orb-more` | primary → `primary-strong` | `#8B6CFF` → `#5B3FD9` | violet orb for the active «بیشتر» item |
 | `promo-action` / `on-promo-action` | `#FFFFFF` / `#4A23B0` | `accent` / `#FFFFFF` | button on the upgrade banner |
 | `on-soft` | `#4A23B0` | `#F5F3FF` | text on `surface-2` fills: soft button, price pill |
 | `chart-area` | primary @ 28% | primary @ 34% | fill under the income line |
@@ -73,6 +77,8 @@ The three brand gradients have a physical direction — they are **not** mirrore
 | `bg-gradient-cloud` | shaded sphere for the hero clouds (highlight top-left, shade bottom-right) |
 | `bg-gradient-photo` / `bg-gradient-cover` | dark shade at the bottom / top of a photo, under chips and buttons |
 | `bg-gradient-orb` | the one orange glow on the discount banner |
+| `bg-gradient-nav-orb` | `linear-gradient(135deg, accent, #C45FB5 45%, primary)` — active bottom-nav orb |
+| `bg-gradient-nav-orb-more` | `linear-gradient(135deg, primary, primary-strong)` — violet orb for the active «بیشتر» item |
 | `bg-gradient-placeholder` | soft fill shown while a photo loads |
 | `bg-gradient-fade` | `bg` fading to transparent, behind the sticky CTA |
 
@@ -82,7 +88,7 @@ The three brand gradients have a physical direction — they are **not** mirrore
 | --- | --- | --- |
 | 0 — background | page, hero clouds | `bg` + `bg-gradient-page`; clouds are gradients masked into the page (`mask-cloud`) |
 | 1 — cards | cards, tiles, rows, chips, search, tabs | `bg-gradient-card` + 1px `border` + `shadow-card` |
-| 2 — floating | bottom nav, glass header, sticky CTA, active nav circle | `bg-glass` + `backdrop-blur-glass` + `shadow-float`; shared buttons `button-3d`; circle `shadow-raised` |
+| 2 — floating | glass header, sticky CTA, active nav orb | `bg-glass` + `backdrop-blur-glass` + `shadow-float`; shared buttons `button-3d`; nav fills the SVG with translucent `glass` plus `nav-bar-backdrop` (`blur-nav` = 8px), SVG `nav-bar-shadow`, and orb `nav-orb-shadow` |
 
 | Shadow | Light | Dark |
 | --- | --- | --- |
@@ -99,9 +105,11 @@ status hues are preserved; the light palette is unchanged.
 Things over photos (heart, back, share, rating, image counter) use `bg-scrim`, no blur; the photo
 gets `bg-gradient-photo` / `bg-gradient-cover` underneath so they read the same on any picture.
 
-**Blur budget:** glass is limited to the bottom nav, the shared page header, and open overlays;
-never add another blurred decoration. Business management intentionally combines its persistent
-bottom nav with the sticky page header. Glows, clouds and orbs are gradients, never `filter: blur`.
+**Blur budget:** glass is used by the shared page header, open overlays, and the bottom nav. The nav
+uses translucent `glass` in its SVG plus `nav-bar-backdrop` (`blur-nav` = 8px) so scrolling content
+stays readable; it is not a solid surface. Never add another blurred decoration. Business management
+intentionally combines its persistent bottom nav with the sticky page header. Glows, clouds and orbs
+are gradients, never `filter: blur`.
 
 ## 5. Shape, spacing, rhythm
 
@@ -110,8 +118,9 @@ bottom nav with the sticky page header. Glows, clouds and orbs are gradients, ne
 | `rounded-sm` | 12px | thumbnails, inner shapes |
 | `rounded-md` | 16px | tiles, logo tile |
 | `rounded-lg` | 20px | cards, rows, banners, tabs |
-| `rounded-xl` | 32px | panel over the cover photo, bottom nav |
+| `rounded-xl` | 32px | panel over the cover photo |
 | `rounded-full` | pill | chips, search, CTA, icon buttons |
+| BottomNav pill | 33px radius / 66px height | measured SVG path; 16px side margins and safe-area offset |
 
 **Radius nesting:** inner radius = outer radius − padding. Row `lg` (20) with 8px padding → thumb `sm` (12).
 Panel `xl` (32) with 16px padding → logo tile `md` (16). Dev panel `md` (16) with padding → items `sm` (12).
@@ -131,8 +140,9 @@ as tall as its title, so these gaps are real.
 App column: `max-w-app` = 470px. Touch target ≥ 44px (visually smaller controls extend with `::after`).
 
 **Safe areas:** `pt-safe` and `pb-safe` add `env(safe-area-inset-*)` to a 12px base. Shared page
-headers own their top safe-area padding. Scrolling content ends with `pb-nav` or `pb-cta`, so the
-last item clears the floating bar and the home indicator.
+headers own their top safe-area padding. Scrolling content ends with `pb-nav` (120px plus the safe
+area) or `pb-cta`, so the last item clears the 66px bar and its 26px-raised orb. Management’s dirty
+Settings and Schedule actions use `bottom-nav-offset` (112px plus the safe area) to stay above the orb.
 
 **Narrow screens:** `xs:` starts at 384px. Below it, optional chevrons are dropped and chip padding
 tightens so nothing truncates at 360px.
@@ -162,19 +172,23 @@ Tabler icons only. One size scale; the stroke is tuned per size so lines look eq
 | --- | --- | --- | --- |
 | `icon-sm` | 16 | 2.1 | inside chips, badges, meta lines, links |
 | `icon-md` | 20 | 1.9 | section titles, search, row chevrons, small scrim buttons |
-| `icon-lg` | 24 | 1.75 | header actions, bottom nav, stat and amenity tiles, CTA |
+| `icon-lg` | 24 | 1.75 | header actions, active nav orb, stat and amenity tiles, CTA |
+| `nav-item-icon` | 22 | 1.75 | inactive BottomNav outline icons |
 | `icon-xl` | 28 | 1.75 | category and quick-access tiles, logo mark |
 
-- Outline everywhere, except category and quick-access tiles, which are filled with the violet gradient
-  (`icon-gradient`), health in pink-red (`icon-gradient-health`). Tabler has no filled scissors or users
-  icon, so those two take the same gradient on their stroke.
-- Filled is also used for four state glyphs, never for decoration: rating star, verified badge,
-  favourited heart, active bottom-nav icon.
+- Outline everywhere by default. Quick-access tiles may use the violet gradient (`icon-gradient`) and
+  health pink-red (`icon-gradient-health`); the current Home category grid deliberately uses neutral
+  muted icons instead. Tabler has no filled scissors or users icon, so those two take the same gradient
+  on their stroke when a tonal tile is used.
+- Filled is also used for state glyphs, never for decoration: rating star, favourited heart, and an
+  active bottom-nav icon when the route supplies `activeIcon`. A verified badge is a legacy/available
+  glyph, not a current public business badge (D78).
 - Logo: violet calendar with an orange check + «سر وقت».
-- Hero: 3D violet calendar with an orange clock on the physical right, headline hugging the left edge,
-  cloud spheres behind it (`CloudBackdrop`).
+- Hero: headline on the physical right and the 3D violet calendar with an orange clock on the physical
+  left, with cloud spheres behind the illustration (`CloudBackdrop`). The header wordmark is static.
 - Photos go through `Photo`: a box with a fixed size or aspect ratio and a soft placeholder; the image
-  fades in when loaded. Nothing shifts while images load. Card photos are 3:2.
+  fades in when loaded. Nothing shifts while images load. BusinessCard photos use a fixed 112px height
+  (`business-card-photo`), not a width-dependent 3:2 box.
 - Banner photos are transparent cut-outs (WebP), so there is no photo edge to blend.
 
 ## 8. Motion
@@ -198,15 +212,17 @@ Calm and barely noticed. No bouncing lists, no long waits, no animation library.
 
 ### Rules
 
-- Animate **transform and opacity only**. Exceptions: the chart line (`stroke-dashoffset`) and theme
-  colours (fallback path). In components use `transition-motion`, `pressable` or the utilities below;
-  ESLint rejects `transition`, `transition-all`, `transition-colors`.
+- Animate **transform and opacity only**. Exceptions: the chart line (`stroke-dashoffset`), theme
+  colours (fallback path), and the explicit BottomNav notch/orb position motion. In components use
+  `transition-motion`, `pressable` or the utilities below; ESLint rejects `transition`,
+  `transition-all`, `transition-colors`.
 - Colour state changes (active label, icon colour on the glass header) switch instantly; anything that
   should feel soft is done by crossfading two layers.
 - One looping animation in the whole app (the calendar). Its easing is `ease-in-out` so the loop has no seam.
   The dev-only UI gallery also demonstrates the skeleton's opacity pulse; it is not part of the approved screens.
 - Never animate blur. The glass header changes opacity only.
-- No scroll listeners: parallax is scroll-driven CSS, the header uses `IntersectionObserver`.
+- No scroll listeners for decorative motion: parallax is scroll-driven CSS and headers use
+  `IntersectionObserver`.
 
 ### Catalogue
 
@@ -217,7 +233,8 @@ Calm and barely noticed. No bouncing lists, no long waits, no animation library.
 | Screen change | navigation | old and new fade and slide 16px along the reading direction; the salon card photo grows into the cover and back (shared element) | slow |
 | Screen change, fallback | no View Transitions | new screen fades in (`animate-screen`) | slow |
 | Favourite | tap | filled orange heart fades and scales in, one pop to 1.25 | base, pop slow |
-| Tabs, bottom nav (`slide-indicator`) | tap | one indicator slides to the active item; nav icons crossfade and the active one lifts 2px | base |
+| Tabs (`slide-indicator`) | tap | one underline slides to the active equal-width tab | base |
+| BottomNav notch and orb | route/active item changes | one `requestAnimationFrame` loop moves the measured SVG notch and orb together for 360ms with `cubic-bezier(.22,1,.36,1)`; reduced motion jumps | 360ms, explicit motion exception |
 | Glass header | page sentinel / cover scrolled away | sticky glass layer appears; cover title and button circles crossfade | base |
 | Cover parallax (`parallax`) | scroll | cover image lags, up to 80px over the cover height | scroll-driven, compositor |
 | Income count-up | first visit to Management | 0 → value, width reserved so nothing moves | draw, after 120ms |
@@ -244,20 +261,21 @@ Only one element per name may exist at a time.
 ### Reduced motion
 
 With `prefers-reduced-motion: reduce`: no view transitions, no CSS animations, transitions are instant,
-the count-up shows the final value, parallax and float are off. Everything still works.
+the count-up shows the final value, parallax and float are off, and the BottomNav notch/orb jump directly
+to the route target. Everything still works.
 
 ## 9. Components (`src/components/base`)
 
 | Component | Notes |
 | --- | --- |
 | `Button` | variants `cta` (gradient), `primary`, `soft`, `accent` (promo only), `promo` (upgrade banner). Shared token gradients, top highlight and pressed depth via `button-3d`. Sizes `sm` `md` `lg`. `block` = full width with content centred together; add `spread` to push icons to the edges. |
-| `PageHeader` | one sticky mobile header with optional back/logo/actions and description. Uses an `IntersectionObserver` sentinel for the translucent glass state; `overlay` preserves the business-cover fixed header and scroll-revealed title. |
+| `PageHeader` | one sticky mobile header with optional back/actions and description. Uses an `IntersectionObserver` sentinel for the translucent glass state; `overlay` preserves the business-cover fixed header and scroll-revealed title. Home keeps a static, default-text-color «سر وقت» wordmark at the inline-start (right in RTL) edge, with no scroll animation. The hero headline has two controlled lines; its second line stays on one line and highlights «سر وقت» in `accent`. |
 | `IconButton` | 44px circle. `plain`, or `scrim` over photos; `onSurface` fades the scrim when the button sits on a glass bar. Optional `dot`. |
 | `FavoriteButton` | scrim button + heart; fills orange with one pop. Position it with a wrapper. |
 | `Card` | the level-1 surface. `radius` `md` or `lg`. |
 | `Chip` | pill, card recipe, leading icon, optional trailing chevron. |
 | `SearchField` | pill input with leading search icon. |
-| `CategoryTile` | gradient icon over a label. `tone` `violet` or `health`. |
+| `CategoryTile` | icon/artwork over a label; `tone` supports violet/health and other semantic tones. Home passes `neutral compact` for its uniform four-column grid; other surfaces may use tonal artwork. |
 | `SectionHeader` | icon + title at the start, optional «مشاهده همه» at the end; as tall as the title. |
 | `Tabs` | equal-width tabs, one sliding underline. |
 | `ListRow` | leading media, title + subtitle, trailing slot. Radius `lg`, 8px padding. |
@@ -278,13 +296,18 @@ the count-up shows the final value, parallax and float are off. Everything still
 | `SearchFiltersSheet` | draft-based full-screen discovery editor composed from `SearchField`, `Select` and `Chip`; applies once through the URL and keeps the selected city read-only. |
 | `Dialog` | centred Radix modal dialog with focus management and token motion. |
 | `Toast` / `ToastProvider` | success, info and danger toasts with auto-dismiss and a close action. |
-| `BusinessCard` | 3:2 photo with bottom shade, heart, rating, name, distance. `sharedCover` marks the photo that morphs into the cover. |
+| `BusinessCard` | flex column with a fixed 112px photo (`business-card-photo` + `--business-card-photo-height: 7rem`, no flex shrinking) so every card photo has the same height at any width, bottom shade, heart, rating, name, distance/open state and two-line services; grid/carousel items stretch to equal height. `sharedCover` marks the photo that morphs into the cover. |
+| `Switch` | 44×24px token track with an extended touch target; the unchecked light-mode track has a violet-tinted ring and the knob has a visible card shadow. |
 | `PromoBanner` | `bg-gradient-promo`; `stack` (discount, cut-out photo, sparkle + orange glow) or `inline` (upgrade). Decoration is static. |
-| `BottomNav` | level-2 glass bar; a violet circle slides to the active item and stays inside the bar; labels share one line. |
+| `BottomNav` | controlled React/Tailwind RTL bar: 66px high, 33px pill radius, 16px side margins, safe-area offset. One filled/stroked SVG path contains an 88×34px cubic notch; `ResizeObserver` measures width and dynamic symmetric padding keeps 3–5 equal columns aligned with the 75px edge clamp. The 52px gradient orb sits at `top:-26px`; active in-bar icon is hidden and the route supplies `aria-current="page"`. Labels use 12px type/two-line space; targets are at least 44px at the 360px test width. The SVG uses translucent `glass`, with `nav-bar-backdrop` blur(8px), a violet border and shadow; the active «بیشتر» orb/label use `primary` in both themes. |
 | `Avatar` / `Photo` / `Thumb` | fixed person/photo box; uploaded images fade in, while photo-less avatars use a stable per-user gradient and initial. |
 | `Sparkline` | smooth line + area; draws once on first visit. Time runs left → right. |
 | `CloudBackdrop` | hero cloud spheres. |
 | `Logo`, `BrandMark`, `Rating`, `IconGradients` | small helpers. |
+
+Management `QuickAccessCard` uses the existing tonal gradients, raised icon well, border/highlight,
+static decorative circles and pressed depth; it adds no animation library. `BusinessMorePanel` keeps
+Packages and Settings as route-backed destinations while the owner BottomNav exposes More.
 
 Position components from the outside (a wrapper), not by passing `absolute` into a component that
 already sets `relative`: class names are joined, not merged. `AppErrorBoundary` and `IconGradients`
@@ -311,8 +334,8 @@ shift the layout around them.
   action; no orange.
 - `ErrorState` — `danger` tokens for the icon/headline only, one retry button (`soft` variant).
 - `NoResults` — empty-state variant with the query echoed in the copy.
-- Loading, empty and error are driven by the data layer (scenario in the dev panel), never faked
-  inside a component.
+- Loading, empty and error are driven by the data layer, never faked inside a component. The mock
+  scenario store/tests can exercise them; the reduced dev drawer no longer exposes a scenario control.
 
 ## 12. Forms and overlays (Phase 2 UI kit)
 
@@ -355,10 +378,10 @@ Listed, not applied (D2). The approved look wins.
    exceptions: 720ms (2 × slow) for count-up/chart line, 4s ease-in-out for the calendar float —
    kept, listed in §8.
 5. **BottomNav active item.** Provided: "raised violet circle or halo". Code: the circle sits
-   slightly raised inside the bar with the label on one line (Stage-2 polish of the reference) —
-   kept.
+   slightly raised inside the bar; labels have two-line space and «بیشتر» uses `primary` in both themes.
 6. **Colour/radius/typography/gradient/spacing values, hero placement, motion catalogue,
-   component list:** no conflict — the values match the code exactly.
+   component list:** older values are historical where they conflict with current code; see §7/§9/§15
+   and D107 rather than treating this list as a current visual specification.
 
 The Phase 2 states, forms, overlays and dev-only `/dev/ui` gallery (§11–§12) are implemented.
 The admin components (§13) remain for Phase 6; the basic loading/empty/error foundations are
@@ -378,6 +401,6 @@ present in Phase 1.
   type tokens. No runtime font CDN is required.
 - `SectionHeader` may receive category artwork through `imageUrl`; the best-in-category rows use
   the category PNG/fallback instead of a star. Quick-action tiles may use distinct category tones.
-- Shared `Input` supplies a Persian fallback placeholder derived from its label when no placeholder
-  is supplied. Raw text inputs/textareas and OTP boxes have explicit Persian placeholders;
+- Shared `Input` uses an explicit example map for known labels and a Persian generic fallback when no
+  placeholder is supplied. Raw text inputs/textareas and OTP boxes have explicit Persian placeholders;
   checkbox, hidden, file and other non-text input types are excluded.

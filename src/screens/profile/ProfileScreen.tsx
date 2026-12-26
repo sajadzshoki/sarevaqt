@@ -23,6 +23,7 @@ import { Link, useNavigate } from "react-router";
 import { Avatar } from "@/components/base/Avatar";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
+import { Dialog } from "@/components/base/Dialog";
 import { Input } from "@/components/base/Input";
 import { ListRow } from "@/components/base/ListRow";
 import { Switch } from "@/components/base/Switch";
@@ -133,23 +134,24 @@ export function ProfileScreen({ theme, onToggleTheme }: ProfileScreenProps) {
     );
   };
 
-  const staticRow = (key: string, icon: Icon, title: string, subtitle: ReactNode) => {
-    const RowIcon = icon;
-    return (
-      <div key={key}>
-        <ListRow
-          flat
-          leading={<span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2"><RowIcon className="icon-lg text-primary" aria-hidden="true" /></span>}
-          title={title}
-          subtitle={subtitle}
-        />
-      </div>
-    );
-  };
-
   const appointmentCount = loading ? t("common.loading") : t("profile.activity.appointmentsCount", { count: formatNumber(bookings.length) });
   const reviewCount = loading ? t("common.loading") : t("profile.activity.reviewsCount", { count: formatNumber(reviews.length) });
   const favoriteCount = t("profile.activity.favoritesCount", { count: formatNumber(favorites.size) });
+  const hasBusiness = Boolean(session.businessId);
+  const businessPanel = (
+    <Card className="flex flex-col gap-3 p-4">
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2"><IconBriefcase className="icon-lg text-primary" aria-hidden="true" /></span>
+        <div>
+          <h2 className="text-section text-text">{t("profile.businessPanel.title")}</h2>
+          <p className="text-small text-text-muted">{t("profile.businessPanel.subtitle")}</p>
+        </div>
+      </div>
+      <Button block onClick={openBusinessPanel} iconEnd={<IconChevronLeft className="icon-md" aria-hidden="true" />}>
+        {t(hasBusiness ? "profile.businessPanel.enterMyBusiness" : session.role === "business" || session.role === "staff" ? "profile.businessPanel.open" : "profile.businessPanel.create")}
+      </Button>
+    </Card>
+  );
 
   return (
     <>
@@ -209,51 +211,57 @@ export function ProfileScreen({ theme, onToggleTheme }: ProfileScreenProps) {
           {linkRow("/profile/notifications", IconBell, t("common.notifications"), hasUnread ? t("profile.account.unreadCount") : t("profile.account.notificationsEmpty"), hasUnread)}
         </ProfileSection>
 
+        {hasBusiness ? businessPanel : null}
+
         <ProfileSection title={t("profile.program.title")}>
-          <div>
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label={t("profile.program.theme")}
+            aria-pressed={theme === "dark"}
+            onClick={onToggleTheme}
+            onKeyDown={(event) => {
+              if (event.target !== event.currentTarget) return;
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onToggleTheme();
+              }
+            }}
+            className="cursor-pointer rounded-md focus-ring"
+          >
             <ListRow
               flat
               leading={<span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2"><IconMoon className="icon-lg text-primary" aria-hidden="true" /></span>}
               title={t("profile.program.theme")}
               subtitle={t(theme === "dark" ? "profile.settings.dark" : "profile.settings.light")}
-              trailing={<Switch checked={theme === "dark"} onChange={onToggleTheme} label={t("profile.program.theme")} />}
+              trailing={<span onClick={(event) => event.stopPropagation()}><Switch checked={theme === "dark"} onChange={onToggleTheme} label={t("profile.program.theme")} /></span>}
             />
           </div>
-          {staticRow("support", IconHeadset, t("profile.program.support"), t("profile.program.supportHint"))}
+          {linkRow("/profile/support", IconHeadset, t("profile.program.support"), t("profile.program.supportHint"))}
           {linkRow("/profile/content/about", IconInfoCircle, t("content.about"), t("profile.program.aboutHint"))}
           {linkRow("/profile/whats-new", IconStar, t("versions.whatsNew"), t("versions.whatsNewHint"))}
           {linkRow("/profile/content/terms", IconFileText, t("content.terms"), t("content.termsHint"))}
           {linkRow("/profile/content/privacy", IconShieldCheck, t("content.privacy"), t("content.privacyHint"))}
         </ProfileSection>
 
-        <Card className="flex flex-col gap-3 p-4">
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2"><IconBriefcase className="icon-lg text-primary" aria-hidden="true" /></span>
-            <div>
-              <h2 className="text-section text-text">{t("profile.businessPanel.title")}</h2>
-              <p className="text-small text-text-muted">{t("profile.businessPanel.subtitle")}</p>
-            </div>
-          </div>
-          <Button block onClick={openBusinessPanel} iconEnd={<IconChevronLeft className="icon-md" aria-hidden="true" />}>
-            {t(session.role === "business" || session.role === "staff" ? "profile.businessPanel.open" : "profile.businessPanel.create")}
-          </Button>
-        </Card>
+        {!hasBusiness ? businessPanel : null}
 
         {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
-        {confirmLogout ? (
-          <Card role="alertdialog" aria-label={t("profile.logoutConfirmTitle")} className="flex flex-col gap-3 border-danger p-4">
-            <p className="text-body text-text">{t("profile.logoutConfirmDescription")}</p>
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="soft" onClick={() => void signOut()}>{t("profile.logoutConfirm")}</Button>
-              <Button variant="soft" onClick={() => setConfirmLogout(false)}>{t("common.cancel")}</Button>
-            </div>
-          </Card>
-        ) : (
-          <Button variant="soft" block className="border-danger bg-danger-bg text-danger" onClick={() => setConfirmLogout(true)}>
-            {t("auth.logout")}
-          </Button>
-        )}
+        <Button variant="danger" block onClick={() => setConfirmLogout(true)}>
+          {t("auth.logout")}
+        </Button>
       </main>
+      <Dialog
+        open={confirmLogout}
+        onOpenChange={setConfirmLogout}
+        title={t("profile.logoutConfirmTitle")}
+        description={t("profile.logoutConfirmDescription")}
+      >
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="danger" onClick={() => void signOut()}>{t("profile.logoutConfirm")}</Button>
+          <Button variant="soft" onClick={() => setConfirmLogout(false)}>{t("common.cancel")}</Button>
+        </div>
+      </Dialog>
     </>
   );
 }

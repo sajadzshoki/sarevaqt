@@ -59,11 +59,11 @@ export function LoginScreen() {
       <div className="flex justify-center"><Logo /></div>
       <form className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-card" onSubmit={submit}>
         <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("auth.loginMethod")}>
-          <Button type="button" variant={method === "otp" ? "primary" : "soft"} size="sm" onClick={() => { setMethod("otp"); setError(""); }}>
-            <IconMessageCircle className="icon-md" aria-hidden="true" />{t("auth.otpMethod")}
+          <Button type="button" variant={method === "otp" ? "primary" : "soft"} size="sm" iconStart={<IconMessageCircle className="icon-md" aria-hidden="true" />} onClick={() => { setMethod("otp"); setError(""); }}>
+            {t("auth.otpMethod")}
           </Button>
-          <Button type="button" variant={method === "password" ? "primary" : "soft"} size="sm" onClick={() => { setMethod("password"); setError(""); }}>
-            <IconKey className="icon-md" aria-hidden="true" />{t("auth.passwordMethod")}
+          <Button type="button" variant={method === "password" ? "primary" : "soft"} size="sm" iconStart={<IconKey className="icon-md" aria-hidden="true" />} onClick={() => { setMethod("password"); setError(""); }}>
+            {t("auth.passwordMethod")}
           </Button>
         </div>
         <Input

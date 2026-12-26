@@ -66,8 +66,8 @@
     { "id": "schedule-saturday", "weekday": 0, "startMinute": 600, "endMinute": 1200, "active": true }
   ],
   "staff": [
-    { "id": "staff-ali", "businessId": "aria-beauty", "userId": "staff-aria", "name": "علی رضایی", "active": true, "serviceIds": ["svc-makeup", "svc-nails", "svc-haircut"], "permissions": ["own_bookings"] },
-    { "id": "staff-maryam", "businessId": "aria-beauty", "userId": "staff-maryam", "name": "مریم احمدی", "active": true, "serviceIds": ["svc-nails", "svc-haircut"], "permissions": ["own_bookings"] }
+    { "id": "staff-ali", "businessId": "aria-beauty", "userId": "staff-aria", "name": "علی رضایی", "phone": "09120000003", "active": true, "serviceIds": ["svc-makeup", "svc-nails", "svc-haircut"], "permissions": ["own_bookings"] },
+    { "id": "staff-maryam", "businessId": "aria-beauty", "userId": "staff-maryam", "name": "مریم احمدی", "phone": "09120000005", "active": true, "serviceIds": ["svc-nails", "svc-haircut"], "permissions": ["own_bookings"] }
   ],
   "bookings": []
 }

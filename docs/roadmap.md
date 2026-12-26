@@ -1,9 +1,9 @@
 # Roadmap
 
 Phases stop after each one: report, wait for approval. One checkbox per feature ID from
-[features.md](features.md). A box is ticked only when the feature works, has all states, is checked
-in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
-[progress.md](progress.md) is updated.
+[features.md](features.md). Checked boxes record the historical implementation/review status; they
+are **not** a claim that current lint, real API, payment, legal, store or physical-device gates pass.
+Current handoff results are in `docs/handoff.md`; [progress.md](progress.md) records later changes.
 
 ## Phase 0 — audit and docs
 
@@ -14,8 +14,10 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 - [x] Layouts and routing (app shell + current routes; role guards arrive with auth)
 - [x] Shared components (extract repeated markup, no look change)
 - [x] Data layer (services: mock + api, composables, no direct JSON in UI)
-- [x] Modes (`dev`, `dev:api`, `build:preview`, `build`; mocks and dev panel out of `build`)
-- [x] Preview control → dev panel (roles, city, scenarios, reset, route jump, simulations)
+- [x] Modes (`dev`, `dev:api`, `build:preview`, API-family builds); API-family guards are configured,
+  but current artifact/credential scans remain open (see handoff)
+- [x] Reduced dev drawer (role/test-user switch, theme, release store/version simulation); old city,
+  scenario, reset, route-jump and booking/payment controls are historical and are not in the current UI
 
 ## Phase 2 — UI kit (no feature IDs)
 
@@ -25,7 +27,7 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 
 ## Phase 3 — auth and profile
 
-- [x] AUTH-1, AUTH-2, AUTH-3, AUTH-4, AUTH-5
+- [x] AUTH-1, AUTH-2, AUTH-3, AUTH-4; AUTH-5 role selection is historical and superseded by D85/D86
 - [x] PROF-1, PROF-2, PROF-3, PROF-4, PROF-5, PROF-6, PROF-7
 - [x] BIZ-16, BIZ-19 — mode selection/settings and switch guards in new Phase 3 screens only;
   approved screens stay unchanged
@@ -45,7 +47,8 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 - [x] CUS-26 — booking-mode contact/location privacy projection (Phase 6(c) group B)
 - [x] CUS-27 — touch gallery carousel and position dots (Phase 6(c) group B)
 - [x] CUS-28 — full-screen booking presentation with safe-area footer (Phase 6(c) group B)
-- [x] CUS-29 — scalable URL-driven discovery filter sheet and removable chips (Phase 6(c) group C)
+- [x] CUS-29 — scalable URL-driven discovery filter sheet and removable chips; `verified` is legacy
+  service/URL compatibility, not a current filter-sheet control (Phase 6(c) group C)
 
 ## Phase 5 — business and staff
 
@@ -102,6 +105,17 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 ## B–D UI audit follow-up (2026-12-24)
 
 - [x] B — weekday schedule/cards/breaks/sticky save, staff invitations and OTP lifecycle, service multi-select, settings/dashboard/create-business UI
-- [x] C — customer hero/font/category artwork/search header, 15-item infinite scroll and return state, profile theme/logout/password OTP
+- [x] C — customer hero/font/category artwork/search header, 15-item infinite scroll and return state, profile theme/logout/password OTP (historical phase; current Home category grid is OQ-24)
 - [x] D — meaningful Persian placeholders in shared and raw text inputs
-- [ ] Final verification, push, and merge of this branch into `master`; no real backend/payment/deployment/device claim
+- [x] Current TypeScript/tests/preview-build verification and mock browser checks for the handoff; branch pushed with known lint/external-verification gaps recorded in `docs/handoff.md`
+- [ ] Full-repository ESLint cleanup (currently fails; see `docs/backlog.md`)
+- [ ] Merge of this branch into `master` (not requested or performed in this handoff)
+- [ ] Real backend/payment/deployment/device verification; no such claim is made
+
+## Handoff UI follow-up (2026-12-24)
+
+- [x] 19-point UI polish — current corrected browser run: 44 captures at 390px in light/dark.
+- [x] BottomNav/More roles, equal 112px card photos, purple active More, and 8px nav blur — current mock browser checks passed.
+- [x] Home hero accent, static header, and standalone hero-brand removal — current static-header check passed in both themes.
+- [ ] Literal black header color and category-presentation conflict — see OQ-24/OQ-25 and `docs/backlog.md`.
+- [ ] Full ESLint and permanent/current browser CI acceptance — see `docs/backlog.md`; old reports are historical.

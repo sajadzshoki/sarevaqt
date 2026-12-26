@@ -1,26 +1,17 @@
-# سر وقت (Sar Vaght) — agent guide
+# سر وقت — agent guide
 
-Appointment-booking product. Persian, RTL, light + dark. Stack: React 19 + Vite (decisions.md D1).
-
-## Questions and defaults
-
-Stop and ask only about money, refunds, permissions, user data or privacy, or changes that are
-costly to reverse. For everything else choose a sensible default, record it in
-[docs/decisions.md](docs/decisions.md), and continue. Ask all questions once, at the start of a
-phase, and list them in your report with your recommendation.
-
-Read before changing anything:
-
-1. [docs/features.md](docs/features.md) — the scope; a new or changed feature is written there first
-2. [docs/rules.md](docs/rules.md) — hard rules, anti-drift rules, quality gates
-3. [docs/design-system.md](docs/design-system.md) — tokens, motion, components; the code is the visual truth
-4. [docs/progress.md](docs/progress.md) — current phase and latest changes; update it when you finish a step
-
-Anti-drift: no string literals in components; no value outside the tokens; logical classes only;
-motion = transform/opacity via tokens.css utilities; UI never imports JSON. Follow the question
-rule above when a request conflicts with the docs. Never invent product rules: blocking questions
-go to docs/open-questions.md; non-blocking defaults go to docs/decisions.md.
-Checks: `npx tsc --noEmit && npx eslint . && npm run build`; compare shared-code changes with
-docs/reference/baseline/ (both themes). When a related item changes, update
-`docs/launch-checklist.md` with its inspected status and path/note; UI/mock-only items remain `[~]`.
-Claude Code: CLAUDE.md points here.
+Read first, before code or docs: [handoff.md](docs/handoff.md), [progress.md](docs/progress.md), [backlog.md](docs/backlog.md).
+Current branch/revision and real gate results are in handoff.md; older reports/artifacts are historical, not proof.
+App: Persian RTL appointment booking; React 19 + TypeScript + Vite 7 + Tailwind 4; mock/API services.
+Scope: [features.md](docs/features.md); hard rules: [rules.md](docs/rules.md); architecture/data/booking: [architecture.md](docs/architecture.md), [data-model.md](docs/data-model.md), [booking-rules.md](docs/booking-rules.md).
+Run: npm ci; npm run dev (mock), npm run dev:api (API); checks: npx tsc --noEmit, npx eslint ., npx vitest run, npm run build:preview.
+Build/deploy: npm run build (API), npm run build:myket, npm run build:bazaar; Vercel uses build:preview; see handoff.
+Mock credentials are test-only; mock writes are localStorage. Never claim real API, payments, push, store, legal deployment or device verification.
+UI: typed t()/fa.json, tokens in src/styles/tokens.css, logical RTL classes, no direct JSON/fetch in screens, no animation library.
+Product rules: money, cancellation/refunds, permissions and privacy must follow booking-rules.md/data-model.md; never invent them.
+When changing features update features, roadmap, progress, decisions and relevant checklists (including launch-checklist.md); record open choices in open-questions.md.
+Ask only about money, refunds, permissions, user data/privacy or costly changes; otherwise choose a sensible default and record it.
+Ask all questions once at phase start; reply in Persian and keep replies short.
+Do not treat a checked roadmap item or old screenshot report as current verification; rerun gates and browser checks for changed code.
+Generated screenshots/logs under artifacts/ are local verification artifacts, not app assets.
+CLAUDE.md delegates here.

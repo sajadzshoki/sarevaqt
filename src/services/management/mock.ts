@@ -83,7 +83,17 @@ function ownedBusiness(businessId: string): BusinessDetail {
 }
 
 function visibleBusiness(detail: BusinessDetail): BusinessDetail {
-  return scopeBusinessPayload(detail, currentSession(), readBookings());
+  const scoped = scopeBusinessPayload(detail, currentSession(), readBookings());
+  const accounts = listMockAccounts();
+  return {
+    ...scoped,
+    ...(scoped.staff ? {
+      staff: scoped.staff.map((member) => ({
+        ...member,
+        phone: member.phone ?? accounts.find((account) => account.id === member.userId)?.phone,
+      })),
+    } : {}),
+  };
 }
 
 function saved(detail: BusinessDetail): BusinessDetail {

@@ -7,6 +7,7 @@ import type {
   Category,
   ContentPage,
   ContentSlug,
+  SupportContent,
   AppVersion,
   ReleaseRuntime,
   StorePlatform,
@@ -65,6 +66,7 @@ export interface HomeService {
 
 export interface ContentService {
   getPage(slug: ContentSlug): MaybePromise<ContentPage | null>;
+  getSupport(): MaybePromise<SupportContent>;
 }
 
 export interface ReleaseService {
@@ -485,6 +487,8 @@ export interface AdminService {
   saveCategory(input: AdminCategoryInput): MaybePromise<Category[]>;
   getContentPages(): MaybePromise<ContentPage[]>;
   saveContentPage(input: AdminContentPageInput): MaybePromise<ContentPage[]>;
+  getSupport(): MaybePromise<SupportContent>;
+  saveSupport(input: SupportContent): MaybePromise<SupportContent>;
   getAppVersions(): MaybePromise<AppVersion[]>;
   saveAppVersion(input: AdminAppVersionInput): MaybePromise<AppVersion[]>;
   getFeedbackCategories(): MaybePromise<FeedbackCategory[]>;

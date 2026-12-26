@@ -4,6 +4,7 @@ import { readAdminActivity, readAdminBookings, appendAdminActivity, writeAdminBo
 import { listMockAccounts, saveMockAccount } from "@/mocks/authAccounts";
 import { readAdminCategories, readAdminLocations, readAdminUsers, writeAdminCategories, writeAdminLocations } from "@/mocks/adminStore";
 import { readContentPages, writeContentPage } from "@/mocks/contentStore";
+import { readSupportContent, writeSupportContent } from "@/mocks/supportStore";
 import { readAppVersions, writeAppVersions } from "@/mocks/releaseStore";
 import { readFeedbackCategories, readFeedbackItems, writeFeedbackCategories, writeFeedbackItem } from "@/mocks/feedbackStore";
 import { writeBusinessDetail, writeCustomBusiness } from "@/mocks/businessStore";
@@ -39,6 +40,7 @@ import type {
   Role,
   SettlementRecord,
   SettlementReversalRecord,
+  SupportContent,
 } from "@/types/models";
 import type {
   AdminBookingUpdate,
@@ -418,6 +420,29 @@ export const mockAdminService: AdminService = {
         action: "content.updated",
         subjectId: page.slug,
         subjectName: page.title,
+      });
+      return next;
+    }, "content", "edit");
+  },
+
+  getSupport(): MaybePromise<SupportContent> {
+    return ready(() => readSupportContent(), "content", "view");
+  },
+
+  saveSupport(input: SupportContent): MaybePromise<SupportContent> {
+    return ready(() => {
+      if (!input.phone.trim() || input.items.some((item) => !item.question.trim() || !item.answer.trim())) {
+        invalid("admin:invalid_support");
+      }
+      const next = writeSupportContent(input);
+      const session = currentSession();
+      appendAdminActivity({
+        actorId: session.userId ?? "unknown",
+        actorName: session.name ?? session.phone ?? session.userId ?? "admin",
+        section: "content",
+        action: "support.updated",
+        subjectId: "support",
+        subjectName: "پشتیبانی و سوالات متداول",
       });
       return next;
     }, "content", "edit");
