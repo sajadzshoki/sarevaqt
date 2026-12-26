@@ -1,0 +1,184 @@
+/* Desktop admin surfaces. Scoped variables keep the customer/business theme intact. */
+.admin-shell,
+.admin-dialog,
+.admin-toast-viewport,
+.admin-popover {
+  --admin-canvas: #f4f5f8;
+  --admin-paper: #ffffff;
+  --admin-soft: #f6f4fb;
+  --admin-line: #e6e8ee;
+  --admin-muted: #747887;
+  --admin-primary: #6941e8;
+  --admin-primary-strong: #5530c5;
+  --admin-green: #16866a;
+  --admin-blue: #3568d4;
+  --admin-orange: #d97a24;
+  --admin-red: #c94855;
+  --color-bg: var(--admin-canvas);
+  --color-surface: var(--admin-paper);
+  --color-surface-2: var(--admin-soft);
+  --color-surface-top: var(--admin-paper);
+  --color-border: var(--admin-line);
+  --color-text: #202231;
+  --color-text-muted: var(--admin-muted);
+  --color-primary: var(--admin-primary);
+  --color-primary-strong: var(--admin-primary-strong);
+  --color-on-primary: #ffffff;
+  --color-on-soft: var(--admin-primary-strong);
+  --color-success: var(--admin-green);
+  --color-success-bg: #e6f5ef;
+  --color-info: var(--admin-blue);
+  --color-info-bg: #eaf0fd;
+  --color-danger: var(--admin-red);
+  --color-danger-bg: #fcecef;
+  --color-accent: var(--admin-orange);
+  --color-rating: #e5a52e;
+  --color-glass: var(--admin-paper);
+  --color-backdrop: #d9dce5;
+  --elevation-card: 0 1px 2px rgba(32, 34, 49, 0.04), 0 5px 16px rgba(32, 34, 49, 0.04);
+  --elevation-float: 0 16px 48px rgba(32, 34, 49, 0.16);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1rem;
+  --text-body: 0.8125rem;
+  --text-body--line-height: 1.65;
+  --text-small: 0.6875rem;
+  --text-small--line-height: 1.55;
+  --text-section: 0.9375rem;
+  --text-title: 1.25rem;
+  --text-hero: 1.5rem;
+}
+
+[data-theme="dark"] .admin-shell,
+[data-theme="dark"] .admin-dialog,
+[data-theme="dark"] .admin-toast-viewport,
+[data-theme="dark"] .admin-popover {
+  --admin-canvas: #121317;
+  --admin-paper: #1b1c22;
+  --admin-soft: #25262e;
+  --admin-line: #303139;
+  --admin-muted: #a3a5b2;
+  --admin-primary: #9275ff;
+  --admin-primary-strong: #7355e8;
+  --admin-green: #5bd7aa;
+  --admin-blue: #79b5ff;
+  --admin-orange: #f2a054;
+  --admin-red: #ff8992;
+  --color-text: #f2f1f6;
+  --color-text-muted: var(--admin-muted);
+  --color-surface-2: var(--admin-soft);
+  --color-surface-top: var(--admin-paper);
+  --color-success-bg: #193b35;
+  --color-info-bg: #1d2d4b;
+  --color-danger-bg: #412330;
+  --color-backdrop: #090a0d;
+  --elevation-card: 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.22);
+  --elevation-float: 0 18px 54px rgba(0, 0, 0, 0.48);
+}
+
+.admin-shell {
+  min-height: 100dvh;
+  background: var(--admin-canvas);
+  color: var(--color-text);
+  font-size: var(--text-body);
+}
+
+.admin-shell button,
+.admin-dialog button,
+.admin-toast-viewport button {
+  cursor: pointer;
+}
+
+.admin-shell :disabled,
+.admin-dialog :disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.admin-shell input::placeholder,
+.admin-shell textarea::placeholder,
+.admin-dialog input::placeholder,
+.admin-dialog textarea::placeholder {
+  color: var(--admin-muted);
+}
+
+.admin-dialog {
+  position: fixed;
+  z-index: 70;
+  color: var(--color-text);
+}
+
+/* Portaled admin controls must remain above the modal drawer and backdrop. */
+.admin-popover {
+  z-index: 90;
+  color: var(--color-text);
+}
+
+.admin-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background: rgba(18, 19, 25, 0.42);
+  backdrop-filter: blur(2px);
+}
+
+.admin-toast-viewport {
+  position: fixed;
+  z-index: 80;
+  inset-inline: 1rem;
+  bottom: 1rem;
+  display: flex;
+  max-width: 24rem;
+  margin-inline-start: auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.admin-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--radius-md);
+  background: var(--admin-paper);
+  box-shadow: var(--elevation-float);
+  padding: 0.875rem;
+  color: var(--color-text);
+}
+
+.admin-field {
+  min-height: 2.5rem;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--radius-sm);
+  background: var(--admin-paper);
+  padding: 0.5rem 0.75rem;
+  color: var(--color-text);
+  font-size: var(--text-body);
+  outline: none;
+}
+
+.admin-field:focus {
+  border-color: var(--admin-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--admin-primary) 12%, transparent);
+}
+
+.admin-field[aria-invalid="true"] {
+  border-color: var(--admin-red);
+}
+
+.admin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--admin-line) transparent;
+}
+
+@media (max-width: 767px) {
+  .admin-toast-viewport {
+    inset-inline: 0.75rem;
+    bottom: 0.75rem;
+  }
+}

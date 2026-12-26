@@ -1,8 +1,13 @@
-import type { Booking, BusinessDetail, FinancePeriod, PlatformPolicy } from "@/types/models";
+import type { AppVersion, Booking, BusinessDetail, ContentPage, FeedbackCategory, FeedbackItem, FinancePeriod, PlatformPolicy } from "@/types/models";
 import type {
   AdminBookingUpdate,
+  AdminBusinessCreateInput,
   AdminBusinessUpdate,
   AdminCategoryInput,
+  AdminContentPageInput,
+  AdminAppVersionInput,
+  AdminFeedbackCategoryInput,
+  AdminFeedbackUpdate,
   AdminFinanceOverview,
   AdminLocationData,
   AdminLocationInput,
@@ -11,7 +16,7 @@ import type {
   RecordSettlementInput,
   ReverseSettlementInput,
 } from "../types";
-import type { AdminSettlementOverview, AdminUser, Category } from "@/types/models";
+import type { AdminActivityEntry, AdminSettlementOverview, AdminUser, Category } from "@/types/models";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, {
@@ -27,11 +32,17 @@ export const apiAdminService: AdminService = {
   getBusinesses(): Promise<BusinessDetail[]> {
     return request("/admin/businesses");
   },
+  createBusiness(input: AdminBusinessCreateInput): Promise<BusinessDetail> {
+    return request("/admin/businesses", { method: "POST", body: JSON.stringify(input) });
+  },
   updateBusiness(businessId: string, input: AdminBusinessUpdate): Promise<BusinessDetail> {
     return request(`/admin/businesses/${encodeURIComponent(businessId)}`, {
       method: "PATCH",
       body: JSON.stringify(input),
     });
+  },
+  getActivity(): Promise<AdminActivityEntry[]> {
+    return request("/admin/activity");
   },
   getUsers(): Promise<AdminUser[]> {
     return request("/admin/users");
@@ -52,7 +63,40 @@ export const apiAdminService: AdminService = {
     return request("/admin/categories");
   },
   saveCategory(input: AdminCategoryInput): Promise<Category[]> {
-    return request("/admin/categories", { method: "POST", body: JSON.stringify(input) });
+    return request(input.id ? `/admin/categories/${encodeURIComponent(input.id)}` : "/admin/categories", {
+      method: input.id ? "PATCH" : "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  getContentPages(): Promise<ContentPage[]> {
+    return request("/admin/content");
+  },
+  saveContentPage(input: AdminContentPageInput): Promise<ContentPage[]> {
+    return request(`/admin/content/${encodeURIComponent(input.id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    });
+  },
+  getAppVersions(): Promise<AppVersion[]> {
+    return request("/admin/app-versions");
+  },
+  saveAppVersion(input: AdminAppVersionInput): Promise<AppVersion[]> {
+    return request(input.id ? `/admin/app-versions/${encodeURIComponent(input.id)}` : "/admin/app-versions", {
+      method: input.id ? "PATCH" : "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  getFeedbackCategories(): Promise<FeedbackCategory[]> {
+    return request("/admin/feedback/categories");
+  },
+  saveFeedbackCategory(input: AdminFeedbackCategoryInput): Promise<FeedbackCategory[]> {
+    return request(`/admin/feedback/categories/${encodeURIComponent(input.id)}`, { method: "PATCH", body: JSON.stringify(input) });
+  },
+  getFeedback(): Promise<FeedbackItem[]> {
+    return request("/admin/feedback");
+  },
+  updateFeedback(feedbackId: string, input: AdminFeedbackUpdate): Promise<FeedbackItem> {
+    return request(`/admin/feedback/${encodeURIComponent(feedbackId)}`, { method: "PATCH", body: JSON.stringify(input) });
   },
   getBookings(): Promise<Booking[]> {
     return request("/admin/bookings");

@@ -105,6 +105,7 @@ export function FavoritesScreen() {
                 <BusinessCard
                   name={item.name}
                   imageUrl={mediaUrl(item.coverUrl)}
+                  logoUrl={item.logoUrl}
                   rating={formatDecimal(item.rating)}
                   ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
                   distance={t("common.distance", { value: formatDecimal(item.distanceKm) })}

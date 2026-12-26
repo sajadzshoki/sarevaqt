@@ -22,6 +22,22 @@ describe("settlement eligibility", () => {
       .toHaveLength(1);
   });
 
+  it("makes rows eligible again after an external settlement is reversed", () => {
+    const shareEntry = entry("share", 90000);
+    const completedBooking = booking("completed");
+    const settlement: SettlementRecord = {
+      id: "settlement-1", businessId: "business-1", ledgerEntryIds: ["share"], amount: 90000,
+      settlementDate: "2025-12-10", bankReference: "bank-1", createdAt: "2025-12-10T11:00:00.000Z", createdBy: "admin-1",
+    };
+    expect(eligibleSettlementRows([shareEntry], [completedBooking], [settlement])).toEqual([]);
+    const rows = eligibleSettlementRows([shareEntry], [completedBooking], [settlement], [{
+      id: "reversal-1", settlementId: "settlement-1", reason: "wrong bank reference",
+      createdAt: "2025-12-11T11:00:00.000Z", createdBy: "admin-1",
+    }]);
+    expect(rows.map((row) => row.ledgerEntryId)).toEqual(["share"]);
+    expect(shareEntry.status).toBe("settled");
+  });
+
   it("separates accounting finality from external settlement and excludes ineligible groups", () => {
     expect(eligibleSettlementRows([entry("share", 0)], [booking("cancelled")], [])).toEqual([]);
     expect(eligibleSettlementRows([entry("pending", 90000, "business_share", "pending")], [booking("completed")], [])).toEqual([]);

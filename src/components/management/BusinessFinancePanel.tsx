@@ -55,7 +55,6 @@ function FinanceContent({ businessId }: { businessId: string }) {
       <div className="flex gap-2">
         <Button variant={period === "month" ? "primary" : "soft"} size="sm" onClick={() => setPeriod("month")}>{t("manage.panel.month")}</Button>
         <Button variant={period === "all" ? "primary" : "soft"} size="sm" onClick={() => setPeriod("all")}>{t("manage.panel.allTime")}</Button>
-        <Button variant="soft" size="sm" onClick={() => setRevision((value) => value + 1)}>{t("common.retry")}</Button>
       </div>
       {data.entries.length === 0 ? <EmptyState message={t("manage.panel.emptyFinance")} /> : (
         <>

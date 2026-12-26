@@ -33,6 +33,11 @@ export function formatNumber(value: number): string {
   return integerFormat.format(value);
 }
 
+/** Convert digits in an identifier or OTP without adding thousands separators. */
+export function formatDigits(value: string | number): string {
+  return String(value).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)] ?? digit);
+}
+
 /** 4.9 → ۴٫۹ */
 export function formatDecimal(value: number): string {
   return decimalFormat.format(value);
@@ -46,6 +51,13 @@ export function formatPercent(value: number): string {
 /** ISO → ۱۰:۳۰ */
 export function formatTime(iso: string): string {
   return timeFormat.format(new Date(iso));
+}
+
+/** Schedule-minute value → Persian 24-hour time, including ۲۴:۰۰ for midnight. */
+export function formatMinuteTime(minute: number): string {
+  const hours = formatNumber(Math.floor(minute / 60)).padStart(2, "۰");
+  const minutes = formatNumber(minute % 60).padStart(2, "۰");
+  return `${hours}:${minutes}`;
 }
 
 /** ISO → ۱۹ آذر */

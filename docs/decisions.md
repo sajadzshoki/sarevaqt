@@ -386,6 +386,137 @@ Each decision: date, decision, reason. Visual decisions live in
   installation and WebView deep-link verification remain open; no FCM, push service worker or store
   publication is included.
 
+- **D76 — Admin rebuild is a staged shared-system pass.** ADM-10 first delivers the grouped right rail,
+  global search, shared page header, DataTable, Drawer, Form system, dialogs/toasts, charts, overview and
+  businesses. Other admin pages remain explicit post-approval placeholders; customer and business mobile
+  layouts are not redesigned. The reference is used for look and UX only, never for its direct-store or
+  authentication logic.
+- **D77 — Business approval is a service invariant.** `BusinessStatus` is `pending | approved | rejected |
+  suspended`. New owner booking/showcase businesses start pending; admin-created businesses start approved.
+  Only approved businesses are visible in Home, discovery, map and direct public detail, and only they can
+  create online or manual bookings. Owners can still edit pending/rejected records and resubmit; editing an
+  approved record does not reset approval. Rejection requires a reason and emits an owner notification and
+  activity-log entry. Legacy `active`/`inactive` values are migrated to `approved`/`suspended` at the mock
+  boundary.
+- **D78 — Approval replaces verification.** `isVerified` is no longer a public badge or discovery filter.
+  Approved status is the visibility rule; existing review/rating data remains independent of approval.
+- **D79 — Rich admin fixtures are deterministic and shared.** Thirty-plus businesses, two-hundred-plus
+  users and five-hundred-plus bookings are generated relative to scenario time, not hardcoded into table
+  cells. Admin overview, tables, charts and finance use the same service records; generated records have
+  stable IDs and can be edited/deactivated through the same mock/API contracts.
+- **D80 — Admin presentation rules.** Tables never contain inline editors or raw storage IDs. Use friendly
+  booking codes, names, Persian digits and Jalali date+time. Filters, sorting, pagination, page size,
+  selection and detail state live in the URL. Destructive actions use ConfirmDialog; writes use Drawer forms
+  and Toast feedback. Ledger/settlement records remain append-only; reversing a settlement makes its rows
+  eligible again.
+- **D81 — Permissions and activity are service-enforced.** Future admin roles use none/view/edit section
+  permissions, with only super admin managing admins and last-super-admin protection. Every admin write
+  records actor, timestamp, section, action and subject in a read-only activity log. This phase establishes
+  the shared contracts and approval activity; the remaining role screens follow approval.
+
+## 2026-12-24 — customer, business, mobile and release corrections
+
+- **D82 — Theme/header correction (supersedes conflicting D53/D61).** The default theme is light;
+  a light/dark toggle sits beside notifications in the shared header. On Home the logo travels
+  physically to the right page-padding edge on scroll. The hero has text on the physical right and
+  the calendar illustration on the physical left. Login and OTP never render a notification icon.
+- **D83 — Home/business presentation (supersedes D64's service-chevron rule).** Category artwork is
+  project-owned or properly licensed transparent PNG imagery, editable by admin; icons are not a
+  fallback when licensed artwork is unavailable. All Home collections use one touch/snap/RTL
+  Carousel. Business galleries show every position dot, preserve RTL swipe/order and have no dark
+  dot backdrop. Business info/like/share share a justify-between row. Service arrows are at the far
+  left and point left.
+- **D84 — Native sharing and privacy.** Share uses Capacitor Share, then Web Share API, then copy
+  fallback, with the link and non-sensitive key information. Online-booking businesses never expose
+  phone or exact address in share text; the existing D63/D69 contact-privacy boundaries remain in
+  force.
+- **D85 — Auth correction (supersedes D29/D62/D70 and AUTH-5 role selection).** Guests are never
+  asked for name or city and default to Tehran. Name/city are requested only after login. Login is
+  top-aligned for keyboard safety, phone input is capped at 11 digits, and OTP/password tabs show
+  icon and text in a row. OTP has spaced label/boxes, a two-minute resend countdown, auto-verify,
+  and SMS autofill via WebOTP on web/PWA or a Capacitor SMS user-consent plugin on Android. Profile
+  edit has cancel/close and the upload label is `آپلود عکس`.
+- **D86 — Direct owner registration (supersedes the earlier role-selection onboarding and pending
+  owner behavior where they conflict).** Profile → Register a business opens the full registration
+  form directly. It captures business/category/location/address/map/contact/photos/mode and optional
+  license/other documents. Document requiredness is an admin setting, default off. New owner
+  businesses become `pending`; the owner panel remains locked except status until admin approval.
+  Rejected owners can read the reason, edit and resubmit. Documents are owner/admin-only. Approval
+  does not enable online booking until services and active hours exist.
+- **D87 — Dev panel reduction.** The dev panel is closed by default and contains only panel switching
+  (customer/business/staff/admin), theme toggle and test-user login with different access levels.
+  Scenario, date/time, data reset and other development controls are removed from the product UI.
+- **D88 — Data-driven business/booking corrections.** Business dashboard numbers/charts derive from
+  the same bookings and finance records. Customers cannot cancel at/after `startsAt`; business
+  cancellation remains allowed with a 100% deposit refund. Mock bookings are generated relative to
+  today and past confirmed bookings are not left stale. Search displays Persian neighborhood names,
+  not IDs. Cancelled/completed bookings never show a venue balance. Finance retry is error-only.
+- **D89 — Android/PWA and SMS contract.** Add a Capacitor Android project and installable PWA while
+  retaining the existing React/Vite web app. The backend SMS message must contain the app identifier,
+  a four-digit OTP and the one-time-code marker. The backend SMS body MUST be exactly one line in
+  the form `sarevaqt <OTP> one-time-code`; for example `sarevaqt 1234 one-time-code`. The app
+  identifier is the literal `sarevaqt`, the OTP is four ASCII digits, and the final token is the
+  literal `one-time-code` (no SSML or extra markup). The native
+  SMS retriever extracts the last four digits; web uses the standard OTP credential transport.
+  Real-device installation, Android share/SMS consent/autofill, PWA install and
+  deep-link/safe-area behavior require physical-device verification and are not claimed from a
+  container build alone. The implementation uses Capacitor 8 with `ir.sarevaqt.app`, the official
+  Share plugin and Android SMS User Consent; `public/sw.js` provides the installable PWA shell and
+  offline navigation fallback without intercepting API requests. `npm run cap:sync` verifies the
+  web/native plugin sync, while `npm run build:android` additionally requires JDK and Android SDK.
+
+## 2026-12-24 — content, store releases, feedback and launch corrections
+
+- **D90 — Safe editable content pages.** The customer slugs are `about`, `terms` and `privacy`; Profile links to them and the admin sidebar has a **Content** group. Admin edits Markdown through the shared admin form/table system. The renderer supports a deliberately small allowlisted subset (headings, paragraphs, lists, bold and safe HTTP(S) links), escapes all text through React and never renders raw HTML or unsafe URL protocols. Content is read/written through `contentService` and the admin service in both mock and API modes. A dedicated cancellation/refund policy page is not inferred from this request.
+- **D91 — Store builds and update policy.** `myket` and `bazaar` are separate Vite build modes with compile-time store config; ordinary `api` builds have no store modal. The installed native version code comes from Capacitor App info (`build`), not from a hardcoded web version. Only published versions newer than the installed code on the same platform are candidates. Any newer mandatory candidate takes precedence over optional candidates and cannot be closed, including a mandatory version skipped by an older client; otherwise the newest optional candidate is shown unless that exact store/version was dismissed once. Dismissal does not suppress later versions. Web/PWA never shows the modal in normal use; only an explicit non-production dev-panel store/version simulation can exercise it for testing.
+- **D92 — Feedback and admin activity.** Suggestions/criticism require a signed-in user and contain an admin-editable category plus description. Feedback categories and items live behind mock/API services; internal notes are admin-only. Admin lists use shared DataTable/Drawer/form primitives, URL filters and `new` badges, and every new content/version/category/feedback write records actor, timestamp, section, action and subject in the existing activity log. The existing authenticated-admin boundary remains; restricted admin-role management is not silently implemented as part of this group. Customer-create projections remove internal notes in both implementations; the opt-in mobile card layout keeps 390px admin pages usable without changing desktop tables.
+- **D93 — Category presentation and Home scope.** Image-backed category tiles use distinct semantic tones and project-owned raster artwork; icon-only management shortcuts retain their approved gradient treatment. Seed artwork is original project-owned transparent PNG. Categories have numeric `sortOrder` and boolean `showOnHome`; legacy records default to sorted, Home-visible records. Home shows active `showOnHome` categories in that order in the existing horizontal touch carousel, while the `all` tile opens Search without a category filter so the remaining businesses are not hidden. Hidden-from-Home categories remain available to Discovery and business registration. API and mock discovery use the same normalized category contract.
+- **D94 — Business identity and guest return.** Business `logoUrl` is an optional upload in owner registration, owner settings and admin create/edit, and is projected as a public summary field next to the business name. Profile name and phone are both physically right-aligned while the phone keeps LTR digit order. Guest favorite attempts do not write favorites; a toast with a Login action returns to the exact current path/query after authentication. Business-detail headers suppress notifications only.
+- **D95 — Launch checklist audit boundary.** The attached checklist is documentation, not a feature backlog to implement automatically. Its status is changed only from inspected code/tests, with a path or short note; UI/mock-only items remain `[~]`. The final audit does not create missing backend, store, payment, legal-acceptance or physical-device work. `AGENTS.md` must tell agents to update this checklist whenever a related item changes.
+- **D96 — API-family production boundary.** The `api`, `myket` and `bazaar` builds use API services without the dev panel, UI gallery, dev-only i18n or seeded mock media/graph. `src/lib/mediaApi.ts` leaves media paths to the backend/CDN; mock/preview retains bundled artwork and test accounts. Artifact scans for test credentials, seed IDs, mock service names and dev markers passed for all three builds, and manifest/icons were checked. This corrects the earlier mode guard that only excluded dev tools from plain `api`.
+
+## 2026-12-24 — Group A booking availability
+
+- **D97 — Working hours, breaks and resource capacity.** Business availability is the sum of active
+  Saturday-first working windows plus any number of valid, nonoverlapping breaks contained inside
+  those windows. A staff member with a defined schedule uses that schedule instead of the business
+  hours; the two are never unioned. With no staff, capacity is one business resource. “Any staff”
+  requires at least one active, fully capable free member and assigns that member when the booking
+  is created. A selected staff member remains bound to that member. The same rules apply to online
+  and manual bookings.
+- **D98 — Half-open service intervals and payment holds.** The complete summed service duration must
+  fit one working block and touch no break or booking. Intervals are half-open: for a 12:00–14:00
+  break and a one-hour service, 11:00 and 14:00 are valid while 11:30 and 12:30 are not. Deposit
+  checkout holds its resource for the admin-configurable `paymentHoldMinutes` (default 10 minutes);
+  failed or expired holds release it. Booking creation and payment success use the same atomic slot
+  recheck, including the current booking only as an exclusion for its own payment recheck. A real API
+  server must enforce the recheck in one transaction; the local mock serializes create/manual/payment
+  mutations with a shared queue and is not a production backend.
+- **D99 — Disabled taken times and non-destructive edits.** Taken times are visible, clearly labeled
+  and disabled/unselectable; breaks are hidden from the customer timeline. Schedule or duration edits
+  never cancel or rewrite existing bookings. Owners see affected existing bookings and a warning when
+  a service's duration exceeds every free working block. Pure-engine tests cover boundaries,
+  multi-service durations, two staff, held slots and two customers competing for one time.
+
+## 2026-12-24 — B–D UI audit decisions
+
+- **D100 — Schedule draft and staff boundary.** The weekday editor submits one complete draft for
+  the selected business or staff scope. Business-wide writes remain owner/admin-only; staff can
+  write only their own active staff schedule and its breaks. Pending/rejected/cancelled staff are
+  inactive and cannot pass existing access or booking checks.
+- **D101 — Invitation lifecycle.** Owner invitations create an invited, inactive staff record and a
+  mock SMS/in-app notification. Acceptance and rejection require the invitation request ID and OTP;
+  acceptance alone activates the record and links the account. Resend/cancel never grants access.
+  Real SMS delivery and server-side invitation enforcement remain backend work.
+- **D102 — Discovery paging and return state.** Search requests 15-item pages with a 500ms mock
+  loader. URL filters identify a route-local result cache; loaded pages and scroll are preserved
+  for the same filter key when returning from a detail route. Existing unpaginated service consumers
+  remain supported; a full browser restart is not a persistence guarantee.
+- **D103 — Customer polish and form safety.** Lalezar is self-hosted under OFL; profile theme changes
+  are direct, logout requires confirmation, and password setup/change verifies a dedicated OTP on the
+  same page. Shared Persian placeholder fallback covers text inputs without adding placeholders to
+  checkbox, hidden or file controls.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - Hero follows the reference image (illustration physical right, headline left); the management

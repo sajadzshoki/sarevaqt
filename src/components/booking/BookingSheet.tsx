@@ -74,8 +74,27 @@ export function BookingSheet({
   );
   const staff = eligibleStaff.find((item) => item.id === draft.staffId);
   const slot = availability?.slots.find((item) => item.id === draft.slotId);
+  const assignedStaff = eligibleStaff.find((item) => item.id === slot?.staffId) ?? staff;
   const serverTime = availability?.serverTime ?? business.serverTime ?? new Date().toISOString();
   const today = tehranDayKey(serverTime);
+  const timelineSlots = useMemo(() => {
+    if (!availability) return [];
+    const available = availability.slots.map((item) => ({
+      id: item.id,
+      label: formatTime(item.startsAt),
+      disabled: false,
+      startsAt: item.startsAt,
+    }));
+    const taken = (availability.takenSlots ?? []).map((item) => ({
+      id: item.id,
+      label: `${formatTime(item.startsAt)} · ${t("booking.taken")}`,
+      disabled: true,
+      startsAt: item.startsAt,
+    }));
+    return [...available, ...taken]
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+      .map((item) => ({ id: item.id, label: item.label, disabled: item.disabled }));
+  }, [availability]);
 
   useEffect(() => {
     let active = true;
@@ -249,7 +268,7 @@ export function BookingSheet({
         </Card>
       ) : checkout && booking ? (
         <div className="flex flex-col gap-4">
-          <BookingSummary booking={booking} date={booking.startsAt} staff={staff} />
+          <BookingSummary booking={booking} date={booking.startsAt} staff={eligibleStaff.find((item) => item.id === booking.staffId) ?? assignedStaff} />
           <Card className="flex flex-col gap-3 p-4">
             <h2 className="text-section text-text">{t("booking.depositPayment")}</h2>
             <p className="text-body text-text-muted">{t("booking.depositHint")}</p>
@@ -343,12 +362,12 @@ export function BookingSheet({
                   />
                 ) : !draft.date ? (
                   <EmptyState message={t("booking.noAvailableDays")} />
-                ) : !slot && availability?.slots.length === 0 ? (
+                ) : !slot && availability && availability.slots.length === 0 && timelineSlots.length === 0 ? (
                   <EmptyState message={t("booking.noSlots")} />
                 ) : availability ? (
                   <TimeSlotGrid
                     label={t("booking.timeLabel")}
-                    slots={availability.slots.map((item) => ({ id: item.id, label: formatTime(item.startsAt) }))}
+                    slots={timelineSlots}
                     value={draft.slotId}
                     onChange={(slotId) => {
                       resetCheckout();
@@ -360,7 +379,7 @@ export function BookingSheet({
             </>
           )}
 
-          <BookingSummary services={selectedServices} date={draft.date} slot={slot} staff={staff} booking={booking} />
+          <BookingSummary services={selectedServices} date={draft.date} slot={slot} staff={assignedStaff} booking={booking} />
           {error && <p role="alert" className="text-body text-danger">{error}</p>}
         </div>
       )}

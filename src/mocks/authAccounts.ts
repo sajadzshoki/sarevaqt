@@ -2,6 +2,7 @@ import usersJson from "./users.json";
 import { readJson, writeJson } from "./store";
 import { normalizePhone } from "@/lib/phone";
 import { scenarioNow } from "./scenario";
+import { generatedUsers } from "./adminDataset";
 import type { BusinessMode, Role, Session } from "@/types/models";
 
 export interface MockAccount {
@@ -22,6 +23,8 @@ export interface MockAccount {
   active?: boolean;
   /** Account creation time used by first-N campaign eligibility. */
   createdAt?: string;
+  /** Optional section permissions for restricted admins; legacy admins are full-access. */
+  adminPermissions?: Record<string, "none" | "view" | "edit">;
 }
 
 const seedAccounts = usersJson as MockAccount[];
@@ -46,7 +49,7 @@ function withLegacyCreationTime(account: MockAccount, index: number): MockAccoun
 
 export function listMockAccounts(): MockAccount[] {
   const byId = new Map<string, MockAccount>();
-  for (const account of [...seedAccounts, ...savedAccounts()]) {
+  for (const account of [...seedAccounts, ...generatedUsers(), ...savedAccounts()]) {
     const previous = byId.get(account.id);
     byId.set(account.id, account.createdAt || !previous?.createdAt
       ? account
@@ -83,6 +86,7 @@ export function updateMockAccountProfile(session: Session): void {
   if (!account) return;
   saveMockAccount({
     ...account,
+    role: session.role,
     name: session.name ?? account.name,
     phone: session.phone ?? account.phone,
     cityId: session.cityId,

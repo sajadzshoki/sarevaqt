@@ -55,7 +55,7 @@ export function LoginScreen() {
 
   return (
     <section className="flex flex-col gap-5">
-      <PageHeader title={t("auth.loginTitle")} onBack={goBack} titleClassName="text-center" />
+      <PageHeader title={t("auth.loginTitle")} onBack={goBack} showNotifications={false} titleClassName="text-center" />
       <div className="flex justify-center"><Logo /></div>
       <form className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-card" onSubmit={submit}>
         <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("auth.loginMethod")}>
@@ -66,7 +66,16 @@ export function LoginScreen() {
             <IconKey className="icon-md" aria-hidden="true" />{t("auth.passwordMethod")}
           </Button>
         </div>
-        <Input label={t("auth.phoneLabel")} placeholder={t("auth.phonePlaceholder")} value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" />
+        <Input
+          label={t("auth.phoneLabel")}
+          placeholder={t("auth.phonePlaceholder")}
+          value={phone}
+          onChange={(event) => setPhone(normalizePhone(event.target.value).replace(/\D/g, "").slice(0, 11))}
+          inputMode="tel"
+          autoComplete="tel"
+          dir="ltr"
+          maxLength={11}
+        />
         {method === "password" ? <Input label={t("auth.passwordLabel")} placeholder={t("auth.passwordPlaceholder")} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" dir="ltr" /> : null}
         {error ? <p role="alert" className="rounded-md bg-danger-bg p-3 text-small text-danger">{error}</p> : null}
         <Button type="submit" size="lg" block disabled={busy} iconEnd={<IconArrowLeft className="icon-md" aria-hidden="true" />}>

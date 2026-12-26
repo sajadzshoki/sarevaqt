@@ -72,7 +72,7 @@ describe("booking payment and cancellation workflows", () => {
       ["business_share", 90000],
     ]);
 
-    writeJson("now", "2025-12-13T10:00:01+03:30");
+    writeJson("now", "2025-12-12T09:00:00+03:30");
     const cancellationRevision = businessCacheRevision();
     const cancelled = await mockBookingService.cancel(booking().id, "customer");
     expect(businessCacheRevision()).toBeGreaterThan(cancellationRevision);
@@ -87,6 +87,15 @@ describe("booking payment and cancellation workflows", () => {
     ensureLedgerForBookings(readBookings());
     ensureLedgerForBookings(readBookings());
     expect(readLedgerEntries()).toHaveLength(6);
+  });
+
+  it("blocks customer cancellation at start and keeps business cancellation refundable", async () => {
+    writeBookings([{ ...booking(), status: "confirmed", paidTotal: 100000 }]);
+    writeJson("now", "2025-12-13T10:00:00+03:30");
+    await expect(mockBookingService.cancel(booking().id, "customer")).rejects.toThrow("booking:not_cancellable");
+    writeJson("session", { role: "business", userId: "owner-aria", cityId: "tehran", businessId: "aria-beauty" });
+    const cancelled = await mockBookingService.cancel(booking().id, "business");
+    expect(cancelled).toMatchObject({ refundedAmount: 100000, booking: { status: "cancelled", cancelledBy: "business" } });
   });
 
   it("does not expose customer booking operations to management sessions", async () => {

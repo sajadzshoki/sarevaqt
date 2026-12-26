@@ -1,4 +1,5 @@
 import type { BusinessDetail, BusinessModeStatus, ModeBooking } from "@/types/models";
+import { isBusinessVisible } from "@/lib/businessStatus";
 
 /** Future bookings use endTime, not startTime, and include manual bookings (D31). */
 export function futureModeBookings(
@@ -31,7 +32,7 @@ export function getBusinessModeStatus(
     hasQualifiedService,
     hasWorkingSchedule,
     futureBookings,
-    canSwitchToBooking: hasQualifiedService && hasWorkingSchedule,
+    canSwitchToBooking: isBusinessVisible(detail) && hasQualifiedService && hasWorkingSchedule,
     canSwitchToShowcase: futureBookings === 0,
   };
 }

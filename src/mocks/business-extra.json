@@ -2,6 +2,7 @@
   {
     "id": "health-plus",
     "name": "کلینیک سلامت پلاس",
+    "logoUrl": "/media/businesses/healthplus-logo.png",
     "category": "سلامت و تغذیه",
     "isVerified": true,
     "rating": 4.8,
@@ -36,6 +37,7 @@
   {
     "id": "auto-care",
     "name": "سرویس خودرو آتوکار",
+    "logoUrl": "/media/businesses/autocare-logo.png",
     "category": "خدمات خودرو",
     "isVerified": false,
     "rating": 4.5,
@@ -71,6 +73,7 @@
   {
     "id": "aria-shiraz",
     "name": "زیبایی آریای شیراز",
+    "logoUrl": "/media/businesses/aria-logo.png",
     "category": "خدمات زیبایی و آرایشی",
     "isVerified": true,
     "rating": 4.6,

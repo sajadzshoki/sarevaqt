@@ -5,6 +5,14 @@ import type {
   BusinessReview,
   BusinessCustomer,
   Category,
+  ContentPage,
+  ContentSlug,
+  AppVersion,
+  ReleaseRuntime,
+  StorePlatform,
+  FeedbackCategory,
+  FeedbackItem,
+  FeedbackStatus,
   AdminUser,
   Booking,
   BookingStatus,
@@ -13,6 +21,7 @@ import type {
   FinanceData,
   FinancePeriod,
   AdminSettlementOverview,
+  AdminActivityEntry,
   SettlementData,
   BookingAvailability,
   BookingSlot,
@@ -36,6 +45,8 @@ import type {
   Province,
   Role,
   Session,
+  StaffInvitation,
+  StaffInvitationDetails,
 } from "@/types/models";
 
 /** Mock services may answer synchronously; API services return promises. */
@@ -50,6 +61,27 @@ export interface HomeOrigin {
 export interface HomeService {
   /** The optional user origin is used for distance sorting before public projection. */
   getHome(cityId: string, origin?: HomeOrigin | null): MaybePromise<HomeData>;
+}
+
+export interface ContentService {
+  getPage(slug: ContentSlug): MaybePromise<ContentPage | null>;
+}
+
+export interface ReleaseService {
+  getRuntime(): MaybePromise<ReleaseRuntime>;
+  getUpdate(runtime: ReleaseRuntime): MaybePromise<AppVersion | null>;
+  listRecentReleaseNotes(platform?: StorePlatform): MaybePromise<AppVersion[]>;
+  dismissOptional(versionId: string): MaybePromise<void>;
+}
+
+export interface CreateFeedbackInput {
+  categoryId: string;
+  description: string;
+}
+
+export interface FeedbackService {
+  listCategories(): MaybePromise<FeedbackCategory[]>;
+  create(input: CreateFeedbackInput): MaybePromise<FeedbackItem>;
 }
 
 export interface DiscoveryService {
@@ -71,9 +103,13 @@ export interface CreateBusinessInput {
   neighborhoodId: string;
   mapPin: string;
   addressText?: string;
+  about?: string;
   lat: number;
   lng: number;
   mode?: BusinessMode;
+  logoUrl?: string | null;
+  gallery?: { coverUrl: string; images?: string[] };
+  documents?: Array<{ id?: string; kind: "license" | "other"; name: string; dataUrl: string }>;
 }
 
 export interface BusinessUpdateInput {
@@ -91,6 +127,14 @@ export interface BusinessUpdateInput {
   about?: string;
   bookingHorizonDays?: number;
   commissionRate?: number;
+  /** Null clears the current logo; omission leaves it unchanged. */
+  logoUrl?: string | null;
+  gallery?: { coverUrl: string; images?: string[] };
+  documents?: Array<{ id?: string; kind: "license" | "other"; name: string; dataUrl: string }>;
+  /** Owner resubmission is explicit; ordinary approved edits do not change approval. */
+  resubmit?: boolean;
+  /** Complete business-wide break collection; omitted leaves existing breaks unchanged. */
+  breaks?: ScheduleBreakInput[];
 }
 
 export interface ServiceInput {
@@ -98,6 +142,7 @@ export interface ServiceInput {
   name: string;
   durationMinutes?: number | null;
   price?: number | null;
+  imageUrl?: string;
   paymentMode?: "none" | "deposit";
   depositKind?: "percent" | "fixed";
   depositValue?: number;
@@ -113,13 +158,52 @@ export interface ScheduleRuleInput {
   staffId?: string;
 }
 
+export interface ScheduleBreakInput {
+  id?: string;
+  weekday: number;
+  startMinute: number;
+  endMinute: number;
+  active?: boolean;
+}
+
 export interface StaffInput {
   id?: string;
   name: string;
   active?: boolean;
   serviceIds: string[];
   userId?: string;
+  /** Defined staff hours replace business hours when supplied. */
+  scheduleRules?: ScheduleRuleInput[];
+  /** Breaks for the defined staff schedule; omitted preserves existing staff breaks. */
+  breaks?: ScheduleBreakInput[];
 }
+
+/** Complete schedule/break draft for one business-wide or staff scope. */
+export interface ScheduleDraftInput {
+  /** Omitted means business-wide hours; staff id selects an individual schedule. */
+  staffId?: string;
+  rules: ScheduleRuleInput[];
+  breaks: ScheduleBreakInput[];
+}
+
+export interface InviteStaffInput {
+  businessId: string;
+  name: string;
+  phone: string;
+  serviceIds: string[];
+}
+
+export interface StaffInvitationResult {
+  business: BusinessDetail;
+  invitation: StaffInvitation;
+}
+
+export interface StaffInvitationResponseInput {
+  requestId: string;
+  code: string;
+  decision: "accept" | "reject";
+}
+
 
 export interface CreateManualBookingInput {
   customerName: string;
@@ -141,6 +225,7 @@ export interface BusinessManagementService {
   updateBusiness(businessId: string, input: BusinessUpdateInput): MaybePromise<BusinessDetail>;
   saveService(businessId: string, input: ServiceInput): MaybePromise<BusinessDetail>;
   saveSchedule(businessId: string, input: ScheduleRuleInput): MaybePromise<BusinessDetail>;
+  saveScheduleDraft(businessId: string, input: ScheduleDraftInput): MaybePromise<BusinessDetail>;
   saveStaff(businessId: string, input: StaffInput): MaybePromise<BusinessDetail>;
   getAppointments(businessId: string, date?: string): MaybePromise<Booking[]>;
   updateBookingStatus(businessId: string, bookingId: string, status: BookingStatus): MaybePromise<Booking>;
@@ -151,6 +236,16 @@ export interface BusinessManagementService {
   /** Owner/admin read-only settlement status and history; staff are forbidden. */
   getSettlements(businessId: string): MaybePromise<SettlementData>;
 }
+
+export interface StaffInvitationService {
+  invite(input: InviteStaffInput): MaybePromise<StaffInvitationResult>;
+  resend(businessId: string, staffId: string): MaybePromise<StaffInvitationResult>;
+  cancel(businessId: string, staffId: string): MaybePromise<BusinessDetail>;
+  /** Public, minimal invitation details; never returns the OTP or staff directory. */
+  get(requestId: string): MaybePromise<StaffInvitationDetails>;
+  respond(input: StaffInvitationResponseInput): MaybePromise<AuthResult>;
+}
+
 
 export interface SlotRequest {
   businessId: string;
@@ -221,11 +316,40 @@ export interface AuthResult {
   isNewUser: boolean;
 }
 
+export interface PasswordChangeInput {
+  phone: string;
+  requestId: string;
+  code: string;
+  password: string;
+  /** Required only when the account already has a password. */
+  currentPassword?: string;
+}
+
+
 export interface AdminLoginInput {
   requestId: string;
   phone: string;
   code: string;
   password: string;
+}
+
+export interface AdminBusinessCreateInput {
+  name: string;
+  category: string;
+  ownerId: string;
+  address: string;
+  phone?: string;
+  provinceId?: string;
+  cityId?: string;
+  neighborhoodId?: string;
+  mapPin?: string;
+  addressText?: string;
+  lat?: number | null;
+  lng?: number | null;
+  about?: string;
+  mode?: BusinessMode;
+  logoUrl?: string | null;
+  gallery?: { coverUrl: string; images?: string[] };
 }
 
 export interface AdminBusinessUpdate {
@@ -243,6 +367,10 @@ export interface AdminBusinessUpdate {
   about?: string;
   bookingHorizonDays?: number;
   status?: BusinessStatus;
+  rejectionReason?: string;
+  /** Null clears the current logo; omission leaves it unchanged. */
+  logoUrl?: string | null;
+  gallery?: { coverUrl: string; images?: string[] };
   /** Null clears the override and makes new bookings use the platform default. */
   commissionRateOverride?: number | null;
   /** Null clears the policy override and makes new bookings use platform cancellation defaults. */
@@ -285,7 +413,38 @@ export interface AdminCategoryInput {
   id?: string;
   name: string;
   icon: CategoryIcon;
+  imageUrl?: string;
   active?: boolean;
+  sortOrder?: number;
+  showOnHome?: boolean;
+}
+
+export interface AdminContentPageInput {
+  id: string;
+  title: string;
+  markdown: string;
+}
+
+export interface AdminAppVersionInput {
+  id?: string;
+  versionCode: number;
+  versionName: string;
+  releaseNotesMarkdown: string;
+  platform: StorePlatform;
+  storeUrl: string;
+  mandatory: boolean;
+  published: boolean;
+}
+
+export interface AdminFeedbackCategoryInput {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
+export interface AdminFeedbackUpdate {
+  status?: FeedbackStatus;
+  internalNote?: string;
 }
 
 export interface AdminFinanceRow {
@@ -315,13 +474,23 @@ export interface ReverseSettlementInput {
 
 export interface AdminService {
   getBusinesses(): MaybePromise<BusinessDetail[]>;
+  createBusiness(input: AdminBusinessCreateInput): MaybePromise<BusinessDetail>;
   updateBusiness(businessId: string, input: AdminBusinessUpdate): MaybePromise<BusinessDetail>;
+  getActivity(): MaybePromise<AdminActivityEntry[]>;
   getUsers(): MaybePromise<AdminUser[]>;
   updateUser(userId: string, input: AdminUserUpdate): MaybePromise<AdminUser>;
   getLocations(): MaybePromise<AdminLocationData>;
   saveLocation(input: AdminLocationInput): MaybePromise<AdminLocationData>;
   getCategories(): MaybePromise<Category[]>;
   saveCategory(input: AdminCategoryInput): MaybePromise<Category[]>;
+  getContentPages(): MaybePromise<ContentPage[]>;
+  saveContentPage(input: AdminContentPageInput): MaybePromise<ContentPage[]>;
+  getAppVersions(): MaybePromise<AppVersion[]>;
+  saveAppVersion(input: AdminAppVersionInput): MaybePromise<AppVersion[]>;
+  getFeedbackCategories(): MaybePromise<FeedbackCategory[]>;
+  saveFeedbackCategory(input: AdminFeedbackCategoryInput): MaybePromise<FeedbackCategory[]>;
+  getFeedback(): MaybePromise<FeedbackItem[]>;
+  updateFeedback(feedbackId: string, input: AdminFeedbackUpdate): MaybePromise<FeedbackItem>;
   getBookings(): MaybePromise<Booking[]>;
   updateBooking(businessId: string, bookingId: string, input: AdminBookingUpdate): MaybePromise<Booking>;
   updateBookingStatus(businessId: string, bookingId: string, status: BookingStatus): MaybePromise<Booking>;
@@ -397,7 +566,8 @@ export interface AuthService {
     role: OnboardingRole,
     businessMode?: BusinessMode,
   ): MaybePromise<AuthResult>;
-  setPassword(phone: string, password: string): MaybePromise<void>;
+  requestPasswordOtp(phone: string): MaybePromise<OtpRequest>;
+  setPassword(input: PasswordChangeInput): MaybePromise<void>;
   logout(): MaybePromise<void>;
 }
 

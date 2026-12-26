@@ -9,6 +9,38 @@ as front-end decisions only; no native Android distribution or backend implement
 
 ## Changes (newest on top)
 
+- 2026-12-24 — B–D UI audit follow-up implemented in separate B/C/D commits after the docs-first
+  scope update; Group A remains closed at commit `37e0048`. B adds scoped weekday schedule/break
+  drafts, staff service selection, owner invitation/resend/cancel and OTP acceptance, settings and
+  management/create-business UI. C adds the self-hosted Lalezar hero and category artwork, 15-item
+  discovery pages with return state, and profile theme/logout/password OTP. D adds Persian
+  placeholders to shared and raw text inputs. Browser checks covered loaded artwork/font, 15 → 30
+  search items and return state, theme/logout/OTP, invitation acceptance, business creation and
+  schedule break dirty state. Final gates passed: TypeScript, focused ESLint for changed non-legacy
+  files, **42 Vitest files / 164 tests**, API/Myket/Bazaar/preview builds and `git diff --check`.
+  The two legacy raw admin files retain their pre-existing lint debt; full-repository ESLint was not
+  rerun. Verification screenshots/logs remain untracked under `artifacts/`. No real backend
+  atomicity, real payments, publication, legal/public deployment, store accounts, or physical-device
+  verification is claimed; master merge remains separate.
+
+- 2026-12-24 — Group A booking availability: documented and implemented weekday hours with contained
+  non-overlapping breaks, staff schedules that replace business hours, full-duration half-open interval
+  checks, multi-service duration, capable-staff assignment and no-staff capacity. Added configurable
+  ten-minute payment holds, booking/payment rechecks through the shared engine, occupied-time disabled
+  labels, non-destructive owner impact notices and oversized-service warnings. Added Persian 24-hour
+  time labels and admin hold configuration. Unit coverage includes exact break boundaries, split working
+  windows, summed services, two staff, held slots, competing customers, simultaneous create/payment
+  mutations and payment rechecks. Browser checks passed for customer booking/deposit payment, disabled
+  occupied cells, staff assignment, persisted breaks, owner impact notices and oversized-service warnings.
+  Final gates: TypeScript, focused ESLint, **39 Vitest files / 154 tests**, API/Myket/Bazaar/preview builds
+  and `git diff --check`
+  passed. Full-repository ESLint still has its pre-existing legacy errors (**537 errors, 3 warnings**).
+  Real backend, real payments, legal/public deployment, store accounts and physical-device validation
+  remain unverified; the next batch UI work (B–D) has not started.
+- 2026-12-26 — Group E business identity/profile/guest return: added optional business logos to owner registration/settings and admin create/edit, public cards/detail/manage/admin surfaces, safe fallbacks and bundled seed artwork; owner/admin upload validation decodes and resizes JPG/PNG before persistence. Added account-scoped mock favorites, guest login toast with exact same-origin path/query return, optimistic/error reconciliation, Profile RTL phone alignment, and business-detail-only notification suppression. Browser checks passed for guest toast/login return, authenticated favorite reload, Home/detail logos, Profile alignment, owner/admin upload/reload/removal, invalid-image rejection and 390px admin cards. Final gates: TypeScript, focused non-admin ESLint, **36 Vitest files / 133 tests**, API/Myket/Bazaar builds, Capacitor sync and `git diff --check` passed. Legacy admin/DataTable lint debt remains unchanged; verification screenshots are uncommitted under `artifacts/`.
+- 2026-12-26 — Group F launch checklist and production boundary: added `docs/launch-checklist.md` from the supplied attachment with inspected statuses/path notes and updated `AGENTS.md`; added D96. Corrected API-family build guards so `api`, `myket` and `bazaar` exclude dev panel/UI gallery/dev i18n, seed routes and mock media/graph, while mock/preview retains them. API/Myket/Bazaar artifact scans and manifest/icon checks passed; preview mock/dev retention passed. Real backend, store accounts, legal acceptance, public site and physical-device items remain explicitly open in the checklist.
+- 2026-12-24 — Group D categories: added distinct image-backed tile tones and nine seeded categories using only project-owned PNG artwork; added normalized `sortOrder`, `showOnHome`, and legacy defaults across mock/API Home and Discovery. Rebuilt admin category add/edit around shared admin primitives with PNG upload, sort order, Home visibility, active state, mobile cards, and activity-log writes. Home-only hiding no longer removes categories from business registration; `all` opens unfiltered Search. Browser verification passed for nine Home tiles, loaded artwork, six distinct backgrounds, unfiltered All, admin edit/add, and desktop tables. Required 390px light/dark Home/admin/editor screenshots are in `artifacts/`. Final gates: TypeScript, focused ESLint, **33 Vitest files / 125 tests**, API/Myket/Bazaar builds and Capacitor sync passed.
+- 2026-12-24 — Group C feedback workflows: added signed-in customer suggestions/criticism with editable categories, persistent mock/API services, admin filtered list/detail/status/internal-note editing, category management, new-item badge and activity-log writes. Customer projections omit internal notes in both implementations. Added opt-in mobile admin cards for feedback and app versions while preserving desktop tables; verified customer submission, filtering, note/category writes, activity and desktop behavior in the browser. Final gates: TypeScript, focused ESLint, **32 Vitest files / 122 tests**, API/Myket/Bazaar builds and Capacitor sync passed. Required 390px light/dark screenshot captures are in `artifacts/` (verification artifacts, not committed); legacy full-repo/DataTable lint debt remains unchanged.
 - 2026-12-24 — Completed the approved front-end review pass and Phase 7 mock scope. Added data-backed
   Home discovery rows and working Search/category/promotion navigation, explicit-permission approximate
   nearest-business map, account-scoped recent activity, recipient-scoped local booking notifications with

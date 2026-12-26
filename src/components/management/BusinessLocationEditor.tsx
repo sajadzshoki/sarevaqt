@@ -122,6 +122,7 @@ export function BusinessLocationEditor({ value, onChange }: BusinessLocationEdit
           label={t("frontend.business.mapPin")}
           value={value.mapPin}
           onChange={(event) => patch({ mapPin: event.target.value })}
+          helperText={t("frontend.business.mapPinHint")}
         />
       </Card>
 

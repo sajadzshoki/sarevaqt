@@ -7,6 +7,7 @@ import type {
   BusinessUpdateInput,
   CreateBusinessInput,
   CreateManualBookingInput,
+  ScheduleDraftInput,
   ScheduleRuleInput,
   ServiceInput,
   StaffInput,
@@ -38,6 +39,9 @@ export const apiBusinessManagementService: BusinessManagementService = {
   ),
   saveSchedule: (businessId, input: ScheduleRuleInput) => request<BusinessDetail>(
     `${path(businessId)}/schedule${input.id ? `/${encodeURIComponent(input.id)}` : ""}`, input.id ? "PATCH" : "POST", input,
+  ),
+  saveScheduleDraft: (businessId, input: ScheduleDraftInput) => request<BusinessDetail>(
+    `${path(businessId)}/schedule/draft`, "PUT", input,
   ),
   saveStaff: (businessId, input: StaffInput) => request<BusinessDetail>(
     `${path(businessId)}/staff${input.id ? `/${encodeURIComponent(input.id)}` : ""}`, input.id ? "PATCH" : "POST", input,

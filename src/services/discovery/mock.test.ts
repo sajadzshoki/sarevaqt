@@ -56,6 +56,19 @@ describe("mock discovery filters", () => {
     expect(new Set(result.businesses.map((item) => item.id))).toEqual(new Set(["sport-life", "auto-care"]));
   });
 
+  it("provides disjoint 15-item pages from a customer cohort with 40+ businesses", () => {
+    const first = mockDiscoveryService.search({ cityId: "tehran", offset: 0, limit: 15 });
+    const second = mockDiscoveryService.search({ cityId: "tehran", offset: 15, limit: 15 });
+    expect(first.businesses).toHaveLength(15);
+    expect(second.businesses).toHaveLength(15);
+    expect(first.total).toBeGreaterThanOrEqual(40);
+    expect(first.hasMore).toBe(true);
+    expect(second.hasMore).toBe(true);
+    expect(new Set([...first.businesses, ...second.businesses].map((item) => item.id)).size).toBe(30);
+    expect(first.offset).toBe(0);
+    expect(second.offset).toBe(15);
+  });
+
   it("sorts before projecting and leaves showcase location behavior unchanged", () => {
     const result = mockDiscoveryService.search({
       cityId: "tehran",

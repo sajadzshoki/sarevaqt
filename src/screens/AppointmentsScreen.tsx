@@ -16,6 +16,7 @@ import { t } from "@/i18n";
 import { formatNumber, formatTime } from "@/lib/format";
 import { formatJalaliFullDate } from "@/lib/jalali";
 import { bookingDurationMinutes, bookingItems } from "@/lib/booking";
+import { canCustomerCancel, showVenueBalance } from "@/lib/bookingOperations";
 import { mediaUrl } from "@/lib/media";
 import { bookingService } from "@/services";
 import type { Booking } from "@/types/models";
@@ -46,6 +47,7 @@ export function AppointmentsScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const reviewedBookingIds = new Set(reviews.map((review) => review.bookingId));
+  const now = new Date();
 
   const cancel = async () => {
     if (!cancelTarget) return;
@@ -131,19 +133,22 @@ export function AppointmentsScreen() {
                       ) : null}
                     </span>
                   </div>
-                  <p className="text-small text-text">
-                    {t("appointments.balance", { amount: formatNumber(booking.balanceDueAtBusiness) })}
-                  </p>
+                  {showVenueBalance(booking) ? (
+                    <p className="text-small text-text">
+                      {t("appointments.balance", { amount: formatNumber(booking.balanceDueAtBusiness) })}
+                    </p>
+                  ) : null}
                   {booking.status === "checkout" && (
                     <Button size="sm" disabled={busyId === booking.id} onClick={() => pay(booking)}>
                       {busyId === booking.id ? t("common.loading") : t("appointments.payDeposit")}
                     </Button>
                   )}
-                  {(booking.status === "confirmed" || booking.status === "in_progress") && (
+                  {(booking.status === "confirmed" || booking.status === "in_progress")
+                    && canCustomerCancel(booking, now) ? (
                     <Button variant="soft" size="sm" onClick={() => setCancelTarget(booking)}>
                       {t("appointments.cancel")}
                     </Button>
-                  )}
+                  ) : null}
                   {booking.status === "completed" && (
                     reviewedBookingIds.has(booking.id) ? (
                       <p className="text-small text-text-muted">{t("appointments.reviewed")}</p>

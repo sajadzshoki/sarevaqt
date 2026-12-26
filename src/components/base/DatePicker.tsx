@@ -55,6 +55,8 @@ interface DatePickerProps {
   clearable?: boolean;
   minDate?: Date;
   maxDate?: Date;
+  /** Optional layer/theme class for portaled content inside a modal shell. */
+  contentClassName?: string;
 }
 
 /** Jalali date picker with direct year/month selection and a Saturday-first day grid. */
@@ -70,6 +72,7 @@ export function DatePicker({
   clearable = false,
   minDate,
   maxDate,
+  contentClassName,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState<Date>(() => value ?? minDate ?? new Date());
@@ -130,7 +133,7 @@ export function DatePicker({
           </button>
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Content className="ui-popover-content w-80 p-3" align="start" sideOffset={4}>
+          <Popover.Content className={cn("ui-popover-content w-80 p-3", contentClassName)} align="start" sideOffset={4}>
             <div className="mb-2 flex items-center gap-2">
               <IconButton
                 label={t("ui.datePicker.previousMonth")}

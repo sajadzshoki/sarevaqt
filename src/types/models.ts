@@ -5,11 +5,75 @@
 
 export type CategoryIcon = "grid" | "barbell" | "scissors" | "heart" | "car";
 
+export type ContentSlug = "about" | "terms" | "privacy";
+
+export interface ContentPage {
+  id: string;
+  slug: ContentSlug;
+  title: string;
+  markdown: string;
+  updatedAt: string;
+}
+
+export type StorePlatform = "myket" | "bazaar";
+
+export interface AppVersion {
+  id: string;
+  versionCode: number;
+  versionName: string;
+  releaseNotesMarkdown: string;
+  platform: StorePlatform;
+  storeUrl: string;
+  mandatory: boolean;
+  published: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReleaseRuntime {
+  platform: StorePlatform | null;
+  versionCode: number | null;
+  native: boolean;
+  simulated: boolean;
+  canCheckUpdate: boolean;
+}
+
+export type FeedbackStatus = "new" | "reviewed" | "done";
+
+export interface FeedbackCategory {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
+export interface FeedbackItem {
+  id: string;
+  userId: string;
+  userName: string;
+  userPhone: string;
+  categoryId: string;
+  description: string;
+  status: FeedbackStatus;
+  /** Admin-only; customer create/read projections omit this field. */
+  internalNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CategoryTone = "violet" | "health" | "amber" | "teal" | "blue" | "rose";
+
 export interface Category {
   id: string;
   name: string;
   icon: CategoryIcon;
+  /** Transparent category artwork; legacy records fall back to the project PNG. */
+  imageUrl?: string;
   active?: boolean;
+  /** Zero-based display order; legacy records are normalized by the mock store. */
+  sortOrder?: number;
+  /** False hides only the Home tile; Search keeps the category available. */
+  showOnHome?: boolean;
+  tone?: CategoryTone;
 }
 
 export type BusinessMode = "booking" | "showcase";
@@ -17,6 +81,10 @@ export type OnboardingRole = "customer" | "business";
 
 export interface DiscoveryFilters {
   cityId: string;
+  /** Optional zero-based page offset; omitted means the legacy full result. */
+  offset?: number;
+  /** Optional page size; omitted means the legacy full result. */
+  limit?: number;
   neighborhoodId?: string;
   query?: string;
   categoryId?: string;
@@ -37,12 +105,19 @@ export interface DiscoveryResult {
   categories: Category[];
   neighborhoods: Neighborhood[];
   businesses: BusinessSummary[];
+  /** Present for paginated responses; older API payloads may omit them. */
+  total?: number;
+  offset?: number;
+  limit?: number;
+  hasMore?: boolean;
 }
 
 export interface BusinessSummary {
   id: string;
   name: string;
   coverUrl: string;
+  /** Public business identity; omitted when no logo has been uploaded. */
+  logoUrl?: string;
   rating: number;
   reviewCount?: number;
   distanceKm: number;
@@ -110,6 +185,19 @@ export interface PlatformPolicy {
   depositMaxPercent: number;
   depositMinFixed: number;
   depositMaxFixed: number;
+  /** Require at least one registration document before admin review; off by default. */
+  businessDocumentRequired: boolean;
+  /** Minutes a deposit checkout holds its booking resource before release; seed default is 10. */
+  paymentHoldMinutes: number;
+}
+
+export interface BusinessDocument {
+  id: string;
+  kind: "license" | "other";
+  name: string;
+  /** Local data URL in mock mode; the API receives the uploaded document reference. */
+  dataUrl: string;
+  createdAt?: string;
 }
 
 export interface BusinessReview {
@@ -136,6 +224,15 @@ export interface ScheduleRule {
   active: boolean;
 }
 
+/** A break is contained in one active working window and cannot overlap another break. */
+export interface ScheduleBreak {
+  id: string;
+  weekday: number;
+  startMinute: number;
+  endMinute: number;
+  active: boolean;
+}
+
 export type BookingStatus = "checkout" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show";
 
 export interface ModeBooking {
@@ -148,6 +245,10 @@ export interface ModeBooking {
   endsAt: string;
   status: BookingStatus;
   source: "online" | "manual";
+  /** Optional on legacy ModeBooking records; full Booking records always persist it. */
+  createdAt?: string;
+  /** Explicit checkout release instant; absent legacy holds use createdAt + policy duration. */
+  paymentExpiresAt?: string;
 }
 
 export interface BookingItem {
@@ -226,6 +327,8 @@ export interface BookingAvailability {
   date: string | null;
   days: BookingDay[];
   slots: BookingSlot[];
+  /** Future occupied intervals for disabled, labeled customer cells; breaks are omitted. */
+  takenSlots: BookingSlot[];
 }
 
 export type LedgerType = "online_payment" | "commission" | "commission_reversal" | "business_share" | "refund" | "package_sale";
@@ -315,6 +418,18 @@ export interface AdminSettlementOverview {
   totalEligible: number;
 }
 
+export interface AdminActivityEntry {
+  id: string;
+  actorId: string;
+  actorName: string;
+  section: string;
+  action: string;
+  subjectId: string;
+  subjectName: string;
+  createdAt: string;
+  metadata?: Record<string, string>;
+}
+
 export interface PaymentResult {
   payment: Payment;
   booking: Booking;
@@ -330,6 +445,8 @@ export interface CancellationResult {
 export interface BusinessDetail {
   id: string;
   name: string;
+  /** Public logo; null is the persisted cleared value for seeded overrides. */
+  logoUrl?: string | null;
   category: string;
   isVerified: boolean;
   rating: number;
@@ -338,6 +455,8 @@ export interface BusinessDetail {
   distanceKm: number;
   isOpen: boolean;
   gallery: { coverUrl: string; count: number; images?: string[] };
+  /** Registration documents are projected only to the owner and authenticated admin. */
+  documents?: BusinessDocument[];
   /** Set by the service projection; absent in older API payloads means full. */
   contactVisibility?: "full" | "public";
   about: string;
@@ -350,6 +469,12 @@ export interface BusinessDetail {
   cityId?: string;
   neighborhoodId?: string;
   status?: BusinessStatus;
+  /** Approval metadata is admin-only; rejectionReason is required for rejected records. */
+  rejectionReason?: string;
+  approvedAt?: string;
+  approvedBy?: string;
+  createdAt?: string;
+  updatedAt?: string;
   commissionRateOverride?: number;
   /** Number of calendar days including today; absent means the default of 30. */
   bookingHorizonDays?: number;
@@ -359,7 +484,10 @@ export interface BusinessDetail {
   mapPin?: string;
   lat?: number;
   lng?: number;
+  /** Business-wide working windows; staff-specific rules remain on legacy records too. */
   scheduleRules?: ScheduleRule[];
+  /** Business-wide breaks; each active break must fit an active working window. */
+  breaks?: ScheduleBreak[];
   bookings?: ModeBooking[];
   reviews?: BusinessReview[];
   staff?: Staff[];
@@ -369,18 +497,54 @@ export interface BusinessDetail {
 }
 
 export type StaffPermission = "own_bookings";
+export type StaffInvitationStatus = "invited" | "active" | "rejected" | "cancelled";
 
 export interface Staff {
   id: string;
   businessId: string;
   userId?: string;
   name: string;
+  /** Mobile identity used by the owner invitation workflow. */
+  phone?: string;
+  /** Undefined on legacy/admin-created active staff; invitations always set it. */
+  status?: StaffInvitationStatus;
+  /** Current invitation record, when this staff member was invited. */
+  invitationId?: string;
   active: boolean;
   /** Capable services; omitted/empty legacy data means all business services. */
   serviceIds?: string[];
   /** Phase 5 staff are own-only; owners do not use the staff permission list. */
   permissions?: StaffPermission[];
+  /** Defined staff hours replace business-wide hours; an empty array means closed. */
+  scheduleRules?: ScheduleRule[];
+  /** Staff breaks apply only when this staff schedule is defined. */
+  breaks?: ScheduleBreak[];
 }
+
+export interface StaffInvitation {
+  id: string;
+  businessId: string;
+  staffId: string;
+  userId: string;
+  name: string;
+  phone: string;
+  status: StaffInvitationStatus;
+  requestId: string;
+  expiresAt: string;
+  createdAt: string;
+  updatedAt: string;
+  /** Mock SMS only; real API responses must not expose an OTP. */
+  demoCode?: string;
+}
+
+export interface StaffInvitationDetails {
+  businessId: string;
+  businessName: string;
+  name: string;
+  phone: string;
+  status: StaffInvitationStatus;
+}
+
 
 export interface BusinessModeStatus {
   businessId: string;
@@ -392,7 +556,10 @@ export interface BusinessModeStatus {
   canSwitchToShowcase: boolean;
 }
 
-export type BusinessStatus = "active" | "inactive";
+export type BusinessStatus = "pending" | "approved" | "rejected" | "suspended";
+
+/** Legacy mock values are accepted only by the persistence compatibility boundary. */
+export type LegacyBusinessStatus = "active" | "inactive";
 export type AppointmentStatus = BookingStatus;
 
 export interface Appointment {
@@ -416,6 +583,7 @@ export interface DashboardData {
     rating: number;
     reviewCount: number;
     coverUrl: string;
+    logoUrl?: string | null;
   };
   /** Toman */
   income: { amount: number; growthPercent: number; monthlySeries: number[] };

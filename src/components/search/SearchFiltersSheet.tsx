@@ -169,9 +169,6 @@ export function SearchFiltersSheet({
         />
 
         <div className="flex flex-wrap gap-2" aria-label={t("search.statusFilters")}>
-          <Chip aria-pressed={draft.verified === true} onClick={() => patch({ verified: draft.verified ? undefined : true })}>
-            {t("search.verified")}
-          </Chip>
           <Chip aria-pressed={draft.open === true} onClick={() => patch({ open: draft.open ? undefined : true })}>
             {t("search.openNow")}
           </Chip>

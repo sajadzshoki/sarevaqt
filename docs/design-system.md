@@ -139,11 +139,13 @@ tightens so nothing truncates at 360px.
 
 ## 6. Typography
 
-Vazirmatn variable, self-hosted. Each utility sets size, line-height and weight.
+Vazirmatn variable, self-hosted. Each utility sets size, line-height and weight. The customer hero
+additionally uses the self-hosted OFL Lalezar display face through `font-display`.
 
 | Utility | Size / weight | Line height | Used for |
 | --- | --- | --- | --- |
 | `text-hero` | 24 / 800 | 1.5 | Home headline |
+| `text-display-hero` | 36 / 400 | 1.35 | Lalezar customer hero |
 | `text-title` | 20 / 800 | 1.5 | page titles, business name, logo word |
 | `text-section` | 16 / 700 | 1.5 | section titles, CTA label |
 | `text-body` | 14 / 400 | 1.8 | body copy; add `font-bold` for row titles |
@@ -361,3 +363,21 @@ Listed, not applied (D2). The approved look wins.
 The Phase 2 states, forms, overlays and dev-only `/dev/ui` gallery (§11–§12) are implemented.
 The admin components (§13) remain for Phase 6; the basic loading/empty/error foundations are
 present in Phase 1.
+
+## 15. B–D UI audit components and assets
+
+- `Switch`: a token-styled `button[role="switch"]` for schedule and profile theme rows; it keeps a
+  44px touch target and does not branch on theme in the component.
+- `ServiceSelectionCards`: selectable `aria-pressed` cards/chips for staff capabilities; selection is
+  local form state and is persisted through the existing staff service contract.
+- Schedule weekday cards use the existing `Card`/`Select`/`Button` primitives. From/to values are
+  30-minute options rendered by `formatMinuteTime` (Persian digits, 24-hour), never native time inputs.
+  Sticky action bars use existing glass/surface tokens and safe-area padding.
+- The customer hero uses the bundled, unmodified Lalezar Arabic/Latin WOFF2 files and their SIL OFL
+  license under `src/assets/fonts/lalezar/`; `--font-display` and `text-display-hero` are documented
+  type tokens. No runtime font CDN is required.
+- `SectionHeader` may receive category artwork through `imageUrl`; the best-in-category rows use
+  the category PNG/fallback instead of a star. Quick-action tiles may use distinct category tones.
+- Shared `Input` supplies a Persian fallback placeholder derived from its label when no placeholder
+  is supplied. Raw text inputs/textareas and OTP boxes have explicit Persian placeholders;
+  checkbox, hidden, file and other non-text input types are excluded.

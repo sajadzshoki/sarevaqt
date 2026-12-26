@@ -4,14 +4,18 @@ import {
   IconCalendarEvent,
   IconChevronLeft,
   IconEdit,
+  IconFileText,
   IconGift,
   IconHeart,
   IconHeadset,
   IconInfoCircle,
   IconLock,
   IconMapPin,
+  IconMessageCircle,
   IconMoon,
   IconStar,
+  IconShieldCheck,
+  IconX,
   type Icon,
 } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
@@ -21,6 +25,7 @@ import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { Input } from "@/components/base/Input";
 import { ListRow } from "@/components/base/ListRow";
+import { Switch } from "@/components/base/Switch";
 import { AvatarUpload } from "@/components/profile/AvatarUpload";
 import { PageHeader } from "@/components/profile/PageHeader";
 import { useAppointments } from "@/composables/useAppointments";
@@ -53,17 +58,20 @@ function ProfileSection({ title, children }: { title: string; children: ReactNod
 
 interface ProfileScreenProps {
   theme: Theme;
+  onToggleTheme: () => void;
 }
 
-export function ProfileScreen({ theme }: ProfileScreenProps) {
+export function ProfileScreen({ theme, onToggleTheme }: ProfileScreenProps) {
   const navigate = useNavigate();
   const { session, update, logout } = useSession();
   const { favorites } = useFavorites();
   const { bookings, reviews, loading } = useAppointments();
   const { hasUnread } = useNotifications();
   const [error, setError] = useState("");
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(session.name ?? "");
+  const [avatarUrl, setAvatarUrl] = useState(session.avatarUrl ?? null);
 
   const signOut = async () => {
     setError("");
@@ -76,12 +84,21 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
   };
 
   const startEdit = () => {
-    if (!editing) setName(session.name ?? "");
+    if (!editing) {
+      setName(session.name ?? "");
+      setAvatarUrl(session.avatarUrl ?? null);
+    }
     setEditing((current) => !current);
   };
 
+  const cancelEdit = () => {
+    setName(session.name ?? "");
+    setAvatarUrl(session.avatarUrl ?? null);
+    setEditing(false);
+  };
+
   const saveEdit = () => {
-    update({ name: name.trim() || undefined });
+    update({ name: name.trim() || undefined, avatarUrl });
     setEditing(false);
   };
 
@@ -94,12 +111,11 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
       navigate(`/business/${encodeURIComponent(session.businessId)}/manage/schedule`);
       return;
     }
-    if (!session.phone) {
-      navigate(loginPath("/business"));
+    if (!session.phone || !session.userId) {
+      navigate(loginPath("/business/new"));
       return;
     }
-    const query = new URLSearchParams({ phone: session.phone, returnTo: "/business" });
-    navigate(`/auth/role?${query.toString()}`);
+    navigate("/business/new");
   };
 
   const linkRow = (to: string, icon: Icon, title: string, subtitle: ReactNode, dot = false) => {
@@ -150,9 +166,9 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
             eager
             className="rounded-full"
           />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 text-start">
             <h2 className="truncate text-section text-text">{session.name || t("profile.defaultName")}</h2>
-            {session.phone ? <p dir="ltr" className="mt-1 text-small text-text-muted">{session.phone}</p> : null}
+            {session.phone ? <p className="mt-1 flex justify-start text-small text-text-muted"><span dir="ltr">{session.phone}</span></p> : null}
             <p className="mt-1 text-small text-text-muted">{t(roleMessage[session.role] ?? "profile.roleCustomer")}</p>
           </div>
           <Button variant="soft" size="sm" onClick={startEdit} iconStart={<IconEdit className="icon-sm" aria-hidden="true" />}>
@@ -163,14 +179,19 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
         {editing ? (
           <Card className="flex flex-col gap-4 p-4">
             <AvatarUpload
-              value={session.avatarUrl}
-              onChange={(avatarUrl) => update({ avatarUrl })}
+              value={avatarUrl}
+              onChange={setAvatarUrl}
               userId={session.userId}
               name={name}
               phone={session.phone}
             />
             <Input label={t("profile.editName")} value={name} onChange={(event) => setName(event.target.value)} />
-            <Button onClick={saveEdit}>{t("common.save")}</Button>
+            <div className="flex gap-2">
+              <Button className="flex-1" onClick={saveEdit}>{t("common.save")}</Button>
+              <Button className="flex-1" variant="soft" onClick={cancelEdit} iconStart={<IconX className="icon-md" aria-hidden="true" />}>
+                {t("common.cancel")}
+              </Button>
+            </div>
           </Card>
         ) : null}
 
@@ -178,6 +199,7 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
           {linkRow("/appointments", IconCalendarEvent, t("profile.activity.appointments"), appointmentCount)}
           {linkRow("/profile/favorites", IconHeart, t("profile.activity.favorites"), favoriteCount)}
           {linkRow("/profile/reviews", IconStar, t("profile.activity.reviews"), reviewCount)}
+          {linkRow("/profile/feedback", IconMessageCircle, t("feedback.title"), t("feedback.description"))}
           {session.role === "customer" ? linkRow("/profile/offers", IconGift, t("offers.title"), t("offers.description")) : null}
         </ProfileSection>
 
@@ -188,9 +210,20 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
         </ProfileSection>
 
         <ProfileSection title={t("profile.program.title")}>
-          {linkRow("/settings", IconMoon, t("profile.program.theme"), t(theme === "dark" ? "profile.settings.dark" : "profile.settings.light"))}
+          <div>
+            <ListRow
+              flat
+              leading={<span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2"><IconMoon className="icon-lg text-primary" aria-hidden="true" /></span>}
+              title={t("profile.program.theme")}
+              subtitle={t(theme === "dark" ? "profile.settings.dark" : "profile.settings.light")}
+              trailing={<Switch checked={theme === "dark"} onChange={onToggleTheme} label={t("profile.program.theme")} />}
+            />
+          </div>
           {staticRow("support", IconHeadset, t("profile.program.support"), t("profile.program.supportHint"))}
-          {staticRow("about", IconInfoCircle, t("profile.program.about"), t("profile.program.aboutHint"))}
+          {linkRow("/profile/content/about", IconInfoCircle, t("content.about"), t("profile.program.aboutHint"))}
+          {linkRow("/profile/whats-new", IconStar, t("versions.whatsNew"), t("versions.whatsNewHint"))}
+          {linkRow("/profile/content/terms", IconFileText, t("content.terms"), t("content.termsHint"))}
+          {linkRow("/profile/content/privacy", IconShieldCheck, t("content.privacy"), t("content.privacyHint"))}
         </ProfileSection>
 
         <Card className="flex flex-col gap-3 p-4">
@@ -207,7 +240,19 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
         </Card>
 
         {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
-        <Button variant="soft" block onClick={signOut}>{t("auth.logout")}</Button>
+        {confirmLogout ? (
+          <Card role="alertdialog" aria-label={t("profile.logoutConfirmTitle")} className="flex flex-col gap-3 border-danger p-4">
+            <p className="text-body text-text">{t("profile.logoutConfirmDescription")}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="soft" onClick={() => void signOut()}>{t("profile.logoutConfirm")}</Button>
+              <Button variant="soft" onClick={() => setConfirmLogout(false)}>{t("common.cancel")}</Button>
+            </div>
+          </Card>
+        ) : (
+          <Button variant="soft" block className="border-danger bg-danger-bg text-danger" onClick={() => setConfirmLogout(true)}>
+            {t("auth.logout")}
+          </Button>
+        )}
       </main>
     </>
   );

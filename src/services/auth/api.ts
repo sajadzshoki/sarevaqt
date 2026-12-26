@@ -1,5 +1,5 @@
 import type { BusinessMode, OnboardingRole } from "@/types/models";
-import type { AdminLoginInput, AuthResult, AuthService, OtpRequest } from "../types";
+import type { AdminLoginInput, AuthResult, AuthService, OtpRequest, PasswordChangeInput } from "../types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, {
@@ -51,10 +51,17 @@ export const apiAuthService: AuthService = {
     });
   },
 
-  async setPassword(phone: string, password: string): Promise<void> {
+  requestPasswordOtp(phone: string): Promise<OtpRequest> {
+    return request<OtpRequest>("/auth/password/otp", {
+      method: "POST",
+      body: JSON.stringify({ phone }),
+    });
+  },
+
+  async setPassword(input: PasswordChangeInput): Promise<void> {
     await request<unknown>("/auth/password", {
       method: "POST",
-      body: JSON.stringify({ phone, password }),
+      body: JSON.stringify(input),
     });
   },
 

@@ -1,4 +1,4 @@
-import type { Booking, LedgerEntry, SettlementEligibleRow, SettlementRecord } from "@/types/models";
+import type { Booking, LedgerEntry, SettlementEligibleRow, SettlementRecord, SettlementReversalRecord } from "@/types/models";
 
 /**
  * Return complete, still-unsettled business-share groups. A group with any row
@@ -9,12 +9,16 @@ export function eligibleSettlementRows(
   entries: readonly LedgerEntry[],
   bookings: readonly Booking[],
   settlements: readonly SettlementRecord[],
+  reversals: readonly SettlementReversalRecord[] = [],
 ): SettlementEligibleRow[] {
   const bookingById = new Map(bookings.map((booking) => [booking.id, booking]));
   // External settlement is authoritative only in settlement records. Ledger
   // `status: "settled"` below means the accounting event is final, not that a
   // bank payment has already been recorded.
-  const recordedSettlementEntryIds = new Set(settlements.flatMap((record) => record.ledgerEntryIds));
+  const reversedSettlementIds = new Set(reversals.map((record) => record.settlementId));
+  const recordedSettlementEntryIds = new Set(settlements
+    .filter((record) => !reversedSettlementIds.has(record.id))
+    .flatMap((record) => record.ledgerEntryIds));
   const groups = new Map<string, LedgerEntry[]>();
   for (const entry of entries) {
     if (entry.type !== "business_share" || !entry.bookingId) continue;

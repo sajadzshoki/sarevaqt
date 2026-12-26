@@ -98,3 +98,10 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 - [ ] REL-2 — physical Android/WebView installation, deep-link and performance review; store publication
 - [ ] Backend API contract and server-side authorization/privacy enforcement (expressly deferred)
 - [ ] OQ-17 final package contents and price/duration matrix; OQ-23 real API-server privacy enforcement
+
+## B–D UI audit follow-up (2026-12-24)
+
+- [x] B — weekday schedule/cards/breaks/sticky save, staff invitations and OTP lifecycle, service multi-select, settings/dashboard/create-business UI
+- [x] C — customer hero/font/category artwork/search header, 15-item infinite scroll and return state, profile theme/logout/password OTP
+- [x] D — meaningful Persian placeholders in shared and raw text inputs
+- [ ] Final verification, push, and merge of this branch into `master`; no real backend/payment/deployment/device claim

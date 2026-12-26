@@ -69,6 +69,18 @@ describe("dashboard booking scope", () => {
     expect(data.today).toEqual({ total: 2, pending: 1, completed: 1, cancelled: 0 });
   });
 
+  it("derives owner income and the chart from the booking ledger", async () => {
+    writeJson("session", { role: "business", userId: "owner-aria", cityId: "tehran", businessId: "aria-beauty" });
+    writeBookings([{
+      ...booking("paid", "staff-ali"),
+      depositAmount: 100000,
+      paidTotal: 100000,
+    }]);
+    const data = await mockDashboardService.getDashboard();
+    expect(data.income.amount).toBe(90000);
+    expect(data.income.monthlySeries.at(-1)).toBe(90000);
+  });
+
   it("rejects customer and unsigned management dashboard reads", () => {
     writeJson("session", { role: "customer", userId: "customer-ali", cityId: "tehran" });
     expect(() => mockDashboardService.getDashboard()).toThrow("dashboard:forbidden");

@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { bookingService, discoveryService } from "@/services";
 import { readRecentlyViewedBusinessIds, recentBookingBusinessIds } from "@/lib/homeActivity";
-import type { Booking, BusinessSummary, DiscoveryResult } from "@/types/models";
+import type { Booking, BusinessSummary, DiscoveryResult, Neighborhood } from "@/types/models";
 import { useSession } from "./session";
 
 interface HomeDiscoveryData {
   businesses: BusinessSummary[];
   recentlyViewed: BusinessSummary[];
   recentlyBooked: BusinessSummary[];
+  neighborhoods: Neighborhood[];
 }
 
 /**
@@ -59,7 +60,12 @@ export function useHomeDiscovery() {
   const recentlyBooked = recentBookingBusinessIds(bookings)
     .map((id) => byId.get(id))
     .filter((item): item is BusinessSummary => Boolean(item));
-  const data: HomeDiscoveryData = { businesses, recentlyViewed, recentlyBooked };
+  const data: HomeDiscoveryData = {
+    businesses,
+    recentlyViewed,
+    recentlyBooked,
+    neighborhoods: result?.neighborhoods ?? [],
+  };
 
   return { ...data, loading, error, reload: () => setRevision((value) => value + 1) };
 }

@@ -21,4 +21,6 @@ motion = transform/opacity via tokens.css utilities; UI never imports JSON. Foll
 rule above when a request conflicts with the docs. Never invent product rules: blocking questions
 go to docs/open-questions.md; non-blocking defaults go to docs/decisions.md.
 Checks: `npx tsc --noEmit && npx eslint . && npm run build`; compare shared-code changes with
-docs/reference/baseline/ (both themes). Claude Code: CLAUDE.md points here.
+docs/reference/baseline/ (both themes). When a related item changes, update
+`docs/launch-checklist.md` with its inspected status and path/note; UI/mock-only items remain `[~]`.
+Claude Code: CLAUDE.md points here.

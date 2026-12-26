@@ -13,6 +13,7 @@ import { AppErrorBoundary } from "@/components/base/AppErrorBoundary";
 import { ErrorState } from "@/components/base/ErrorState";
 import { IconGradients } from "@/components/base/IconGradients";
 import { Skeleton } from "@/components/base/Skeleton";
+import { ToastProvider } from "@/components/base/Toast";
 import { t } from "@/i18n";
 import { FavoritesProvider } from "@/composables/favorites";
 import { SessionProvider } from "@/composables/session";
@@ -40,28 +41,33 @@ import { RoleScreen } from "@/screens/auth/RoleScreen";
 import { FavoritesScreen } from "@/screens/profile/FavoritesScreen";
 import { LocationScreen } from "@/screens/profile/LocationScreen";
 import { ProfileScreen } from "@/screens/profile/ProfileScreen";
+import { ContentScreen } from "@/screens/profile/ContentScreen";
+import { WhatsNewScreen } from "@/screens/profile/WhatsNewScreen";
+import { FeedbackScreen } from "@/screens/profile/FeedbackScreen";
+import { ReleaseUpdateGate } from "@/components/release/ReleaseUpdateGate";
 import { NotificationsScreen } from "@/screens/profile/NotificationsScreen";
 import { CitySelectionGate } from "@/components/profile/CitySelectionGate";
 import { ReviewsScreen } from "@/screens/profile/ReviewsScreen";
 import { OffersScreen } from "@/screens/profile/OffersScreen";
 import { SettingsScreen } from "@/screens/profile/SettingsScreen";
+import { StaffInvitationScreen } from "@/screens/StaffInvitationScreen";
 import type { Screen } from "@/screens/types";
-
-// The detail business page has its own route; only the seeded salon has one.
-const detailPath = "/business/aria-beauty";
 
 /** Position in this list decides whether a change reads as forward or back. */
 const pathOrder = (path: string) => (path === "/" ? 0 : path === "/search" ? 1 : path === "/business" ? 2 : 1);
+const isBusinessDetailPath = (path: string) => /^\/business\/[^/]+$/.test(path) && path !== "/business/new";
 const screenPath: Record<Screen, string> = {
   home: "/",
   search: "/search",
-  business: detailPath,
+  business: import.meta.env.MODE === "api" || import.meta.env.MODE === "myket" || import.meta.env.MODE === "bazaar"
+    ? "/business/"
+    : "/business/aria-beauty",
   manage: "/business",
 };
 
-// The dev-only control is lazy and is eliminated from the API production build.
+// The dev-only control is lazy and is eliminated from every API-family production build.
 const DevPanel =
-  import.meta.env.MODE === "api"
+  import.meta.env.MODE === "api" || import.meta.env.MODE === "myket" || import.meta.env.MODE === "bazaar"
     ? null
     : lazy(() =>
         import("@/components/dev/DevPanel").then((module) => ({
@@ -69,9 +75,9 @@ const DevPanel =
         })),
       );
 
-// The UI catalogue is a development tool, not a product screen or an API-build route.
+// The UI catalogue is a development tool, not a product screen or an API-family build route.
 const UiGallery =
-  import.meta.env.MODE === "api"
+  import.meta.env.MODE === "api" || import.meta.env.MODE === "myket" || import.meta.env.MODE === "bazaar"
     ? null
     : lazy(() =>
         import("@/components/dev/UiGallery").then((module) => ({
@@ -119,11 +125,13 @@ export default function App() {
       <IconGradients />
       <AppErrorBoundary fallback={routeError}>
         <Suspense fallback={routeLoading}>
-          <SessionProvider>
-            <FavoritesProvider>
-              <AppShell />
-            </FavoritesProvider>
-          </SessionProvider>
+          <ToastProvider>
+            <SessionProvider>
+              <FavoritesProvider>
+                <AppShell />
+              </FavoritesProvider>
+            </SessionProvider>
+          </ToastProvider>
         </Suspense>
       </AppErrorBoundary>
     </Router>
@@ -169,7 +177,7 @@ function AppShell() {
       scrolledByUs.current = false;
       return;
     }
-    window.scrollTo(0, location.pathname === "/" && previous === detailPath ? homeScroll.current : 0);
+    window.scrollTo(0, location.pathname === "/" && isBusinessDetailPath(previous) ? homeScroll.current : 0);
   }, [location]);
 
   // Only the seeded cards with `hasDetail` call this; other cards stay inert.
@@ -210,28 +218,30 @@ function AppShell() {
             <Route path="/auth/login" element={screenContent(<LoginScreen />)} />
             <Route path="/auth/otp" element={screenContent(<OtpScreen />)} />
             <Route path="/auth/role" element={screenContent(<RoleScreen />)} />
+            <Route path="/staff/invitations" element={screenContent(<StaffInvitationScreen />)} />
           </Route>
           <Route element={<AdminLayout theme={theme} onToggleTheme={toggleTheme} />}>
             <Route path="/admin/login" element={<AdminLoginScreen />} />
             <Route path="/admin" element={<AdminScreen section="overview" />} />
+            <Route path="/admin/content/:slug" element={<AdminScreen section="content" />} />
             <Route path="/admin/:section" element={<AdminScreen />} />
           </Route>
           <Route element={<AppLayout />}>
             <Route element={<CustomerLayout entering={entering} fallbackFade={fallbackFade} />}>
               <Route path="/" element={<HomeScreen onOpenBusiness={openBusiness} />} />
               <Route path="/search" element={<SearchScreen onOpenBusiness={openBusiness} />} />
+              <Route path="/profile/content/:slug" element={<ContentScreen />} />
               <Route element={<ProtectedLayout />}>
                 <Route path="/appointments" element={<AppointmentsScreen />} />
-                <Route path="/profile" element={<ProfileScreen theme={theme} />} />
+                <Route path="/profile" element={<ProfileScreen theme={theme} onToggleTheme={toggleTheme} />} />
                 <Route path="/profile/notifications" element={<NotificationsScreen />} />
                 <Route path="/profile/favorites" element={<FavoritesScreen />} />
                 <Route path="/profile/reviews" element={<ReviewsScreen />} />
                 <Route path="/profile/offers" element={<OffersScreen />} />
                 <Route path="/profile/location" element={<LocationScreen />} />
-                <Route
-                  path="/settings"
-                  element={<SettingsScreen theme={theme} onToggleTheme={toggleTheme} />}
-                />
+                <Route path="/profile/whats-new" element={<WhatsNewScreen />} />
+                <Route path="/profile/feedback" element={<FeedbackScreen />} />
+                <Route path="/settings" element={<SettingsScreen />} />
               </Route>
             </Route>
             <Route element={<BusinessManagementLayout />}>
@@ -269,6 +279,7 @@ function AppShell() {
         </Routes>
       </AppErrorBoundary>
       <CitySelectionGate />
+      <ReleaseUpdateGate />
       {DevPanel && !isUiGallery && (
         <Suspense fallback={null}>
           <DevPanel
