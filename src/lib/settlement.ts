@@ -11,7 +11,10 @@ export function eligibleSettlementRows(
   settlements: readonly SettlementRecord[],
 ): SettlementEligibleRow[] {
   const bookingById = new Map(bookings.map((booking) => [booking.id, booking]));
-  const settledEntryIds = new Set(settlements.flatMap((record) => record.ledgerEntryIds));
+  // External settlement is authoritative only in settlement records. Ledger
+  // `status: "settled"` below means the accounting event is final, not that a
+  // bank payment has already been recorded.
+  const recordedSettlementEntryIds = new Set(settlements.flatMap((record) => record.ledgerEntryIds));
   const groups = new Map<string, LedgerEntry[]>();
   for (const entry of entries) {
     if (entry.type !== "business_share" || !entry.bookingId) continue;
@@ -26,7 +29,7 @@ export function eligibleSettlementRows(
   const rows: SettlementEligibleRow[] = [];
   for (const [bookingId, group] of groups) {
     const booking = bookingById.get(bookingId)!;
-    if (group.some((entry) => entry.status !== "settled" || settledEntryIds.has(entry.id))) continue;
+    if (group.some((entry) => entry.status !== "settled" || recordedSettlementEntryIds.has(entry.id))) continue;
     const amount = group.reduce((total, entry) => total + entry.amount, 0);
     // Fully refunded/no-retained-value bookings need no external settlement.
     if (amount <= 0) continue;

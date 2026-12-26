@@ -354,9 +354,17 @@ export const mockAdminService: AdminService = {
         staffId,
       };
       const status = input.status ?? booking.status;
-      const updated = status === booking.status
+      const transitioned = status === booking.status
         ? patched
-        : applyBookingTransition(patched, status, "business", scenarioNow());
+        : applyBookingTransition(booking, status, "business", scenarioNow());
+      const updated: Booking = {
+        ...transitioned,
+        startsAt: nextStartsAt,
+        endsAt: nextEndsAt,
+        customerName,
+        customerPhone,
+        staffId,
+      };
       writeBookings(stored.map((item) => item.id === booking.id ? updated : item));
       if (status !== booking.status && (status === "cancelled" || status === "no_show")) {
         appendLedgerEntries(refundLedgerEntries(updated, updated.refundedAmount ?? 0, scenarioNow().toISOString()));

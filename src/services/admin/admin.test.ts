@@ -155,6 +155,34 @@ describe("admin management writes", () => {
     expect(completed.status).toBe("completed");
     expect(readBookings().find((item) => item.id === created.id)?.status).toBe("completed");
   });
+  it("uses the original booking snapshot for a combined schedule and no-show edit", async () => {
+    writeJson("session", admin);
+    await mockAdminService.updatePolicy({ noShowRefundPercent: 25 });
+    writeJson("session", customer);
+    const created = await mockBookingService.create({
+      businessId: "aria-beauty",
+      serviceIds: ["svc-haircut"],
+      startsAt: "2025-12-13T10:00:00+03:30",
+    });
+    await mockBookingService.pay(created.id);
+    writeJson("now", "2025-12-14T12:00:00+03:30");
+    writeJson("session", admin);
+
+    const updated = await mockAdminService.updateBooking("aria-beauty", created.id, {
+      startsAt: "2025-12-20T10:00:00+03:30",
+      status: "no_show",
+    });
+    expect(updated).toMatchObject({
+      status: "no_show",
+      startsAt: "2025-12-20T10:00:00+03:30",
+      refundedAmount: 25000,
+      depositAmount: created.depositAmount,
+      commissionRate: created.commissionRate,
+      cancellationPolicy: created.cancellationPolicy,
+    });
+    expect(updated.serviceSnapshot).toEqual(created.serviceSnapshot);
+  });
+
   it("records eligible settlements once and exposes append-only history to owners only", async () => {
     writeJson("session", customer);
     const created = await mockBookingService.create({

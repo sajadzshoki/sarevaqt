@@ -22,7 +22,7 @@ describe("settlement eligibility", () => {
       .toHaveLength(1);
   });
 
-  it("excludes fully refunded, pending, package, and already settled groups", () => {
+  it("separates accounting finality from external settlement and excludes ineligible groups", () => {
     expect(eligibleSettlementRows([entry("share", 0)], [booking("cancelled")], [])).toEqual([]);
     expect(eligibleSettlementRows([entry("pending", 90000, "business_share", "pending")], [booking("completed")], [])).toEqual([]);
     expect(eligibleSettlementRows([entry("package", 500000, "package_sale")], [booking("completed")], [])).toEqual([]);
@@ -30,6 +30,9 @@ describe("settlement eligibility", () => {
       id: "settlement-1", businessId: "business-1", ledgerEntryIds: ["share"], amount: 90000,
       settlementDate: "2025-12-10", bankReference: "bank-1", createdAt: "2025-12-10T11:00:00.000Z", createdBy: "admin-1",
     };
-    expect(eligibleSettlementRows([entry("share", 90000)], [booking("completed")], [settled])).toEqual([]);
+    const finalEntry = entry("share", 90000);
+    expect(eligibleSettlementRows([finalEntry], [booking("completed")], [settled])).toEqual([]);
+    // Recording an external settlement does not rewrite the accounting row.
+    expect(finalEntry.status).toBe("settled");
   });
 });
