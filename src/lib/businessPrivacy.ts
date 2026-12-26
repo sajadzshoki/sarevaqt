@@ -3,6 +3,39 @@ import type { BusinessDetail, BusinessSummary, ModeBooking, Session } from "@/ty
 
 export type BusinessContactVisibility = "full" | "public";
 
+const approximateCityCenters: Record<string, { lat: number; lng: number }> = {
+  tehran: { lat: 35.7, lng: 51.4 },
+  shiraz: { lat: 29.6, lng: 52.54 },
+  isfahan: { lat: 32.65, lng: 51.67 },
+};
+
+function locationHash(value: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+/**
+ * A stable, deliberately coarse position for a public map. It is based only on
+ * city and neighborhood, never on the business's exact coordinates or pin.
+ */
+export function approximateBusinessPosition(
+  summary: Pick<BusinessSummary, "cityId" | "neighborhoodId">,
+): Pick<BusinessSummary, "mapLat" | "mapLng"> | null {
+  const center = summary.cityId ? approximateCityCenters[summary.cityId] : undefined;
+  if (!center || !summary.neighborhoodId) return null;
+  const hash = locationHash(`${summary.cityId}:${summary.neighborhoodId}`);
+  const latOffset = ((hash % 2001) - 1000) / 10000;
+  const lngOffset = (((hash >>> 11) % 2001) - 1000) / 10000;
+  return {
+    mapLat: Number((center.lat + latOffset).toFixed(5)),
+    mapLng: Number((center.lng + lngOffset).toFixed(5)),
+  };
+}
+
 /**
  * Contact visibility is a data-layer decision, not a CSS condition. Showcase
  * keeps its established public contact behavior; booking mode is fail-closed.
@@ -35,7 +68,10 @@ export function canViewBusinessContact(
  * Showcase keeps its established public payload unchanged.
  */
 export function projectBusinessSummaryPrivacy(summary: BusinessSummary): BusinessSummary {
-  if ((summary.mode ?? "booking") === "showcase") return { ...summary };
+  const approximate = approximateBusinessPosition(summary);
+  if ((summary.mode ?? "booking") === "showcase") {
+    return { ...summary, ...(approximate ?? {}) };
+  }
   return {
     id: summary.id,
     name: summary.name,
@@ -46,6 +82,8 @@ export function projectBusinessSummaryPrivacy(summary: BusinessSummary): Busines
     isFavorite: summary.isFavorite,
     ...(summary.categoryId == null ? {} : { categoryId: summary.categoryId }),
     ...(summary.neighborhoodId == null ? {} : { neighborhoodId: summary.neighborhoodId }),
+    ...(summary.cityId == null ? {} : { cityId: summary.cityId }),
+    ...(approximate ?? {}),
     ...(summary.mode == null ? {} : { mode: summary.mode }),
     ...(summary.isVerified == null ? {} : { isVerified: summary.isVerified }),
     ...(summary.isOpen == null ? {} : { isOpen: summary.isOpen }),

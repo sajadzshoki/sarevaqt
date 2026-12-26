@@ -36,11 +36,13 @@ import { PageHeader } from "@/components/base/PageHeader";
 import { Rating } from "@/components/base/Rating";
 import { Tabs, type TabItem } from "@/components/base/Tabs";
 import { useFavorites } from "@/composables/favorites";
+import { useSession } from "@/composables/session";
 import { useBusinessDetail } from "@/composables/useBusinessDetail";
 import { useBusinessReviews } from "@/composables/useBusinessReviews";
 import type { AmenityKey } from "@/types/models";
 import { t } from "@/i18n";
 import { bookingReturnTarget, emptyBookingDraft, readBookingDraft, writeBookingDraft, type BookingDraft } from "@/lib/bookingDraft";
+import { recordBusinessView } from "@/lib/homeActivity";
 import { formatDecimal, formatNumber } from "@/lib/format";
 import { loginPath } from "@/lib/routes";
 import { useScrolledPast } from "@/lib/useScrolledPast";
@@ -66,6 +68,8 @@ interface BookingHistoryState {
 
 export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
   const business = useBusinessDetail(id);
+  const { session } = useSession();
+  const businessExists = Boolean(business);
   const location = useLocation();
   const routerNavigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -198,6 +202,10 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
   useEffect(() => {
     if (sheetOpen || searchParams.get("booking") === "1") writeBookingDraft(id, draft);
   }, [draft, id, searchParams, sheetOpen]);
+
+  useEffect(() => {
+    if (businessExists) recordBusinessView(id, session.userId);
+  }, [businessExists, id, session.userId]);
 
   if (!business) {
     return (

@@ -49,6 +49,11 @@ export interface BusinessSummary {
   isFavorite: boolean;
   categoryId?: string;
   neighborhoodId?: string;
+  /** Public city scope; approximate map fields are derived separately. */
+  cityId?: string;
+  /** Deterministic neighborhood-level position for the public nearest map. */
+  mapLat?: number;
+  mapLng?: number;
   /** Older API payloads may omit mode; the UI treats them as booking. */
   mode?: BusinessMode;
   isVerified?: boolean;

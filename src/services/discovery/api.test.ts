@@ -12,6 +12,7 @@ const result = {
     distanceKm: 1.6,
     isFavorite: false,
     mode: "booking",
+    neighborhoodId: "shariati",
     lat: 35.7001,
     lng: 51.4001,
     phone: "02188776655",
@@ -54,6 +55,10 @@ describe("API discovery filter contract", () => {
     expect(searchResult.businesses[0]).not.toHaveProperty("lat");
     expect(searchResult.businesses[0]).not.toHaveProperty("lng");
     expect(searchResult.businesses[0]).not.toHaveProperty("phone");
+    expect(searchResult.businesses[0]?.cityId).toBe("tehran");
+    expect(searchResult.businesses[0]?.mapLat).toEqual(expect.any(Number));
+    expect(searchResult.businesses[0]?.mapLng).toEqual(expect.any(Number));
+    expect(searchResult.businesses[0]?.mapLat).not.toBe(35.7001);
     expect(Object.fromEntries(url.searchParams)).toEqual({
       cityId: "tehran",
       neighborhoodId: "vanak",

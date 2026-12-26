@@ -88,6 +88,31 @@ describe("business contact privacy", () => {
     expect(detail.addressText).toBe("Exact street address");
   });
 
+  it("adds only deterministic neighborhood-level map coordinates to public booking summaries", () => {
+    const summary: BusinessSummary = {
+      id: detail.id,
+      name: detail.name,
+      coverUrl: detail.gallery.coverUrl,
+      rating: detail.rating,
+      reviewCount: detail.reviewCount,
+      distanceKm: detail.distanceKm,
+      isFavorite: false,
+      cityId: "tehran",
+      neighborhoodId: "central",
+      mode: "booking",
+      lat: detail.lat,
+      lng: detail.lng,
+    };
+    const projected = projectBusinessSummaryPrivacy(summary);
+    expect(projected).not.toHaveProperty("lat");
+    expect(projected).not.toHaveProperty("lng");
+    expect(projected.mapLat).toEqual(expect.any(Number));
+    expect(projected.mapLng).toEqual(expect.any(Number));
+    expect(projected.mapLat).not.toBe(detail.lat);
+    expect(projected.mapLng).not.toBe(detail.lng);
+    expect(projectBusinessSummaryPrivacy(summary)).toEqual(projected);
+  });
+
   it("projects booking summaries to public fields while preserving showcase summaries", () => {
     const summary: BusinessSummary & { phone?: string; addressText?: string } = {
       id: "business-1",

@@ -22,7 +22,10 @@ export const apiDiscoveryService = {
     const result = (await response.json()) as DiscoveryResult;
     return {
       ...result,
-      businesses: result.businesses.map(projectBusinessSummaryPrivacy),
+      businesses: result.businesses.map((business) => projectBusinessSummaryPrivacy({
+        ...business,
+        cityId: business.cityId ?? filters.cityId,
+      })),
     };
   },
 };

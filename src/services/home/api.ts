@@ -16,7 +16,10 @@ export const apiHomeService: HomeService = {
     // unscoped payloads without changing the showcase payload.
     return {
       ...data,
-      nearbyBusinesses: data.nearbyBusinesses.map(projectBusinessSummaryPrivacy),
+      nearbyBusinesses: data.nearbyBusinesses.map((business) => projectBusinessSummaryPrivacy({
+        ...business,
+        cityId: business.cityId ?? cityId,
+      })),
     };
   },
 };

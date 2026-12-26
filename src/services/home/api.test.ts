@@ -21,6 +21,7 @@ describe("API home payload contract", () => {
               distanceKm: 1.6,
               isFavorite: false,
               mode: "booking",
+              neighborhoodId: "shariati",
               lat: 35.7001,
               lng: 51.4001,
               phone: "02188776655",
@@ -52,6 +53,10 @@ describe("API home payload contract", () => {
     expect(data.nearbyBusinesses[0]).not.toHaveProperty("lat");
     expect(data.nearbyBusinesses[0]).not.toHaveProperty("lng");
     expect(data.nearbyBusinesses[0]).not.toHaveProperty("phone");
+    expect(data.nearbyBusinesses[0]?.cityId).toBe("tehran");
+    expect(data.nearbyBusinesses[0]?.mapLat).toEqual(expect.any(Number));
+    expect(data.nearbyBusinesses[0]?.mapLng).toEqual(expect.any(Number));
+    expect(data.nearbyBusinesses[0]?.mapLat).not.toBe(35.7001);
     expect(data.nearbyBusinesses[1]?.lat).toBe(35.7101);
   });
 });

@@ -2,6 +2,7 @@ import directory from "@/mocks/discovery.json";
 import home from "@/mocks/home.json";
 import { readAdminCategories, readAdminLocations } from "@/mocks/adminStore";
 import { listBusinessDetails } from "@/mocks/businessDirectory";
+import { readCustomBusinesses } from "@/mocks/businessStore";
 import { readBusinessMode } from "@/mocks/modeStore";
 import { sortByDistance } from "@/lib/distance";
 import { projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
@@ -19,7 +20,8 @@ type DirectoryBusiness = BusinessSummary & {
 export const mockDiscoveryService = {
   search(filters: DiscoveryFilters): DiscoveryResult {
     const details = listBusinessDetails();
-    const source = (directory as DirectoryBusiness[]).map((item) => {
+    const categories = readAdminCategories();
+    const seedSource: DirectoryBusiness[] = (directory as DirectoryBusiness[]).map((item) => {
       const detail = details.find((business) => business.id === item.id);
       const mode = readBusinessMode(item.id, detail?.mode ?? item.mode ?? "booking");
       return {
@@ -35,7 +37,27 @@ export const mockDiscoveryService = {
         amenities: detail?.amenities ?? item.amenities,
       };
     });
-    const categories = readAdminCategories();
+    const customSource: DirectoryBusiness[] = readCustomBusinesses().map((detail) => ({
+      id: detail.id,
+      name: detail.name,
+      coverUrl: detail.gallery.coverUrl,
+      rating: detail.rating,
+      reviewCount: detail.reviewCount,
+      distanceKm: detail.distanceKm,
+      isFavorite: false,
+      hasDetail: true,
+      cityId: detail.cityId ?? "",
+      neighborhoodId: detail.neighborhoodId ?? "",
+      categoryId: categories.find((category) => category.id === detail.category || category.name === detail.category)?.id ?? "",
+      serviceNames: detail.services.map((service) => service.name),
+      mode: readBusinessMode(detail.id, detail.mode ?? "booking"),
+      isVerified: detail.isVerified,
+      isOpen: detail.isOpen,
+      amenities: detail.amenities,
+      lat: detail.lat,
+      lng: detail.lng,
+    }));
+    const source = [...seedSource, ...customSource];
     const query = filters.query?.trim().toLocaleLowerCase("fa") ?? "";
     const mode = filters.mode ?? (filters.onlineBooking ? "booking" : undefined);
     let businesses = source
