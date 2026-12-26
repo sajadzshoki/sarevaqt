@@ -140,6 +140,9 @@ export function validBusinessPatch(
 ): BusinessDetail {
   const name = input.name?.trim() ?? current.name;
   const category = input.category?.trim() ?? current.category;
+  const logoUrl = input.logoUrl === undefined
+    ? current.logoUrl
+    : input.logoUrl?.trim() || null;
   const address = input.address?.trim() ?? current.address;
   if (!name || !category || !address) throw new Error("business:invalid");
   const horizon = input.bookingHorizonDays ?? current.bookingHorizonDays ?? 30;
@@ -180,6 +183,7 @@ export function validBusinessPatch(
     ...location,
     name,
     category,
+    logoUrl,
     address,
     addressText: location.addressText ?? address,
     phone,

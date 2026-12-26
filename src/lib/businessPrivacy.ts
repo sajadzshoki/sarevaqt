@@ -76,6 +76,7 @@ export function projectBusinessSummaryPrivacy(summary: BusinessSummary): Busines
     id: summary.id,
     name: summary.name,
     coverUrl: summary.coverUrl,
+    ...(summary.logoUrl ? { logoUrl: summary.logoUrl } : {}),
     rating: summary.rating,
     ...(summary.reviewCount == null ? {} : { reviewCount: summary.reviewCount }),
     distanceKm: summary.distanceKm,

@@ -1,11 +1,14 @@
 import { IconMapPin, IconStarFilled } from "@tabler/icons-react";
 import { cn } from "@/utils/cn";
+import { BrandMark } from "./BrandMark";
 import { FavoriteButton } from "./FavoriteButton";
 import { Photo } from "./Photo";
 
 interface BusinessCardProps {
   name: string;
   imageUrl: string;
+  /** Optional public logo; the shared brand mark is the fallback. */
+  logoUrl?: string;
   /** Already formatted, e.g. «۴٫۹». */
   rating: string;
   ratingLabel: string;
@@ -25,6 +28,7 @@ interface BusinessCardProps {
 export function BusinessCard({
   name,
   imageUrl,
+  logoUrl,
   rating,
   ratingLabel,
   distance,
@@ -55,16 +59,21 @@ export function BusinessCard({
         </div>
       </div>
       <div className="relative p-3">
-        <h3 className="truncate text-body font-bold text-text">
-          {/* The ::after stretches the button over the text block (44px+ target). */}
-          <button type="button" className="after:absolute after:inset-0">
-            {name}
-          </button>
-        </h3>
-        <p className="flex items-center gap-1 text-small text-text-muted">
-          <IconMapPin className="icon-sm text-primary" aria-hidden="true" />
-          {distance}
-        </p>
+        <div className="flex items-center gap-2">
+          <BrandMark src={logoUrl} size="sm" />
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-body font-bold text-text">
+              {/* The ::after stretches the button over the text block (44px+ target). */}
+              <button type="button" className="after:absolute after:inset-0">
+                {name}
+              </button>
+            </h3>
+            <p className="flex items-center gap-1 text-small text-text-muted">
+              <IconMapPin className="icon-sm text-primary" aria-hidden="true" />
+              {distance}
+            </p>
+          </div>
+        </div>
       </div>
     </article>
   );

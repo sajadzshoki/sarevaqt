@@ -105,6 +105,7 @@ export interface CreateBusinessInput {
   lat: number;
   lng: number;
   mode?: BusinessMode;
+  logoUrl?: string | null;
   gallery?: { coverUrl: string; images?: string[] };
   documents?: Array<{ id?: string; kind: "license" | "other"; name: string; dataUrl: string }>;
 }
@@ -124,6 +125,8 @@ export interface BusinessUpdateInput {
   about?: string;
   bookingHorizonDays?: number;
   commissionRate?: number;
+  /** Null clears the current logo; omission leaves it unchanged. */
+  logoUrl?: string | null;
   gallery?: { coverUrl: string; images?: string[] };
   documents?: Array<{ id?: string; kind: "license" | "other"; name: string; dataUrl: string }>;
   /** Owner resubmission is explicit; ordinary approved edits do not change approval. */
@@ -281,6 +284,7 @@ export interface AdminBusinessCreateInput {
   lng?: number | null;
   about?: string;
   mode?: BusinessMode;
+  logoUrl?: string | null;
   gallery?: { coverUrl: string; images?: string[] };
 }
 
@@ -300,6 +304,8 @@ export interface AdminBusinessUpdate {
   bookingHorizonDays?: number;
   status?: BusinessStatus;
   rejectionReason?: string;
+  /** Null clears the current logo; omission leaves it unchanged. */
+  logoUrl?: string | null;
   gallery?: { coverUrl: string; images?: string[] };
   /** Null clears the override and makes new bookings use the platform default. */
   commissionRateOverride?: number | null;

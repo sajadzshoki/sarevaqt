@@ -69,6 +69,7 @@ function payload(): DashboardData {
     rating: detail.rating,
     reviewCount: detail.reviewCount,
     coverUrl: detail.gallery.coverUrl,
+    logoUrl: detail.logoUrl,
   };
   const data: DashboardData = {
     ...base,

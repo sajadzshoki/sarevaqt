@@ -247,6 +247,7 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
         scrolled={scrolled}
         title={business.name}
         onBack={onBack}
+        showNotifications={false}
         className="enter enter-0"
       />
 
@@ -259,7 +260,7 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
       <main className="vt-panel relative -mt-8 flex flex-col gap-5 rounded-t-xl border-t border-border bg-bg bg-gradient-page px-4 pb-cta pt-5">
         <section className="enter enter-1 flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <BrandMark />
+            <BrandMark src={business.logoUrl} />
             <div className="min-w-0 flex-1">
               <h1 className="flex items-center gap-1.5 text-title text-text">{business.name}</h1>
               <Rating>

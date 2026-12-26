@@ -61,6 +61,7 @@ function BusinessCarousel({ items, favorites, toggle, onOpenBusiness, showDistan
         <BusinessCard
           name={item.name}
           imageUrl={mediaUrl(item.coverUrl)}
+          logoUrl={item.logoUrl}
           rating={formatDecimal(item.rating)}
           ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
           distance={showDistance
@@ -240,6 +241,7 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
                 <BusinessCard
                   name={item.name}
                   imageUrl={mediaUrl(item.coverUrl)}
+          logoUrl={item.logoUrl}
                   rating={formatDecimal(item.rating)}
                   ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
                   distance={t("common.distance", { value: formatDecimal(item.distanceKm) })}

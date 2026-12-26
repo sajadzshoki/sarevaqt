@@ -18,6 +18,7 @@ const lastNames = ["بهرامی", "نادری", "عباسی", "مرادی", "م
 const serviceNames = ["ماساژ سوئدی", "شینیون مجلسی", "پیلاتس خصوصی", "پولیش بدنه", "جرم‌گیری دندان", "اصلاح و پیرایش", "تمرین خصوصی", "سرویس دوره‌ای", "مشاوره تغذیه", "پاکسازی پوست", "یوگا مقدماتی", "تعویض روغن"];
 const categories = ["ماساژ و اسپا", "خدمات زیبایی و آرایشی", "ورزش و تناسب‌اندام", "خدمات خودرو", "سلامت و تغذیه"];
 const covers = ["/media/businesses/aria-cover.jpg", "/media/businesses/sportlife-cover.jpg"];
+const logos = ["/media/businesses/aria-logo.png", "/media/businesses/sportlife-logo.png", "/media/businesses/healthplus-logo.png", "/media/businesses/autocare-logo.png"];
 const serviceImages = ["/media/services/makeup.jpg", "/media/services/nails.jpg", "/media/services/hair.jpg"];
 const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" });
 
@@ -77,6 +78,7 @@ export function generatedBusinesses(): BusinessDetail[] {
       id,
       ownerId,
       name,
+      logoUrl: logos[index % logos.length],
       category: categories[index % categories.length],
       isVerified: false,
       rating: Number((3.8 + (index % 12) * 0.1).toFixed(1)),

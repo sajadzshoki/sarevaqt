@@ -13,6 +13,7 @@ import { AppErrorBoundary } from "@/components/base/AppErrorBoundary";
 import { ErrorState } from "@/components/base/ErrorState";
 import { IconGradients } from "@/components/base/IconGradients";
 import { Skeleton } from "@/components/base/Skeleton";
+import { ToastProvider } from "@/components/base/Toast";
 import { t } from "@/i18n";
 import { FavoritesProvider } from "@/composables/favorites";
 import { SessionProvider } from "@/composables/session";
@@ -123,11 +124,13 @@ export default function App() {
       <IconGradients />
       <AppErrorBoundary fallback={routeError}>
         <Suspense fallback={routeLoading}>
-          <SessionProvider>
-            <FavoritesProvider>
-              <AppShell />
-            </FavoritesProvider>
-          </SessionProvider>
+          <ToastProvider>
+            <SessionProvider>
+              <FavoritesProvider>
+                <AppShell />
+              </FavoritesProvider>
+            </SessionProvider>
+          </ToastProvider>
         </Suspense>
       </AppErrorBoundary>
     </Router>

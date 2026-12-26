@@ -24,6 +24,7 @@ export function BusinessNewScreen() {
   const [about, setAbout] = useState("");
   const [phone, setPhone] = useState(session.phone ?? "");
   const [mode, setMode] = useState<BusinessMode>(session.businessMode ?? "booking");
+  const [logoUrl, setLogoUrl] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [documents, setDocuments] = useState<BusinessDocumentDraft[]>([]);
   const [location, setLocation] = useState<BusinessLocationValue>({
@@ -71,6 +72,7 @@ export function BusinessNewScreen() {
         lat: location.lat,
         lng: location.lng,
         mode,
+        ...(logoUrl ? { logoUrl } : {}),
         ...(images.length ? { gallery: { coverUrl: images[0] ?? "", images } } : {}),
         documents,
       });
@@ -102,6 +104,8 @@ export function BusinessNewScreen() {
         </Card>
 
         <BusinessMediaInputs
+          logoUrl={logoUrl}
+          onLogoUrlChange={setLogoUrl}
           images={images}
           onImagesChange={setImages}
           documents={documents}

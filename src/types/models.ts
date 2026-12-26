@@ -107,6 +107,8 @@ export interface BusinessSummary {
   id: string;
   name: string;
   coverUrl: string;
+  /** Public business identity; omitted when no logo has been uploaded. */
+  logoUrl?: string;
   rating: number;
   reviewCount?: number;
   distanceKm: number;
@@ -417,6 +419,8 @@ export interface CancellationResult {
 export interface BusinessDetail {
   id: string;
   name: string;
+  /** Public logo; null is the persisted cleared value for seeded overrides. */
+  logoUrl?: string | null;
   category: string;
   isVerified: boolean;
   rating: number;
@@ -514,6 +518,7 @@ export interface DashboardData {
     rating: number;
     reviewCount: number;
     coverUrl: string;
+    logoUrl?: string | null;
   };
   /** Toman */
   income: { amount: number; growthPercent: number; monthlySeries: number[] };

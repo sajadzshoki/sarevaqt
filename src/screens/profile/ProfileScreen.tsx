@@ -163,9 +163,9 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
             eager
             className="rounded-full"
           />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 text-start">
             <h2 className="truncate text-section text-text">{session.name || t("profile.defaultName")}</h2>
-            {session.phone ? <p dir="ltr" className="mt-1 text-small text-text-muted">{session.phone}</p> : null}
+            {session.phone ? <p className="mt-1 flex justify-start text-small text-text-muted"><span dir="ltr">{session.phone}</span></p> : null}
             <p className="mt-1 text-small text-text-muted">{t(roleMessage[session.role] ?? "profile.roleCustomer")}</p>
           </div>
           <Button variant="soft" size="sm" onClick={startEdit} iconStart={<IconEdit className="icon-sm" aria-hidden="true" />}>

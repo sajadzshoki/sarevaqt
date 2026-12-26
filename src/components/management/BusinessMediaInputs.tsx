@@ -1,7 +1,9 @@
 import { IconFile, IconPhoto, IconUpload } from "@tabler/icons-react";
 import type { ChangeEvent } from "react";
 import { Card } from "@/components/base/Card";
+import { BusinessLogoInput } from "@/components/management/BusinessLogoInput";
 import { t } from "@/i18n";
+import { mediaUrl } from "@/lib/media";
 
 export interface BusinessDocumentDraft {
   id?: string;
@@ -11,6 +13,8 @@ export interface BusinessDocumentDraft {
 }
 
 interface BusinessMediaInputsProps {
+  logoUrl?: string | null;
+  onLogoUrlChange: (value: string) => void;
   images: string[];
   onImagesChange: (images: string[]) => void;
   documents: BusinessDocumentDraft[];
@@ -28,7 +32,7 @@ function readFile(file: File): Promise<string> {
 }
 
 /** Local photo/document pickers shared by registration and rejected-business editing. */
-export function BusinessMediaInputs({ images, onImagesChange, documents, onDocumentsChange, onError }: BusinessMediaInputsProps) {
+export function BusinessMediaInputs({ logoUrl, onLogoUrlChange, images, onImagesChange, documents, onDocumentsChange, onError }: BusinessMediaInputsProps) {
   const chooseImages = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
@@ -56,12 +60,15 @@ export function BusinessMediaInputs({ images, onImagesChange, documents, onDocum
   return (
     <>
       <Card className="flex flex-col gap-3 p-4">
+        <BusinessLogoInput value={logoUrl} onChange={onLogoUrlChange} />
+      </Card>
+      <Card className="flex flex-col gap-3 p-4">
         <div className="flex items-center gap-2"><IconPhoto className="icon-md text-primary" aria-hidden="true" /><h2 className="text-section text-text">{t("frontend.business.photos")}</h2></div>
         <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-border bg-gradient-button-soft px-5 text-body font-bold text-on-soft">
           <IconUpload className="icon-md" aria-hidden="true" />{t("frontend.business.uploadPhotos")}
           <input type="file" accept="image/*" multiple className="sr-only" aria-label={t("frontend.business.uploadPhotos")} onChange={(event) => void chooseImages(event)} />
         </label>
-        {images.length ? <ul className="grid grid-cols-3 gap-2">{images.map((src, index) => <li key={`${src.slice(0, 40)}-${index}`}><img src={src} alt="" className="aspect-square w-full rounded-md object-cover" /></li>)}</ul> : null}
+        {images.length ? <ul className="grid grid-cols-3 gap-2">{images.map((src, index) => <li key={`${src.slice(0, 40)}-${index}`}><img src={mediaUrl(src)} alt="" className="aspect-square w-full rounded-md object-cover" /></li>)}</ul> : null}
       </Card>
       <Card className="flex flex-col gap-3 p-4">
         <div className="flex items-center gap-2"><IconFile className="icon-md text-primary" aria-hidden="true" /><h2 className="text-section text-text">{t("frontend.business.documents")}</h2></div>

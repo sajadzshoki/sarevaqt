@@ -22,6 +22,7 @@ const input = {
   category: "ورزش",
   address: "تهران، خیابان آزمایش",
   phone: "09121234567",
+  logoUrl: "data:image/png;base64,logo",
   provinceId: "province-tehran",
   cityId: "tehran",
   neighborhoodId: "tehran-central",
@@ -46,7 +47,7 @@ describe("business registration and approval", () => {
   it("creates a pending owner business and keeps booking disabled until operational data exists", async () => {
     writeJson("session", customer);
     const created = await mockBusinessManagementService.createBusiness(input);
-    expect(created).toMatchObject({ status: "pending", ownerId: "customer-ali" });
+    expect(created).toMatchObject({ status: "pending", ownerId: "customer-ali", logoUrl: input.logoUrl });
     expect(created.documents).toHaveLength(1);
     expect(readJson<Partial<Session>>("session", {}).role).toBe("business");
     expect(readJson<Partial<Session>>("session", {}).businessId).toBe(created.id);

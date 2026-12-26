@@ -19,6 +19,7 @@ import {
   type AdminTone,
 } from "@/components/admin/AdminPrimitives";
 import { DataTable, type AdminColumn, type AdminRowAction } from "@/components/admin/DataTable";
+import { BrandMark } from "@/components/base/BrandMark";
 import { AdminState } from "@/components/admin/AdminState";
 import { useAdminData } from "@/composables/useAdminData";
 import { adminDayKey, adminDayShift, adminRange } from "@/lib/adminReporting";
@@ -175,8 +176,14 @@ function BusinessesContent({ businesses, users, bookings, categories, locations,
       render: (business) => {
         const owner = users.find((user) => user.id === business.ownerId);
         return <div className="flex min-w-44 items-center gap-2.5">
-          <img src={mediaUrl(business.gallery.coverUrl)} alt="" className="size-10 shrink-0 rounded-lg border border-[var(--admin-line)] object-cover" />
-          <div className="min-w-0"><p className="max-w-52 truncate text-xs font-bold">{business.name}</p><p className="mt-0.5 truncate text-[0.625rem] text-[var(--admin-muted)]">{business.category} · {owner?.name ?? business.ownerId ?? "صاحب نامشخص"}</p></div>
+          <img src={mediaUrl(business.gallery.coverUrl)} alt="" className="hidden size-10 shrink-0 rounded-lg border border-[var(--admin-line)] object-cover sm:block" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <p className="min-w-0 truncate text-xs font-bold">{business.name}</p>
+              <BrandMark src={business.logoUrl} size="sm" className="size-6 shrink-0 border border-border shadow-none" />
+            </div>
+            <p className="mt-0.5 truncate text-[0.625rem] text-[var(--admin-muted)]">{business.category} · {owner?.name ?? business.ownerId ?? "صاحب نامشخص"}</p>
+          </div>
         </div>;
       },
     },
@@ -238,6 +245,7 @@ function BusinessesContent({ businesses, users, bookings, categories, locations,
       rows={businesses}
       columns={columns}
       pageSize={10}
+      mobileCards
       search={(business) => `${business.name} ${business.category} ${business.address} ${users.find((user) => user.id === business.ownerId)?.name ?? ""}`}
       filters={[
         { key: "status", label: "وضعیت", value: (business) => statusOf(business), options: [{ value: "pending", label: statusNames.pending }, { value: "approved", label: statusNames.approved }, { value: "rejected", label: statusNames.rejected }, { value: "suspended", label: statusNames.suspended }] },

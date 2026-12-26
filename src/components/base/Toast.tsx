@@ -14,10 +14,16 @@ import { cn } from "@/utils/cn";
 
 export type ToastTone = "success" | "info" | "danger";
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastInput {
   title: string;
   description?: string;
   tone?: ToastTone;
+  action?: ToastAction;
   /** Milliseconds before automatic dismissal. */
   duration?: number;
 }
@@ -37,7 +43,7 @@ interface ToastProps extends ToastInput {
 }
 
 /** One toast row; normally rendered by ToastProvider. */
-export function Toast({ title, description, tone = "info", duration = 5000, onClose }: ToastProps) {
+export function Toast({ title, description, tone = "info", action, duration = 5000, onClose }: ToastProps) {
   const ToastIcon = tone === "success" ? IconCheck : IconInfoCircle;
 
   return (
@@ -58,6 +64,17 @@ export function Toast({ title, description, tone = "info", duration = 5000, onCl
           <ToastPrimitive.Description className="mt-1 text-small text-text-muted">
             {description}
           </ToastPrimitive.Description>
+        ) : null}
+        {action ? (
+          <ToastPrimitive.Action asChild altText={action.label}>
+            <button
+              type="button"
+              onClick={action.onClick}
+              className="pressable mt-2 inline-flex min-h-11 items-center justify-center rounded-full border border-border bg-gradient-button-soft px-4 text-small font-bold text-on-soft"
+            >
+              {action.label}
+            </button>
+          </ToastPrimitive.Action>
         ) : null}
       </div>
       <ToastPrimitive.Close asChild>
@@ -99,6 +116,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           title={item.title}
           description={item.description}
           tone={item.tone}
+          action={item.action}
           duration={item.duration}
           onClose={() => dismiss(item.id)}
         />

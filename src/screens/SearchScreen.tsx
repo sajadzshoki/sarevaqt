@@ -218,6 +218,7 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
                   <BusinessCard
                     name={item.name}
                     imageUrl={mediaUrl(item.coverUrl)}
+                    logoUrl={item.logoUrl}
                     rating={formatDecimal(item.rating)}
                     ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
                     distance={session.lat != null && session.lng != null

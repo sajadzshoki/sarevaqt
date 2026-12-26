@@ -9,6 +9,7 @@ import {
   AdminSwitch,
   AdminTextInput,
 } from "@/components/admin/AdminFormDrawer";
+import { BusinessLogoInput } from "@/components/management/BusinessLogoInput";
 import { cancellationPolicyForBusiness } from "@/lib/booking";
 import { adminService, businessManagementService } from "@/services";
 import type { AdminLocationData } from "@/services/types";
@@ -37,6 +38,7 @@ export interface BusinessFormValues {
   mode: BusinessMode;
   status: BusinessStatus;
   rejectionReason: string;
+  logoUrl: string;
   coverUrl: string;
   galleryImages: string[];
   commissionRate: string;
@@ -72,6 +74,7 @@ function initialValues(business: BusinessDetail | undefined, owners: AdminUser[]
     mode: business?.mode ?? "booking",
     status: business?.status ?? "approved",
     rejectionReason: business?.rejectionReason ?? "",
+    logoUrl: business?.logoUrl ?? "",
     coverUrl: business?.gallery.coverUrl ?? "/media/businesses/aria-cover.jpg",
     galleryImages: business?.gallery.images?.filter((image) => image !== business.gallery.coverUrl) ?? [],
     commissionRate: business?.commissionRateOverride == null ? "" : String(business.commissionRateOverride),
@@ -128,14 +131,17 @@ export function BusinessFormDrawer({ open, onOpenChange, business, owners, categ
           address: values.address.trim(), phone: values.phone.trim(), about: values.about.trim(),
           provinceId: values.provinceId, cityId: values.cityId, neighborhoodId: values.neighborhoodId,
           mapPin: values.mapPin.trim(), addressText: values.address.trim(), lat: Number(values.lat), lng: Number(values.lng),
-          mode: values.mode, gallery,
+          mode: values.mode,
+          ...(values.logoUrl ? { logoUrl: values.logoUrl } : {}),
+          gallery,
         });
       } else {
         await adminService.updateBusiness(business.id, {
           name: values.name.trim(), category: values.category, address: values.address.trim(), phone: values.phone.trim(), about: values.about.trim(),
           provinceId: values.provinceId, cityId: values.cityId, neighborhoodId: values.neighborhoodId,
           mapPin: values.mapPin.trim(), addressText: values.address.trim(), lat: Number(values.lat), lng: Number(values.lng),
-          status: values.status, rejectionReason: values.rejectionReason.trim() || undefined, gallery,
+          status: values.status, rejectionReason: values.rejectionReason.trim() || undefined,
+          logoUrl: values.logoUrl || null, gallery,
           commissionRateOverride: values.commissionRate === "" ? null : Number(values.commissionRate),
           cancellationPolicy: values.inheritPolicy ? null : { freeWindowHours: values.freeWindowHours, depositRefundPercent: values.depositRefundPercent, noShowRefundPercent: values.noShowRefundPercent },
           ...(values.mode === "booking" ? { bookingHorizonDays: values.bookingHorizonDays } : {}),
@@ -156,6 +162,7 @@ export function BusinessFormDrawer({ open, onOpenChange, business, owners, categ
     <AdminSearchableSelect label="شهر" value={values.cityId} options={locations.cities.filter((item) => item.provinceId === values.provinceId).map((item) => ({ value: item.id, label: item.name }))} onChange={(cityId) => patch({ cityId, neighborhoodId: "" })} />
     <AdminSearchableSelect label="محله" value={values.neighborhoodId} options={locations.neighborhoods.filter((item) => item.cityId === values.cityId).map((item) => ({ value: item.id, label: item.name }))} onChange={(neighborhoodId) => patch({ neighborhoodId })} error={errors.neighborhoodId} />
     <div className="grid grid-cols-2 gap-3"><AdminTextInput label="عرض جغرافیایی" value={values.lat} onChange={(lat) => patch({ lat })} dir="ltr" error={errors.lat} /><AdminTextInput label="طول جغرافیایی" value={values.lng} onChange={(lng) => patch({ lng })} dir="ltr" /></div>
+    <div className="md:col-span-2"><BusinessLogoInput value={values.logoUrl} onChange={(logoUrl) => patch({ logoUrl })} className="rounded-lg border border-border p-3" /></div>
     <div className="md:col-span-2"><AdminImageUpload label="تصویر کاور" value={values.coverUrl} onChange={(coverUrl) => patch({ coverUrl })} /></div>
     <div className="md:col-span-2"><AdminGalleryUpload label="گالری تصاویر" values={values.galleryImages} onChange={(galleryImages) => patch({ galleryImages })} /></div>
     {business ? <>

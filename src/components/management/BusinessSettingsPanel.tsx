@@ -22,6 +22,7 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
   const [category, setCategory] = useState(business.category);
   const [address, setAddress] = useState(business.address);
   const [phone, setPhone] = useState(business.phone ?? "");
+  const [logoUrl, setLogoUrl] = useState(business.logoUrl ?? "");
   const [location, setLocation] = useState<BusinessLocationValue>({
     provinceId: business.provinceId ?? (businessCity === "shiraz" ? "province-shiraz" : businessCity === "isfahan" ? "province-isfahan" : "province-tehran"),
     cityId: businessCity,
@@ -62,6 +63,7 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
         neighborhoodId: location.neighborhoodId,
         mapPin: location.mapPin,
         addressText: address,
+        logoUrl: logoUrl || null,
         lat: location.lat,
         lng: location.lng,
         ...(images.length ? { gallery: { coverUrl: images[0] ?? "", images } } : {}),
@@ -115,6 +117,8 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
       </Card>
       <BusinessLocationEditor value={location} onChange={setLocation} />
       <BusinessMediaInputs
+        logoUrl={logoUrl}
+        onLogoUrlChange={setLogoUrl}
         images={images}
         onImagesChange={setImages}
         documents={documents}

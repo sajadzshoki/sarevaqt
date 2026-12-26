@@ -89,7 +89,7 @@ function ManageDashboard({ entering }: ManageScreenProps) {
             </Rating>
           </div>
           <Photo src={mediaUrl(business.coverUrl)} className="clip-curve absolute inset-y-0 end-0 h-full w-1/2" />
-          <BrandMark shape="circle" className="absolute bottom-3 end-3 border-2 border-on-primary" />
+          <BrandMark shape="circle" src={business.logoUrl} className="absolute bottom-3 end-3 border-2 border-on-primary" />
         </Card>
 
         <Card className="enter enter-2 flex items-center gap-3 p-4">
