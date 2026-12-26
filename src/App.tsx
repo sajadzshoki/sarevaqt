@@ -52,21 +52,21 @@ import { OffersScreen } from "@/screens/profile/OffersScreen";
 import { SettingsScreen } from "@/screens/profile/SettingsScreen";
 import type { Screen } from "@/screens/types";
 
-// The detail business page has its own route; only the seeded salon has one.
-const detailPath = "/business/aria-beauty";
-
 /** Position in this list decides whether a change reads as forward or back. */
 const pathOrder = (path: string) => (path === "/" ? 0 : path === "/search" ? 1 : path === "/business" ? 2 : 1);
+const isBusinessDetailPath = (path: string) => /^\/business\/[^/]+$/.test(path) && path !== "/business/new";
 const screenPath: Record<Screen, string> = {
   home: "/",
   search: "/search",
-  business: detailPath,
+  business: import.meta.env.MODE === "api" || import.meta.env.MODE === "myket" || import.meta.env.MODE === "bazaar"
+    ? "/business/"
+    : "/business/aria-beauty",
   manage: "/business",
 };
 
-// The dev-only control is lazy and is eliminated from the API production build.
+// The dev-only control is lazy and is eliminated from every API-family production build.
 const DevPanel =
-  import.meta.env.MODE === "api"
+  import.meta.env.MODE === "api" || import.meta.env.MODE === "myket" || import.meta.env.MODE === "bazaar"
     ? null
     : lazy(() =>
         import("@/components/dev/DevPanel").then((module) => ({
@@ -74,9 +74,9 @@ const DevPanel =
         })),
       );
 
-// The UI catalogue is a development tool, not a product screen or an API-build route.
+// The UI catalogue is a development tool, not a product screen or an API-family build route.
 const UiGallery =
-  import.meta.env.MODE === "api"
+  import.meta.env.MODE === "api" || import.meta.env.MODE === "myket" || import.meta.env.MODE === "bazaar"
     ? null
     : lazy(() =>
         import("@/components/dev/UiGallery").then((module) => ({
@@ -176,7 +176,7 @@ function AppShell() {
       scrolledByUs.current = false;
       return;
     }
-    window.scrollTo(0, location.pathname === "/" && previous === detailPath ? homeScroll.current : 0);
+    window.scrollTo(0, location.pathname === "/" && isBusinessDetailPath(previous) ? homeScroll.current : 0);
   }, [location]);
 
   // Only the seeded cards with `hasDetail` call this; other cards stay inert.

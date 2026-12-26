@@ -19,13 +19,14 @@ export default defineConfig(({ mode }) => {
   if (!(storeBuild in storeConfigs)) throw new Error(`Unknown store build: ${storeBuild}`);
   const devI18nPath = path.resolve(__dirname, "src/i18n/fa.json");
 
-  // The product messages stay in fa.json for typed t() calls. In the API production
-  // build only, remove strings used exclusively by the lazy dev panel and UI gallery.
+  // The product messages stay in fa.json for typed t() calls. In every API-family
+  // production build, remove strings used exclusively by the lazy dev panel and UI gallery.
+  const apiBuild = ["api", "myket", "bazaar"].includes(mode);
   const excludeDevI18n = {
     name: "exclude-dev-only-i18n",
     enforce: "pre" as const,
     resolveId(source: string, importer?: string) {
-      if (mode !== "api" || !importer || !source.startsWith(".")) return null;
+      if (!apiBuild || !importer || !source.startsWith(".")) return null;
       const importerPath = importer.split("?")[0];
       if (path.resolve(path.dirname(importerPath), source) !== devI18nPath) return null;
       return "\0sarevaqt-api-i18n";
@@ -34,6 +35,8 @@ export default defineConfig(({ mode }) => {
       if (id !== "\0sarevaqt-api-i18n") return null;
       const messages = JSON.parse(readFileSync(devI18nPath, "utf8")) as Record<string, unknown>;
       for (const key of ["preview", "dev", "devUi"]) delete messages[key];
+      const frontend = messages.frontend;
+      if (frontend && typeof frontend === "object") delete (frontend as Record<string, unknown>).demoAdmin;
       return `export default ${JSON.stringify(messages)};`;
     },
   };
@@ -48,6 +51,10 @@ export default defineConfig(({ mode }) => {
         {
           find: /^@\/services\/impl$/,
           replacement: path.resolve(__dirname, `src/services/impl/${implementation}.ts`),
+        },
+        {
+          find: /^@\/lib\/media$/,
+          replacement: path.resolve(__dirname, apiBuild ? "src/lib/mediaApi.ts" : "src/lib/media.ts"),
         },
         { find: "@", replacement: path.resolve(__dirname, "src") },
       ],
