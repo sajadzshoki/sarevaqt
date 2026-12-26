@@ -325,6 +325,47 @@ Each decision: date, decision, reason. Visual decisions live in
   exactly 40px, from 430px to 470px, and the separate admin desktop layout remains unchanged.
   (User-defined D group.)
 
+## 2026-12-24 — front-end audit completion and Phase 7
+
+- **D67 — Scope and delivery order.** Finish the front-end in separately committed/pushed parts:
+  documentation, owner/management gaps, auth and discovery UI, mock-only credentials, front-end Phase 7,
+  then the review checklist. The real backend and its API-server implementation are not started in this
+  pass; the backend API contract is deferred to the user's later review. OQ-23 therefore remains open.
+- **D68 — Owner business creation and complete location editing.** BIZ-1/2/3 use a real owner-created
+  business record rather than assigning the seeded `aria-beauty` business. Name, category, address,
+  phone, mode, active province → city → neighborhood, and a map pin are required/validated according to
+  the existing business rules. The pin editor is local and needs no paid provider, map API key, or
+  external tile request; exact contact/location remains subject to D63/D69. Owners can edit their own
+  complete business and location; staff retain own-only permissions.
+- **D69 — Home discovery and approximate location.** “Best in category” uses existing rating/review
+  data; recent sections use only persisted viewed/booked records. Nearest-on-map requests browser
+  geolocation only from an explicit button and hides gracefully when unavailable/denied. For a public
+  `booking`-mode business before a confirmed/completed booking, map summaries may contain a deterministic
+  approximate neighborhood position, but never exact `mapPin`, `addressText`, `phone`, or exact
+  coordinates; this narrowly supersedes D63's removal of all summary coordinates. Exact location still
+  requires the existing authorized booking/owner/staff/admin path. Showcase behavior is unchanged.
+- **D70 — Optional first-entry name.** The first-use city dialog also offers one optional, skippable
+  full-name field. Saving or skipping persists the city choice; a non-empty name is saved to the session
+  and mock profile, while an empty name remains valid.
+- **D71 — Mock-only admin test credentials.** Mock mode defaults to phone `09120000004`, password
+  `admin-test`, and OTP `1234`; they are shown in the developer panel and admin login. The API implementation
+  exports no values and API/production bundles contain neither the credentials nor the mock account graph.
+- **D72 — FIN-7 settlement recording (user-confirmed).** Only admins record settlements. The app never
+  transfers money: admin pays outside the app and records the payment. Eligible entries are ledger rows
+  that can no longer be refunded (completed appointment, or the amount retained after cancellation/no-show).
+  Settlement amount is retained deposit minus commission; package sales are excluded. Admin selects a
+  business, sees eligible unsettled rows and their total, and records date, bank reference, and optional
+  note. Selected rows become settled, cannot be settled twice, and cannot be edited/deleted. A mistake is
+  corrected only by an append-only reversal record with a reason. Business owners see settlement status and
+  history read-only; staff see no settlement data. Settlement is represented separately from the existing
+  accounting `LedgerEntry.status` (`settled` means a financial event is final), avoiding a conflict with
+  current ledger semantics.
+- **D73 — ADM-2 boundary and Phase 7 front-end scope.** ADM-2 covers complete editing of the existing
+  business, user, location, category, booking-status, and policy data; it does not add admin-created
+  bookings or any money transfer. Phase 7 includes mock event-driven in-app notifications, polish, and
+  Android readiness only. Push infrastructure, real backend enforcement, and the backend API contract stay
+  open for later review.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - Hero follows the reference image (illustration physical right, headline left); the management
