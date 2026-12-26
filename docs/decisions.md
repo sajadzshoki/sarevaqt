@@ -328,9 +328,12 @@ Each decision: date, decision, reason. Visual decisions live in
 ## 2026-12-24 — front-end audit completion and Phase 7
 
 - **D67 — Scope and delivery order.** Finish the front-end in separately committed/pushed parts:
-  documentation, owner/management gaps, auth and discovery UI, mock-only credentials, front-end Phase 7,
-  then the review checklist. The real backend and its API-server implementation are not started in this
-  pass; the backend API contract is deferred to the user's later review. OQ-23 therefore remains open.
+  documentation, owner/management gaps, ADM-2 existing-data editing, auth and discovery UI, mock-only
+  credentials, front-end Phase 7, then the review checklist. The real backend and its API-server
+  implementation are not started in this pass; the backend API contract is deferred to the user's later
+  review. OQ-23 therefore remains open. Owner/management, FIN-7 and ADM-2 mock/API-client parts are
+  committed separately; auth/onboarding, discovery and Phase 7 are validated and committed in their own
+  parts before the final checklist.
 - **D68 — Owner business creation and complete location editing.** BIZ-1/2/3 use a real owner-created
   business record rather than assigning the seeded `aria-beauty` business. Name, category, address,
   phone, mode, active province → city → neighborhood, and a map pin are required/validated according to
@@ -361,10 +364,12 @@ Each decision: date, decision, reason. Visual decisions live in
   accounting `LedgerEntry.status` (`settled` means a financial event is final), avoiding a conflict with
   current ledger semantics.
 - **D73 — ADM-2 boundary and Phase 7 front-end scope.** ADM-2 covers complete editing of the existing
-  business, user, location, category, booking-status, and policy data; it does not add admin-created
-  bookings or any money transfer. Phase 7 includes mock event-driven in-app notifications, polish, and
-  Android readiness only. Push infrastructure, real backend enforcement, and the backend API contract stay
-  open for later review.
+  business, user, location, category, booking schedule/customer/staff/status, and policy data. Schedule
+  and staff edits revalidate overlap/capability; status edits use the existing transition rules. Service,
+  price, deposit and other financial snapshots are not rewritten, and there is no admin-created booking
+  or money transfer. Phase 7 includes mock event-driven in-app notifications, polish, and Android
+  readiness only. Push infrastructure, real backend enforcement, and the backend API contract stay open
+  for later review.
 
 ## Earlier (Stage 1–2, before this document existed)
 
