@@ -25,6 +25,7 @@ import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { Input } from "@/components/base/Input";
 import { ListRow } from "@/components/base/ListRow";
+import { Switch } from "@/components/base/Switch";
 import { AvatarUpload } from "@/components/profile/AvatarUpload";
 import { PageHeader } from "@/components/profile/PageHeader";
 import { useAppointments } from "@/composables/useAppointments";
@@ -57,15 +58,17 @@ function ProfileSection({ title, children }: { title: string; children: ReactNod
 
 interface ProfileScreenProps {
   theme: Theme;
+  onToggleTheme: () => void;
 }
 
-export function ProfileScreen({ theme }: ProfileScreenProps) {
+export function ProfileScreen({ theme, onToggleTheme }: ProfileScreenProps) {
   const navigate = useNavigate();
   const { session, update, logout } = useSession();
   const { favorites } = useFavorites();
   const { bookings, reviews, loading } = useAppointments();
   const { hasUnread } = useNotifications();
   const [error, setError] = useState("");
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(session.name ?? "");
   const [avatarUrl, setAvatarUrl] = useState(session.avatarUrl ?? null);
@@ -207,7 +210,15 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
         </ProfileSection>
 
         <ProfileSection title={t("profile.program.title")}>
-          {linkRow("/settings", IconMoon, t("profile.program.theme"), t(theme === "dark" ? "profile.settings.dark" : "profile.settings.light"))}
+          <div>
+            <ListRow
+              flat
+              leading={<span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2"><IconMoon className="icon-lg text-primary" aria-hidden="true" /></span>}
+              title={t("profile.program.theme")}
+              subtitle={t(theme === "dark" ? "profile.settings.dark" : "profile.settings.light")}
+              trailing={<Switch checked={theme === "dark"} onChange={onToggleTheme} label={t("profile.program.theme")} />}
+            />
+          </div>
           {staticRow("support", IconHeadset, t("profile.program.support"), t("profile.program.supportHint"))}
           {linkRow("/profile/content/about", IconInfoCircle, t("content.about"), t("profile.program.aboutHint"))}
           {linkRow("/profile/whats-new", IconStar, t("versions.whatsNew"), t("versions.whatsNewHint"))}
@@ -229,7 +240,19 @@ export function ProfileScreen({ theme }: ProfileScreenProps) {
         </Card>
 
         {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
-        <Button variant="soft" block onClick={signOut}>{t("auth.logout")}</Button>
+        {confirmLogout ? (
+          <Card role="alertdialog" aria-label={t("profile.logoutConfirmTitle")} className="flex flex-col gap-3 border-danger p-4">
+            <p className="text-body text-text">{t("profile.logoutConfirmDescription")}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="soft" onClick={() => void signOut()}>{t("profile.logoutConfirm")}</Button>
+              <Button variant="soft" onClick={() => setConfirmLogout(false)}>{t("common.cancel")}</Button>
+            </div>
+          </Card>
+        ) : (
+          <Button variant="soft" block className="border-danger bg-danger-bg text-danger" onClick={() => setConfirmLogout(true)}>
+            {t("auth.logout")}
+          </Button>
+        )}
       </main>
     </>
   );

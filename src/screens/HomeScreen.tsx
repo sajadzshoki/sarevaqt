@@ -3,7 +3,6 @@ import {
   IconClock,
   IconHistory,
   IconMapPin,
-  IconStarFilled,
   type Icon,
 } from "@tabler/icons-react";
 import { useState } from "react";
@@ -78,14 +77,15 @@ function BusinessCarousel({ items, favorites, toggle, onOpenBusiness, showDistan
 
 interface DiscoverySectionProps extends BusinessCarouselProps {
   title: string;
-  icon: Icon;
+  icon?: Icon;
+  imageUrl?: string;
 }
 
-function DiscoverySection({ title, icon, ...carouselProps }: DiscoverySectionProps) {
+function DiscoverySection({ title, icon, imageUrl, ...carouselProps }: DiscoverySectionProps) {
   if (carouselProps.items.length === 0) return null;
   return (
     <section className="enter enter-5 flex flex-col gap-3">
-      <SectionHeader title={title} icon={icon} />
+      <SectionHeader title={title} icon={icon} imageUrl={imageUrl} />
       <BusinessCarousel {...carouselProps} />
     </section>
   );
@@ -133,10 +133,8 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
         {/* Physical layout: headline on the right, calendar illustration on the left. */}
         <section className="enter enter-1 relative isolate flex flex-row items-center gap-2">
           <div className="min-w-0 flex-1 text-start">
-            <h1 className="text-hero text-text">
+            <h1 className="font-display text-display-hero text-text">
               {t("home.hero.line1")}
-              <br />
-              <span className="text-accent">{t("home.hero.accent")}</span> {t("home.hero.rest")}
             </h1>
             <p className="mt-1 text-body text-text-muted">{t("home.hero.subtitle")}</p>
           </div>
@@ -215,7 +213,7 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
               <DiscoverySection
                 key={group.category.id}
                 title={t("home.bestInCategory", { category: group.category.name })}
-                icon={IconStarFilled}
+                imageUrl={group.category.imageUrl ?? categoryImageUrl(group.category.icon)}
                 items={group.items}
                 {...carouselProps}
               />

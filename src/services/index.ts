@@ -46,6 +46,7 @@ export type {
   StaffInvitationResult,
   StaffInvitationResponseInput,
   StaffInvitationService,
+  PasswordChangeInput,
   DashboardService,
   DiscoveryService,
   FavoritesService,

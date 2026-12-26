@@ -81,6 +81,10 @@ export type OnboardingRole = "customer" | "business";
 
 export interface DiscoveryFilters {
   cityId: string;
+  /** Optional zero-based page offset; omitted means the legacy full result. */
+  offset?: number;
+  /** Optional page size; omitted means the legacy full result. */
+  limit?: number;
   neighborhoodId?: string;
   query?: string;
   categoryId?: string;
@@ -101,6 +105,11 @@ export interface DiscoveryResult {
   categories: Category[];
   neighborhoods: Neighborhood[];
   businesses: BusinessSummary[];
+  /** Present for paginated responses; older API payloads may omit them. */
+  total?: number;
+  offset?: number;
+  limit?: number;
+  hasMore?: boolean;
 }
 
 export interface BusinessSummary {

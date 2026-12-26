@@ -316,6 +316,16 @@ export interface AuthResult {
   isNewUser: boolean;
 }
 
+export interface PasswordChangeInput {
+  phone: string;
+  requestId: string;
+  code: string;
+  password: string;
+  /** Required only when the account already has a password. */
+  currentPassword?: string;
+}
+
+
 export interface AdminLoginInput {
   requestId: string;
   phone: string;
@@ -556,7 +566,8 @@ export interface AuthService {
     role: OnboardingRole,
     businessMode?: BusinessMode,
   ): MaybePromise<AuthResult>;
-  setPassword(phone: string, password: string): MaybePromise<void>;
+  requestPasswordOtp(phone: string): MaybePromise<OtpRequest>;
+  setPassword(input: PasswordChangeInput): MaybePromise<void>;
   logout(): MaybePromise<void>;
 }
 

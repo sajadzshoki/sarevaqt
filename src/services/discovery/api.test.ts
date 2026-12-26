@@ -76,6 +76,20 @@ describe("API discovery filter contract", () => {
     });
   });
 
+  it("serializes offset and limit for incremental result loading", async () => {
+    const fetchMock = vi.fn(async (input: string) => {
+      void input;
+      return { ok: true, json: async () => result };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await apiDiscoveryService.search({ cityId: "tehran", offset: 15, limit: 15 });
+    const request = fetchMock.mock.calls[0]?.[0];
+    if (request == null) throw new Error("fetch was not called");
+    const url = new URL(request, "http://localhost");
+    expect(url.searchParams.get("offset")).toBe("15");
+    expect(url.searchParams.get("limit")).toBe("15");
+  });
+
   it("retains the legacy online-booking parameter without sending empty filters", async () => {
     const fetchMock = vi.fn(async (input: string) => {
       void input;

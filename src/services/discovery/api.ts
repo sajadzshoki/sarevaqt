@@ -8,6 +8,8 @@ export const apiDiscoveryService = {
     for (const key of ["neighborhoodId", "query", "categoryId"] as const) {
       if (filters[key]) params.set(key, filters[key]!);
     }
+    if (filters.offset != null) params.set("offset", String(filters.offset));
+    if (filters.limit != null) params.set("limit", String(filters.limit));
     if (filters.mode) params.set("mode", filters.mode);
     else if (filters.onlineBooking) params.set("onlineBooking", "true");
     if (filters.minRating != null) params.set("minRating", String(filters.minRating));

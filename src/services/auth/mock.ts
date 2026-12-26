@@ -9,7 +9,7 @@ import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { invalidateHomeCache } from "@/lib/homeCache";
 import type { BusinessMode, OnboardingRole, Session } from "@/types/models";
-import type { AdminLoginInput, AuthResult, AuthService, MaybePromise, OtpRequest } from "../types";
+import type { AdminLoginInput, AuthResult, AuthService, MaybePromise, OtpRequest, PasswordChangeInput } from "../types";
 import { guestSession } from "../session/defaults";
 
 const OTP_CODE = "1234";
@@ -21,6 +21,8 @@ interface OtpRecord {
   code: string;
   expiresAt: number;
 }
+
+type PasswordOtpRecord = OtpRecord;
 
 function withScenario<T>(load: () => T): MaybePromise<T> {
   if (readScenario() === "error") return Promise.reject(new Error("scenario: error"));
@@ -160,18 +162,43 @@ export const mockAuthService: AuthService = {
     });
   },
 
-  setPassword(phone: string, password: string): MaybePromise<void> {
+  requestPasswordOtp(phone: string): MaybePromise<OtpRequest> {
     return withScenario(() => {
-      if (!password) throw new Error("auth: invalid_password");
-      const account = requireAccount(phone);
-      if (account.password) throw new Error("auth: password_exists");
-      saveMockAccount({ ...account, password });
+      const normalized = normalizePhone(phone);
+      requireAccount(normalized);
+      const requestId = `password-otp-${Date.now()}`;
+      writeJson("passwordOtpRequest", {
+        requestId,
+        phone: normalized,
+        code: OTP_CODE,
+        expiresAt: Date.now() + OTP_TTL_MS,
+      });
+      return { requestId, expiresIn: OTP_TTL_MS / 1000, demoCode: OTP_CODE };
+    });
+  },
+
+  setPassword(input: PasswordChangeInput): MaybePromise<void> {
+    return withScenario(() => {
+      if (!input.password) throw new Error("auth: invalid_password");
+      const account = requireAccount(input.phone);
+      const request = readJson<PasswordOtpRecord | null>("passwordOtpRequest", null);
+      if (!request || request.requestId !== input.requestId
+        || request.phone !== normalizePhone(input.phone) || request.code !== input.code.trim()
+        || request.expiresAt <= Date.now()) {
+        throw new Error("auth: invalid_otp");
+      }
+      if (account.password && account.password !== input.currentPassword) {
+        throw new Error("auth: invalid_credentials");
+      }
+      saveMockAccount({ ...account, password: input.password });
+      writeJson("passwordOtpRequest", null);
     });
   },
 
   logout(): MaybePromise<void> {
     return withScenario(() => {
       writeJson("otpRequest", null);
+      writeJson("passwordOtpRequest", null);
     });
   },
 };

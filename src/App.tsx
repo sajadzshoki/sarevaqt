@@ -233,7 +233,7 @@ function AppShell() {
               <Route path="/profile/content/:slug" element={<ContentScreen />} />
               <Route element={<ProtectedLayout />}>
                 <Route path="/appointments" element={<AppointmentsScreen />} />
-                <Route path="/profile" element={<ProfileScreen theme={theme} />} />
+                <Route path="/profile" element={<ProfileScreen theme={theme} onToggleTheme={toggleTheme} />} />
                 <Route path="/profile/notifications" element={<NotificationsScreen />} />
                 <Route path="/profile/favorites" element={<FavoritesScreen />} />
                 <Route path="/profile/reviews" element={<ReviewsScreen />} />
@@ -241,10 +241,7 @@ function AppShell() {
                 <Route path="/profile/location" element={<LocationScreen />} />
                 <Route path="/profile/whats-new" element={<WhatsNewScreen />} />
                 <Route path="/profile/feedback" element={<FeedbackScreen />} />
-                <Route
-                  path="/settings"
-                  element={<SettingsScreen theme={theme} onToggleTheme={toggleTheme} />}
-                />
+                <Route path="/settings" element={<SettingsScreen />} />
               </Route>
             </Route>
             <Route element={<BusinessManagementLayout />}>

@@ -8,7 +8,7 @@ import { sortByDistance } from "@/lib/distance";
 import { projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
 import { isBusinessVisible } from "@/lib/businessStatus";
 import { categoriesForDiscovery, normalizeCategory } from "@/lib/categoryPresentation";
-import type { BusinessMode, BusinessSummary, DiscoveryFilters, DiscoveryResult, HomeData } from "@/types/models";
+import type { BusinessMode, BusinessSummary, Category, DiscoveryFilters, DiscoveryResult, HomeData, Neighborhood } from "@/types/models";
 
 type DirectoryBusiness = BusinessSummary & {
   cityId: string;
@@ -18,11 +18,43 @@ type DirectoryBusiness = BusinessSummary & {
   mode: BusinessMode;
 };
 
+const covers = ["/media/businesses/aria-cover.jpg", "/media/businesses/sportlife-cover.jpg"];
+const logos = ["/media/businesses/aria-logo.png", "/media/businesses/sportlife-logo.png", "/media/businesses/healthplus-logo.png"];
+
+/** A read-only customer-list cohort used only by paginated discovery requests. */
+function paginatedCohort(cityId: string, categories: Category[], neighborhoods: Neighborhood[]): DirectoryBusiness[] {
+  const availableCategories = categories.filter((category) => category.id !== "all" && category.active !== false);
+  const categoryIds = availableCategories.length ? availableCategories.map((category) => category.id) : ["health"];
+  const neighborhoodIds = neighborhoods.length ? neighborhoods.map((neighborhood) => neighborhood.id) : [`${cityId}-central`];
+  return Array.from({ length: 48 }, (_, index): DirectoryBusiness => ({
+    id: `mock-${cityId}-${String(index + 1).padStart(2, "0")}`,
+    name: `کسب‌وکار نمونه ${index + 1}`,
+    coverUrl: covers[index % covers.length] ?? covers[0]!,
+    logoUrl: logos[index % logos.length],
+    rating: Number((3.9 + (index % 10) * 0.1).toFixed(1)),
+    reviewCount: 12 + index * 2,
+    distanceKm: Number((1.2 + (index % 12) * 0.8).toFixed(1)),
+    isFavorite: false,
+    hasDetail: false,
+    cityId,
+    neighborhoodId: neighborhoodIds[index % neighborhoodIds.length] ?? `${cityId}-central`,
+    categoryId: categoryIds[index % categoryIds.length] ?? "health",
+    serviceNames: ["خدمات نوبت‌دهی", "مشاوره و رزرو"],
+    mode: "booking",
+    isVerified: false,
+    isOpen: index % 7 !== 0,
+    amenities: index % 3 === 0 ? ["online_booking", "wifi"] : ["online_booking"],
+    lat: 35.7 + index * 0.001,
+    lng: 51.4 + index * 0.001,
+  }));
+}
+
 /** Small typed directory used by the customer discovery screen and mock API. */
 export const mockDiscoveryService = {
   search(filters: DiscoveryFilters): DiscoveryResult {
     const details = listBusinessDetails();
     const categories = readAdminCategories();
+    const locations = readAdminLocations();
     const seedSource: DirectoryBusiness[] = (directory as DirectoryBusiness[]).map((item) => {
       const detail = details.find((business) => business.id === item.id);
       const mode = readBusinessMode(item.id, detail?.mode ?? item.mode ?? "booking");
@@ -84,7 +116,12 @@ export const mockDiscoveryService = {
         lat: detail.lat,
         lng: detail.lng,
       }));
-    const source = [...seedSource, ...generatedSource, ...customSource];
+    const demoSource = filters.limit == null ? [] : paginatedCohort(
+      filters.cityId,
+      categories,
+      locations.neighborhoods.filter((item) => item.cityId === filters.cityId && item.active !== false),
+    );
+    const source = [...seedSource, ...demoSource, ...generatedSource, ...customSource];
     const query = filters.query?.trim().toLocaleLowerCase("fa") ?? "";
     const mode = filters.mode ?? (filters.onlineBooking ? "booking" : undefined);
     let businesses = source
@@ -100,27 +137,27 @@ export const mockDiscoveryService = {
       .filter((item) => !filters.open || item.isOpen === true)
       .filter((item) => !filters.amenities?.length
         || filters.amenities.every((key) => item.amenities?.includes(key) === true))
-      .filter((item) => !query || `${item.name} ${item.serviceNames.join(" ")}`.toLocaleLowerCase("fa").includes(query))
-      .map((item) => ({
-        ...item,
-        isFavorite: item.isFavorite ?? false,
-        mode: readBusinessMode(item.id, item.mode),
-      }));
+      .filter((item) => !query || `${item.name} ${item.serviceNames.join(" ")}`.toLocaleLowerCase("fa").includes(query));
     if (filters.sort === "distance" && filters.lat != null && filters.lng != null) {
       businesses = sortByDistance(businesses, { lat: filters.lat, lng: filters.lng });
     } else {
       businesses.sort((a, b) => b.rating - a.rating || (b.reviewCount ?? 0) - (a.reviewCount ?? 0));
     }
+    const total = businesses.length;
+    const offset = Math.max(0, Math.floor(filters.offset ?? 0));
+    const limit = filters.limit == null ? undefined : Math.max(1, Math.floor(filters.limit));
+    const page = limit == null ? businesses : businesses.slice(offset, offset + limit);
     const allCategory = (home as HomeData).categories.find((item) => item.id === "all");
     return {
       categories: categoriesForDiscovery([
         ...(allCategory ? [normalizeCategory(allCategory, 0)] : []),
         ...categories,
       ]),
-      neighborhoods: readAdminLocations().neighborhoods.filter((item) =>
+      neighborhoods: locations.neighborhoods.filter((item) =>
         item.cityId === filters.cityId && item.active !== false),
       // Sort with the internal coordinates first, then return only public summary fields.
-      businesses: businesses.map(projectBusinessSummaryPrivacy),
+      businesses: page.map(projectBusinessSummaryPrivacy),
+      ...(limit == null ? {} : { total, offset, limit, hasMore: offset + page.length < total }),
     };
   },
 };
