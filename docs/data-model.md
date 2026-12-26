@@ -45,7 +45,7 @@ Notification: Event → Template → Recipients → Notification (delivery log)
 | **Package / BusinessPackage** | definition `id`, `name`, `price`, `durationDays`, generic `limits` (e.g. `maxServices`), `featureFlags`, `active`, `createdAt`; assignment adds `businessId`, `packageId`, `packageName?`/`packagePrice?` snapshots, optional `saleKey`, `status` (active \| expired), `expiresAt`, `createdAt`. No definitions are seeded; final contents remain OQ-17 (D56) |
 | **Entitlements** | `businessId`, active `assignments`, additive `features`, merged `limits`; built by the central entitlement helper (D59) |
 | **FinanceData** | booking totals plus **`packageSales`** (positive absolute package-sale reporting total), `entries` (signed ledger rows) |
-| **LedgerEntry** | `id`, `bookingId?`, `businessId`, `packageId?`, `type` (see enums), `amount` (signed Toman from the business perspective; package purchase is negative), `status` (`pending` \| `settled`), `createdAt` — the FIN-7 ledger: online payment, commission, business share, refunds, package sales, settlement status |
+| **LedgerEntry** | `id`, `bookingId?`, `businessId`, `packageId?`, `type` (see enums), `amount` (signed Toman from the business perspective; package purchase is negative), `status` (`pending` \| `settled`), `createdAt` — ledger rows cover online payment, commission, business share, refunds and package sales. Current mock writers emit `settled` and the UI displays that status; no pending-to-settled transition workflow is implemented, so FIN-7 remains open |
 | **Notification** | `id`, `event`, `templateId`, `recipients[]`, `payload`, `readAt?`, `createdAt` |
 
 ### Business-mode fields

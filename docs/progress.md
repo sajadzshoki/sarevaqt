@@ -1,13 +1,32 @@
 # Progress
 
-**Phase:** 6(c) — mobile groups A–D complete; Phase 5/6 roadmap audit remains.
-Phase 5, Phase 6(a), Phase 6(b), and the pre-Phase-5 customer refinements remain complete. The
-approved mobile UI lock and admin desktop are preserved. The real API-server contract and Phase 7
-notifications are separate work; OQ-17 final package contents and the price/duration matrix remain
-undecided.
+**Phase:** 6(c) — mobile groups A–D complete; Phase 5/6 mock audit recorded; Phase 7 not started.
+The roadmap now distinguishes verified mock workflows from open items instead of treating whole
+BIZ/ADM/FIN groups as complete. The approved mobile UI lock and admin desktop are preserved. The
+real API-server contract and Phase 7 notifications are separate work; OQ-17 final package contents
+and the price/duration matrix remain undecided, and OQ-23 server-side privacy enforcement remains open.
 
 ## Changes (newest on top)
 
+- 2026-12-24 — Focused Phase 5/6 implementation audit (mock/browser scope only): split the roadmap
+  into per-ID statuses and verified owner service/schedule/staff/payment writes, manual booking and
+  customer/finance workflows, staff own-only authorization, admin dual-factor authorization, and
+  admin location/policy/booking/finance persistence. Current browser regressions include
+  `PHASE5_6_AUDIT_OK`, `PHASE5_6_STATES_AUDIT_OK`, `AUDIT_OWNER_LOCATION_CONTRACT_OK`,
+  `AUDIT_ADMIN_LOCATION_POLICY_FINANCE_CONTRACTS_OK`, `AUDIT_PAYMENT_MODE_WRITES_OK`,
+  `PHASE4_BUSINESS_OK`, `PHASE5A_WORKFLOWS_OK`, `PHASE5B_STAFF_OK`, `PHASE5B_SHOWCASE_OK`,
+  `PHASE4_APPOINTMENTS_OK`, `PHASE5B_FINAL_OK`, and `PHASE6A_DATA_STATES_OK`. Light/dark management,
+  showcase, dashboard, and admin scenario matrices also passed (`AUDIT_MANAGEMENT_*`,
+  `AUDIT_SHOWCASE_*`, `AUDIT_DASHBOARD_*`, and `AUDIT_ADMIN_LIGHT_OK`/`AUDIT_ADMIN_DARK_OK`).
+  The audit does not claim real API-server behavior. Remaining roadmap gaps are explicit: BIZ-1/2/3
+  creation and owner location editing; empty service/schedule/staff collection states for BIZ-4..9;
+  the distinct BIZ-7b quick-entry workflow; BIZ-20 and FIN-1/2 nested customer/finance errors render
+  through `EmptyState` without retry; ADM-2 is not complete all-data management; and FIN-7 has ledger
+  status display but no settlement-transition workflow. BIZ-10/10b are checked for their verified
+  appointment/authorization scope, not as a claim that the staff list/schedule empty states are complete.
+  FIN-3 is checked independently for the dashboard trend and its states. BIZ-15 and all Phase 7 work
+  remain untouched; OQ-23 and OQ-17 remain open. Final gates passed: TypeScript, full ESLint,
+  20 Vitest files / 77 tests, production build, and preview build.
 - 2026-12-24 — Phase 6(c) group D, shared mobile refinements: added deterministic per-user
   gradient avatar fallbacks with the first name character or phone digit, shared by Profile,
   reviews, appointments and customer rows; enhanced the existing Jalali `DatePicker` with direct
@@ -16,7 +35,7 @@ undecided.
   leaving the separate admin desktop width unchanged. Verification: TypeScript, full ESLint,
   20 Vitest files / 77 tests, both production and preview builds, `PHASE6D_AVATAR_OK`,
   `PHASE6D_PHONE_AVATAR_OK`, `PHASE6D_DATEPICKER_OK`, `PHASE6D_MANAGEMENT_DATE_OK`, and
-  `PHASE6D_WIDTH_AND_ADMIN_OK`. Phase 5/6 roadmap checkboxes remain subject to the focused audit.
+  `PHASE6D_WIDTH_AND_ADMIN_OK`. The subsequent focused Phase 5/6 audit is recorded above.
 - 2026-12-24 — Phase 6(c) group C, search filters: added a draft-based full-screen scalable sheet
   for query, neighborhood, category, mode, rating, review count, verified/open status, amenities and
   sort; removable active-filter chips with count and clear-all; URL parsing/serialization with legacy

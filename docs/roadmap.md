@@ -49,22 +49,45 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 
 ## Phase 5 — business and staff
 
-- [ ] BIZ-1, BIZ-2, BIZ-3
-- [ ] BIZ-4, BIZ-5, BIZ-6
-- [ ] BIZ-7, BIZ-7b
-- [ ] BIZ-8
-- [ ] BIZ-9, BIZ-10, BIZ-10b
-- [x] BIZ-11, BIZ-12, BIZ-13, BIZ-14
+- [ ] BIZ-1 — direct owner creation is not implemented; onboarding reuses the seeded business
+- [ ] BIZ-2 — name/category/address/phone editing is verified, but full business/location editing is not
+- [ ] BIZ-3 — owner province/city/neighborhood selection and map-pin editing are not exposed
+- [ ] BIZ-4 — service create/edit/active writes are verified; the empty service-list state remains open
+- [ ] BIZ-5 — duration writes are verified; the service-list empty-state gap remains
+- [ ] BIZ-6 — price writes are verified; the service-list empty-state gap remains
+- [ ] BIZ-7 — schedule writes are verified; the empty schedule-list state remains open
+- [ ] BIZ-7b — the basic weekday/start/end editor is verified; no distinct quick-entry workflow is verified
+- [ ] BIZ-8 — percent/fixed deposit writes are verified; the service-list empty-state gap remains
+- [ ] BIZ-9 — staff create/edit/active/capability writes are verified; the empty staff-list state remains open
+- [x] BIZ-10 — own-staff manual booking and status workflows are verified
+- [x] BIZ-10b — own-only payload and write authorization is verified
+- [x] BIZ-11 — today’s appointment counts and customer rows are verified
+- [x] BIZ-12 — booking status display and transitions are verified
+- [x] BIZ-13 — in-panel appointment handling is verified
+- [x] BIZ-14 — manual business/staff booking with overlap checks is verified
 - [ ] BIZ-15 — booking notifications remain Phase 7 event-driven design work
-- [x] BIZ-17 — customer showcase presentation
-- [x] BIZ-18, BIZ-20 (showcase panel and manual customer reviews)
-- [x] FIN-1, FIN-2, FIN-3
+- [x] BIZ-17 — customer showcase presentation is verified in both themes
+- [x] BIZ-18 — showcase panel hiding and optional catalog behavior are verified in both themes
+- [ ] BIZ-20 — manual add/review flow is verified; the nested customer-list error lacks retry
+- [ ] FIN-1 — payment/ledger reporting is verified; the nested finance error lacks retry
+- [ ] FIN-2 — month/all-time reporting is verified; the nested finance error gap remains
+- [x] FIN-3 — dashboard income/trend presentation is verified in both themes and normal/empty/error/slow states
 
 ## Phase 6 — admin
 
-- [ ] ADM-1, ADM-2, ADM-3, ADM-4, ADM-5, ADM-6
-- [ ] ADM-7, ADM-8, ADM-9
-- [ ] FIN-4, FIN-5, FIN-6, FIN-7
+- [x] ADM-1 — the authenticated desktop admin shell is verified
+- [ ] ADM-2 — business/user/location/category/booking/policy management is partial, not complete all-data management
+- [x] ADM-3 — province/city/neighborhood create/edit/active hierarchy is verified
+- [x] ADM-4 — business listing and management rows are verified
+- [x] ADM-5 — aggregate and per-business finance reporting is verified
+- [x] ADM-6 — deposit commission defaults/overrides and ledger allocation are verified
+- [x] ADM-7 — cancellation policy editing and new-booking snapshots are verified
+- [x] ADM-8 — platform commission default and per-business override are verified
+- [x] ADM-9 — percent/fixed limits and service/booking validation are verified
+- [x] FIN-4 — per-business and platform finance totals are verified
+- [x] FIN-5 — deposit commission and proportional refund reversal are verified
+- [x] FIN-6 — month/all-time finance reporting is verified
+- [ ] FIN-7 — ledger rows/status display exist, but no settlement-transition workflow is implemented
 - [x] CMP-1, CMP-2, CMP-3, CMP-4
 - [x] PKG-1, PKG-2, PKG-3, PKG-4
 

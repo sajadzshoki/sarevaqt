@@ -183,5 +183,7 @@ Refund math (only the aggregate booking deposit is included):
   a missing numeric limit is unrestricted. Final package contents and the price/duration matrix
   remain OQ-17.
 - Everything lands in the **ledger** (FIN-7): online payment, commission (+ reversals), business
-  share, refunds, package sales, settlement status. A package purchase is a negative business
-  ledger amount; `FinanceData.packageSales` reports its positive absolute total (D58).
+  share, refunds and package sales. Entries carry a `pending`/`settled` status, but current mock
+  writers emit `settled` and the UI only displays it; no settlement-transition workflow is implemented.
+  A package purchase is a negative business ledger amount; `FinanceData.packageSales` reports its
+  positive absolute total (D58).
