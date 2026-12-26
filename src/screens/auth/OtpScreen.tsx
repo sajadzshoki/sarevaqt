@@ -72,7 +72,7 @@ export function OtpScreen() {
 
   return (
     <section className="flex flex-col gap-5">
-      <PageHeader title={t("auth.otpTitle")} onBack={goBack} titleClassName="text-center" />
+      <PageHeader title={t("auth.otpTitle")} onBack={goBack} showNotifications={false} titleClassName="text-center" />
       <div className="flex flex-col items-center gap-3 text-center">
         <Logo />
         <span className="rounded-full bg-surface-2 p-3 text-primary"><IconMessageCircle className="icon-lg" aria-hidden="true" /></span>

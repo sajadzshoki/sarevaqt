@@ -55,7 +55,7 @@ export function LoginScreen() {
 
   return (
     <section className="flex flex-col gap-5">
-      <PageHeader title={t("auth.loginTitle")} onBack={goBack} titleClassName="text-center" />
+      <PageHeader title={t("auth.loginTitle")} onBack={goBack} showNotifications={false} titleClassName="text-center" />
       <div className="flex justify-center"><Logo /></div>
       <form className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 shadow-card" onSubmit={submit}>
         <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("auth.loginMethod")}>

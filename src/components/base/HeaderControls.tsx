@@ -1,10 +1,11 @@
-import { IconBell, IconBriefcase, IconUser, IconUsers } from "@tabler/icons-react";
+import { IconBell, IconBriefcase, IconMoon, IconSun, IconUser, IconUsers } from "@tabler/icons-react";
 import { useLocation, useNavigate } from "react-router";
 import { IconButton } from "@/components/base/IconButton";
 import { useSession } from "@/composables/session";
 import { useNotifications } from "@/composables/useNotifications";
 import { t } from "@/i18n";
 import { loginPath } from "@/lib/routes";
+import { useTheme } from "@/lib/useTheme";
 import { cn } from "@/utils/cn";
 
 interface NotificationsButtonProps {
@@ -28,6 +29,28 @@ export function NotificationsButton({ dot = false, overPhoto = false, onSurface 
       onClick={() => navigate(session.userId ? target : loginPath(target))}
     >
       <IconBell className="icon-lg" aria-hidden="true" />
+    </IconButton>
+  );
+}
+
+interface ThemeToggleProps {
+  overPhoto?: boolean;
+  onSurface?: boolean;
+}
+
+/** Shared light/dark control; the external store keeps all header instances in sync. */
+export function ThemeToggleButton({ overPhoto = false, onSurface = false }: ThemeToggleProps) {
+  const [theme, toggleTheme] = useTheme();
+  const dark = theme === "dark";
+  return (
+    <IconButton
+      label={dark ? t("header.lightTheme") : t("header.darkTheme")}
+      variant={overPhoto ? "scrim" : "plain"}
+      onSurface={onSurface}
+      onClick={toggleTheme}
+      aria-pressed={dark}
+    >
+      {dark ? <IconSun className="icon-lg" aria-hidden="true" /> : <IconMoon className="icon-lg" aria-hidden="true" />}
     </IconButton>
   );
 }

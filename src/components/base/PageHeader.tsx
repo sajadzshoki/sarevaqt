@@ -1,7 +1,7 @@
 import { IconArrowRight } from "@tabler/icons-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { IconButton } from "@/components/base/IconButton";
-import { NotificationsButton, RoleSwitch } from "@/components/base/HeaderControls";
+import { NotificationsButton, RoleSwitch, ThemeToggleButton } from "@/components/base/HeaderControls";
 import { t } from "@/i18n";
 import { useScrolledPast } from "@/lib/useScrolledPast";
 import { cn } from "@/utils/cn";
@@ -22,6 +22,7 @@ interface PageHeaderProps {
   /** The cover owns its sentinel; other headers use the shared top-of-page sentinel. */
   scrolled?: boolean;
   notificationDot?: boolean;
+  showNotifications?: boolean;
   titleClassName?: string;
   className?: string;
 }
@@ -46,11 +47,14 @@ export function PageHeader({
   home = false,
   scrolled,
   notificationDot = false,
+  showNotifications = true,
   titleClassName,
   className,
 }: PageHeaderProps) {
   const [sentinelRef, observedScrolled] = useScrolledPast<HTMLSpanElement>();
   const [logoOffset, setLogoOffset] = useState(0);
+  const homeBarRef = useRef<HTMLDivElement>(null);
+  const homeLogoRef = useRef<HTMLDivElement>(null);
   const glass = scrolled ?? observedScrolled;
   const coverTitle = overlay && typeof title === "string";
 
@@ -59,15 +63,23 @@ export function PageHeader({
     let frame = 0;
     const update = () => {
       frame = 0;
-      setLogoOffset(Math.min(window.scrollY / 120, 1) * 56);
+      const bar = homeBarRef.current;
+      const logo = homeLogoRef.current;
+      if (!bar || !logo) return;
+      // The logo starts centered and finishes flush with the physical right
+      // page-padding edge. Measure instead of using a small hard-coded nudge.
+      const distance = Math.max(0, (bar.clientWidth - logo.offsetWidth) / 2);
+      setLogoOffset(Math.min(window.scrollY / 160, 1) * distance);
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
     };
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
     return () => {
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, [home]);
@@ -87,7 +99,8 @@ export function PageHeader({
   const trailingContent = accessoryContent(trailing, glass);
   const controls = (
     <span className="flex shrink-0 items-center gap-1">
-      <NotificationsButton dot={notificationDot} overPhoto={overlay} onSurface={glass} />
+      {showNotifications ? <NotificationsButton dot={notificationDot} overPhoto={overlay} onSurface={glass} /> : null}
+      <ThemeToggleButton overPhoto={overlay} onSurface={glass} />
       <RoleSwitch overPhoto={overlay} onSurface={glass} />
       {trailingContent ? <span className="flex items-center">{trailingContent}</span> : null}
     </span>
@@ -117,9 +130,11 @@ export function PageHeader({
         <header className={cn("sticky top-0 z-30 -mx-4", className)}>
           {glassLayer}
           <div className="relative px-4 pb-3 pt-safe">
-            <div className="relative flex min-h-12 items-center">
+            <div ref={homeBarRef} className="relative flex min-h-12 items-center">
               <div className="absolute end-0 flex items-center">{controls}</div>
               <div
+                ref={homeLogoRef}
+                data-home-logo
                 className="mx-auto will-change-transform"
                 style={{
                   transform: `translateX(${logoOffset}px)`,

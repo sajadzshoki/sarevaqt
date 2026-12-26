@@ -6,7 +6,9 @@
     "roleSwitch": "تغییر بین اپ مشتری و پنل کسب‌وکار",
     "roleCustomer": "اپ مشتری",
     "roleBusiness": "پنل کسب‌وکار",
-    "roleStaff": "پنل همکار"
+    "roleStaff": "پنل همکار",
+    "lightTheme": "تغییر به تم روشن",
+    "darkTheme": "تغییر به تم تیره"
   },
   "common": {
     "notifications": "اعلان‌ها",

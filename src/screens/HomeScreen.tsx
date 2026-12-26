@@ -134,9 +134,9 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
           notificationDot={hasUnread}
         />
 
-        {/* As in the reference: illustration on the right, headline hugging the left edge. */}
-        <section className="enter enter-1 relative isolate flex flex-row-reverse items-center gap-2">
-          <div className="min-w-0 flex-1 text-end">
+        {/* Physical layout: headline on the right, calendar illustration on the left. */}
+        <section className="enter enter-1 relative isolate flex flex-row items-center gap-2">
+          <div className="min-w-0 flex-1 text-start">
             <h1 className="text-hero text-text">
               {t("home.hero.line1")}
               <br />
