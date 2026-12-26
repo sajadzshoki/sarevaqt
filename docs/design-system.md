@@ -139,11 +139,13 @@ tightens so nothing truncates at 360px.
 
 ## 6. Typography
 
-Vazirmatn variable, self-hosted. Each utility sets size, line-height and weight.
+Vazirmatn variable, self-hosted. Each utility sets size, line-height and weight. The customer hero
+additionally uses the self-hosted OFL Lalezar display face through `font-display`.
 
 | Utility | Size / weight | Line height | Used for |
 | --- | --- | --- | --- |
 | `text-hero` | 24 / 800 | 1.5 | Home headline |
+| `text-display-hero` | 36 / 400 | 1.35 | Lalezar customer hero |
 | `text-title` | 20 / 800 | 1.5 | page titles, business name, logo word |
 | `text-section` | 16 / 700 | 1.5 | section titles, CTA label |
 | `text-body` | 14 / 400 | 1.8 | body copy; add `font-bold` for row titles |
@@ -374,7 +376,8 @@ present in Phase 1.
 - The customer hero uses the bundled, unmodified Lalezar Arabic/Latin WOFF2 files and their SIL OFL
   license under `src/assets/fonts/lalezar/`; `--font-display` and `text-display-hero` are documented
   type tokens. No runtime font CDN is required.
-- `SectionHeader` may receive category artwork through `iconImageUrl`; the best-in-category rows use
+- `SectionHeader` may receive category artwork through `imageUrl`; the best-in-category rows use
   the category PNG/fallback instead of a star. Quick-action tiles may use distinct category tones.
 - Shared `Input` supplies a Persian fallback placeholder derived from its label when no placeholder
-  is supplied. Raw text inputs/textareas use the same fallback; non-text input types are excluded.
+  is supplied. Raw text inputs/textareas and OTP boxes have explicit Persian placeholders;
+  checkbox, hidden, file and other non-text input types are excluded.

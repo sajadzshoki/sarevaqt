@@ -9,9 +9,19 @@ as front-end decisions only; no native Android distribution or backend implement
 
 ## Changes (newest on top)
 
-- 2026-12-24 — B–D UI audit documented before implementation. Group A remains closed at commit
-  `37e0048`; B–D are pending and will be committed separately with docs-first updates. No real
-  backend atomicity, payments, publication, legal deployment, or physical-device verification is claimed.
+- 2026-12-24 — B–D UI audit follow-up implemented in separate B/C/D commits after the docs-first
+  scope update; Group A remains closed at commit `37e0048`. B adds scoped weekday schedule/break
+  drafts, staff service selection, owner invitation/resend/cancel and OTP acceptance, settings and
+  management/create-business UI. C adds the self-hosted Lalezar hero and category artwork, 15-item
+  discovery pages with return state, and profile theme/logout/password OTP. D adds Persian
+  placeholders to shared and raw text inputs. Browser checks covered loaded artwork/font, 15 → 30
+  search items and return state, theme/logout/OTP, invitation acceptance, business creation and
+  schedule break dirty state. Final gates passed: TypeScript, focused ESLint for changed non-legacy
+  files, **42 Vitest files / 164 tests**, API/Myket/Bazaar/preview builds and `git diff --check`.
+  The two legacy raw admin files retain their pre-existing lint debt; full-repository ESLint was not
+  rerun. Verification screenshots/logs remain untracked under `artifacts/`. No real backend
+  atomicity, real payments, publication, legal/public deployment, store accounts, or physical-device
+  verification is claimed; master merge remains separate.
 
 - 2026-12-24 — Group A booking availability: documented and implemented weekday hours with contained
   non-overlapping breaks, staff schedules that replace business hours, full-duration half-open interval

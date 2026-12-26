@@ -509,8 +509,9 @@ Each decision: date, decision, reason. Visual decisions live in
   acceptance alone activates the record and links the account. Resend/cancel never grants access.
   Real SMS delivery and server-side invitation enforcement remain backend work.
 - **D102 — Discovery paging and return state.** Search requests 15-item pages with a 500ms mock
-  loader. URL filters identify the result cache; session storage preserves loaded pages and scroll
-  for the same filter key on return. Existing unpaginated service consumers remain supported.
+  loader. URL filters identify a route-local result cache; loaded pages and scroll are preserved
+  for the same filter key when returning from a detail route. Existing unpaginated service consumers
+  remain supported; a full browser restart is not a persistence guarantee.
 - **D103 — Customer polish and form safety.** Lalezar is self-hosted under OFL; profile theme changes
   are direct, logout requires confirmation, and password setup/change verifies a dedicated OTP on the
   same page. Shared Persian placeholder fallback covers text inputs without adding placeholders to

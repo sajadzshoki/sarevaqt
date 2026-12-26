@@ -101,7 +101,7 @@ in both themes, typecheck/lint/build (and its tests, where they exist) pass, and
 
 ## B–D UI audit follow-up (2026-12-24)
 
-- [ ] B — weekday schedule/cards/breaks/sticky save, staff invitations and OTP lifecycle, service multi-select, settings/dashboard/create-business UI
-- [ ] C — customer hero/font/category artwork/search header, 15-item infinite scroll and return state, profile theme/logout/password OTP
-- [ ] D — meaningful Persian placeholders in shared and raw text inputs
+- [x] B — weekday schedule/cards/breaks/sticky save, staff invitations and OTP lifecycle, service multi-select, settings/dashboard/create-business UI
+- [x] C — customer hero/font/category artwork/search header, 15-item infinite scroll and return state, profile theme/logout/password OTP
+- [x] D — meaningful Persian placeholders in shared and raw text inputs
 - [ ] Final verification, push, and merge of this branch into `master`; no real backend/payment/deployment/device claim
