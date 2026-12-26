@@ -59,11 +59,33 @@ export interface BusinessService {
   getBusinessDetail(id: string): MaybePromise<BusinessDetail | null>;
 }
 
+export interface CreateBusinessInput {
+  name: string;
+  category: string;
+  address: string;
+  phone: string;
+  provinceId: string;
+  cityId: string;
+  neighborhoodId: string;
+  mapPin: string;
+  addressText?: string;
+  lat: number;
+  lng: number;
+  mode?: BusinessMode;
+}
+
 export interface BusinessUpdateInput {
   name?: string;
   category?: string;
   address?: string;
   phone?: string;
+  provinceId?: string;
+  cityId?: string;
+  neighborhoodId?: string;
+  mapPin?: string;
+  addressText?: string;
+  lat?: number | null;
+  lng?: number | null;
   bookingHorizonDays?: number;
   commissionRate?: number;
 }
@@ -111,6 +133,7 @@ export interface AddBusinessCustomerInput {
 }
 
 export interface BusinessManagementService {
+  createBusiness(input: CreateBusinessInput): MaybePromise<BusinessDetail>;
   getBusiness(businessId: string): MaybePromise<BusinessDetail>;
   updateBusiness(businessId: string, input: BusinessUpdateInput): MaybePromise<BusinessDetail>;
   saveService(businessId: string, input: ServiceInput): MaybePromise<BusinessDetail>;
@@ -176,6 +199,7 @@ export interface SessionService {
 }
 
 export interface LocationService {
+  listProvinces(): MaybePromise<Province[]>;
   listCities(): MaybePromise<City[]>;
   listNeighborhoods(cityId: string): MaybePromise<Neighborhood[]>;
 }

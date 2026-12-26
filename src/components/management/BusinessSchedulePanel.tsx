@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
+import { EmptyState } from "@/components/base/EmptyState";
 import { Input } from "@/components/base/Input";
 import { ListRow } from "@/components/base/ListRow";
 import { Select } from "@/components/base/Select";
@@ -34,9 +35,16 @@ function ScheduleForm({ business, onSaved }: { business: BusinessDetail; onSaved
   const [end, setEnd] = useState("20:00");
   const [staffId, setStaffId] = useState(initialStaffId);
   const [active, setActive] = useState(true);
+  const [quickDays, setQuickDays] = useState<number[]>([0]);
+  const [quickStart, setQuickStart] = useState("10:00");
+  const [quickEnd, setQuickEnd] = useState("20:00");
+  const [quickStaffId, setQuickStaffId] = useState(initialStaffId);
+  const [quickSaving, setQuickSaving] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [quickError, setQuickError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [quickSaved, setQuickSaved] = useState(false);
 
   const reset = () => {
     setEditingId(null);
@@ -81,7 +89,45 @@ function ScheduleForm({ business, onSaved }: { business: BusinessDetail; onSaved
     }
   };
 
+  const quickSave = async () => {
+    setQuickError("");
+    setQuickSaved(false);
+    if (quickDays.length === 0) {
+      setQuickError(t("frontend.business.quickSelectDay"));
+      return;
+    }
+    setQuickSaving(true);
+    try {
+      let detail = business;
+      for (const day of quickDays) {
+        const assignedStaffId = quickStaffId === "any" ? undefined : quickStaffId;
+        const existing = (business.scheduleRules ?? []).find((rule) =>
+          rule.weekday === day && (rule.staffId ?? undefined) === assignedStaffId);
+        detail = await businessManagementService.saveSchedule(business.id, {
+          id: existing?.id,
+          weekday: day,
+          startMinute: timeToMinutes(quickStart),
+          endMinute: timeToMinutes(quickEnd),
+          staffId: assignedStaffId,
+          active: true,
+        });
+      }
+      onSaved(detail);
+      setQuickSaved(true);
+      setQuickDays([0]);
+    } catch {
+      setQuickError(t("manage.panel.error"));
+    } finally {
+      setQuickSaving(false);
+    }
+  };
+
   const canSave = canCreateSchedule(business, session, staffId === "any" ? undefined : staffId);
+  const canQuickSave = canCreateSchedule(business, session, quickStaffId === "any" ? undefined : quickStaffId);
+  const staffOptions = [
+    ...(!staffOnly ? [{ value: "any", label: t("manage.panel.businessWide") }] : []),
+    ...ownStaff.map((staff) => ({ value: staff.id, label: staff.name })),
+  ];
 
   const toggle = async (rule: ScheduleRule) => {
     setError("");
@@ -103,6 +149,43 @@ function ScheduleForm({ business, onSaved }: { business: BusinessDetail; onSaved
   return (
     <div className="flex flex-col gap-4">
       <Card className="flex flex-col gap-3 p-4">
+        <h2 className="text-section text-text">{t("frontend.business.quickSchedule")}</h2>
+        <p className="text-small text-text-muted">{t("frontend.business.quickScheduleHint")}</p>
+        <fieldset>
+          <legend className="mb-2 text-small text-text-muted">{t("frontend.business.quickDays")}</legend>
+          <div className="grid grid-cols-2 gap-2 xs:grid-cols-4">
+            {weekdayKeys.map((key, index) => (
+              <label key={key} className="flex min-h-11 items-center gap-2 text-small text-text">
+                <input
+                  type="checkbox"
+                  checked={quickDays.includes(index)}
+                  onChange={() => setQuickDays((current) => current.includes(index)
+                    ? current.filter((day) => day !== index)
+                    : [...current, index])}
+                />
+                {t(key)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="grid grid-cols-2 gap-3">
+          <Input label={t("frontend.business.quickStart")} type="time" value={quickStart} onChange={(event) => setQuickStart(event.target.value)} />
+          <Input label={t("frontend.business.quickEnd")} type="time" value={quickEnd} onChange={(event) => setQuickEnd(event.target.value)} />
+        </div>
+        <Select
+          label={t("manage.panel.scheduleStaff")}
+          value={quickStaffId}
+          options={staffOptions}
+          onChange={setQuickStaffId}
+        />
+        {quickError ? <p role="alert" className="text-small text-danger">{quickError}</p> : null}
+        {quickSaved ? <p role="status" className="text-small text-success">{t("frontend.business.quickAdded")}</p> : null}
+        <Button onClick={quickSave} disabled={quickSaving || !canQuickSave}>
+          {quickSaving ? t("common.loading") : t("frontend.business.quickAdd")}
+        </Button>
+      </Card>
+
+      <Card className="flex flex-col gap-3 p-4">
         <h2 className="text-section text-text">{t(editingId ? "manage.panel.editSchedule" : "manage.panel.newSchedule")}</h2>
         <Select
           label={t("manage.panel.weekday")}
@@ -117,10 +200,7 @@ function ScheduleForm({ business, onSaved }: { business: BusinessDetail; onSaved
         <Select
           label={t("manage.panel.scheduleStaff")}
           value={staffId}
-          options={[
-            ...(!staffOnly ? [{ value: "any", label: t("manage.panel.businessWide") }] : []),
-            ...ownStaff.map((staff) => ({ value: staff.id, label: staff.name })),
-          ]}
+          options={staffOptions}
           onChange={setStaffId}
         />
         <label className="flex items-center gap-2 text-small text-text">
@@ -134,20 +214,23 @@ function ScheduleForm({ business, onSaved }: { business: BusinessDetail; onSaved
           {editingId ? <Button variant="soft" onClick={reset}>{t("common.cancel")}</Button> : null}
         </div>
       </Card>
-      <ul className="flex flex-col gap-2" aria-label={t("manage.panel.scheduleTitle")}>
-        {(business.scheduleRules ?? []).map((rule) => (
-          <li key={rule.id}>
-            <ListRow
-              title={t(weekdayKeys[rule.weekday] ?? "ui.weekdays.saturday")}
-              subtitle={`${minutesToTime(rule.startMinute)} – ${minutesToTime(rule.endMinute)}${rule.staffId ? ` · ${(business.staff ?? []).find((staff) => staff.id === rule.staffId)?.name ?? rule.staffId}` : ""}`}
-              leading={<StatusBadge tone={rule.active ? "success" : "danger"}>{t(rule.active ? "manage.panel.active" : "manage.panel.inactive")}</StatusBadge>}
-              trailing={canEditScheduleRule(business, session, rule) ? (
-                <div className="flex gap-1"><Button variant="soft" size="sm" onClick={() => edit(rule)}>{t("manage.panel.edit")}</Button><Button variant="soft" size="sm" onClick={() => toggle(rule)}>{t(rule.active ? "manage.panel.deactivate" : "manage.panel.activate")}</Button></div>
-              ) : <span className="text-small text-text-muted">{t("manage.panel.readOnly")}</span>}
-            />
-          </li>
-        ))}
-      </ul>
+
+      {(business.scheduleRules ?? []).length === 0 ? <EmptyState message={t("frontend.business.emptySchedule")} /> : (
+        <ul className="flex flex-col gap-2" aria-label={t("manage.panel.scheduleTitle")}>
+          {(business.scheduleRules ?? []).map((rule) => (
+            <li key={rule.id}>
+              <ListRow
+                title={t(weekdayKeys[rule.weekday] ?? "ui.weekdays.saturday")}
+                subtitle={`${minutesToTime(rule.startMinute)} – ${minutesToTime(rule.endMinute)}${rule.staffId ? ` · ${(business.staff ?? []).find((staff) => staff.id === rule.staffId)?.name ?? rule.staffId}` : ""}`}
+                leading={<StatusBadge tone={rule.active ? "success" : "danger"}>{t(rule.active ? "manage.panel.active" : "manage.panel.inactive")}</StatusBadge>}
+                trailing={canEditScheduleRule(business, session, rule) ? (
+                  <div className="flex gap-1"><Button variant="soft" size="sm" onClick={() => edit(rule)}>{t("manage.panel.edit")}</Button><Button variant="soft" size="sm" onClick={() => toggle(rule)}>{t(rule.active ? "manage.panel.deactivate" : "manage.panel.activate")}</Button></div>
+                ) : <span className="text-small text-text-muted">{t("manage.panel.readOnly")}</span>}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

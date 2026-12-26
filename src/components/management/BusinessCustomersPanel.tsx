@@ -3,6 +3,7 @@ import { Avatar } from "@/components/base/Avatar";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
+import { ErrorState } from "@/components/base/ErrorState";
 import { Input } from "@/components/base/Input";
 import { ListRow } from "@/components/base/ListRow";
 import { Skeleton } from "@/components/base/Skeleton";
@@ -70,7 +71,7 @@ function CustomersContent({ businessId }: { businessId: string }) {
         <Button onClick={add} disabled={saving || !phone.trim()}>{saving ? t("common.loading") : t("manage.panel.addCustomer")}</Button>
       </Card>
       {loading ? <div aria-busy="true" className="grid gap-2"><Skeleton className="h-20 w-full rounded-lg" /><Skeleton className="h-20 w-full rounded-lg" /></div> : error ? (
-        <EmptyState message={t("common.error")} />
+        <ErrorState message={t("common.error")} retryLabel={t("common.retry")} onRetry={() => setRevision((value) => value + 1)} />
       ) : customers.length === 0 ? <EmptyState message={t("manage.panel.emptyCustomers")} /> : (
         <ul className="flex flex-col gap-2" aria-label={t("manage.panel.customersTitle")}>
           {customers.map((customer) => (

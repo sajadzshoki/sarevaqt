@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { locationService } from "@/services";
-import type { City, Neighborhood } from "@/types/models";
+import type { City, Neighborhood, Province } from "@/types/models";
 
 /** Load cities once and neighborhoods whenever the selected city changes. */
 export function useLocations(cityId: string) {
+  const [provinces, setProvinces] = useState<Province[]>([]);
   const [cities, setCities] = useState<City[]>([]);
   const [neighborhoods, setNeighborhoods] = useState<Neighborhood[]>([]);
   const [loading, setLoading] = useState(true);
@@ -18,10 +19,13 @@ export function useLocations(cityId: string) {
           setLoading(true);
           setError(false);
         }
-        return locationService.listCities();
+        return Promise.all([locationService.listCities(), locationService.listProvinces()]);
       })
-      .then((items) => {
-        if (active) setCities(items);
+      .then(([items, provinceItems]) => {
+        if (active) {
+          setCities(items);
+          setProvinces(provinceItems);
+        }
       })
       .catch(() => {
         if (active) setError(true);
@@ -53,6 +57,7 @@ export function useLocations(cityId: string) {
   }, [cityId, revision]);
 
   return {
+    provinces,
     cities,
     neighborhoods,
     loading,

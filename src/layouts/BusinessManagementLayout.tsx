@@ -49,6 +49,7 @@ export function BusinessManagementLayout() {
   }
 
   const businessId = id || session.businessId || "";
+  const isNewBusiness = location.pathname === "/business/new";
   const panelPath = (section: string) => `/business/${encodeURIComponent(businessId)}/manage/${section}`;
   const section = location.pathname.match(/\/manage\/([^/]+)/)?.[1] ?? "home";
   const items = session.role === "staff"
@@ -72,12 +73,14 @@ export function BusinessManagementLayout() {
       <div className="px-4 pb-nav">
         <Outlet />
       </div>
-      <BottomNav
-        label={t("manage.nav.label")}
-        items={items}
-        value={active}
-        onChange={changeNav}
-      />
+      {!isNewBusiness ? (
+        <BottomNav
+          label={t("manage.nav.label")}
+          items={items}
+          value={active}
+          onChange={changeNav}
+        />
+      ) : null}
     </>
   );
 }

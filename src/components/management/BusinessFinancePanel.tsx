@@ -3,6 +3,7 @@ import { IconCreditCardFilled, IconPackage, IconTrendingUp, IconWallet, IconX } 
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
+import { ErrorState } from "@/components/base/ErrorState";
 import { ListRow } from "@/components/base/ListRow";
 import { Skeleton } from "@/components/base/Skeleton";
 import { StatTile } from "@/components/base/StatTile";
@@ -46,7 +47,7 @@ function FinanceContent({ businessId }: { businessId: string }) {
   }, [businessId, period, revision]);
 
   if (loading) return <div aria-busy="true" className="grid gap-3"><Skeleton className="h-32 w-full rounded-lg" /><Skeleton className="h-32 w-full rounded-lg" /></div>;
-  if (error || !data) return <EmptyState message={t("common.error")} />;
+  if (error || !data) return <ErrorState message={t("common.error")} retryLabel={t("common.retry")} onRetry={() => setRevision((value) => value + 1)} />;
 
   return (
     <div className="flex flex-col gap-4">

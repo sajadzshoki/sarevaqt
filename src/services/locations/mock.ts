@@ -1,6 +1,6 @@
 import { readAdminLocations } from "@/mocks/adminStore";
 import { readScenario, scenarioDelay } from "@/mocks/scenario";
-import type { City, Neighborhood } from "@/types/models";
+import type { City, Neighborhood, Province } from "@/types/models";
 import type { LocationService, MaybePromise } from "../types";
 
 function withScenario<T>(load: () => T): MaybePromise<T> {
@@ -10,6 +10,12 @@ function withScenario<T>(load: () => T): MaybePromise<T> {
 }
 
 export const mockLocationService: LocationService = {
+  listProvinces(): MaybePromise<Province[]> {
+    return withScenario(() => readScenario() === "empty"
+      ? []
+      : readAdminLocations().provinces.filter((item) => item.active !== false));
+  },
+
   listCities(): MaybePromise<City[]> {
     return withScenario(() => readScenario() === "empty"
       ? []

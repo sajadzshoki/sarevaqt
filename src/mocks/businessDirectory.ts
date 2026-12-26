@@ -1,13 +1,13 @@
 import baseJson from "./business.json";
 import showcaseJson from "./business-showcase.json";
 import extraJson from "./business-extra.json";
-import { readBusinessDetailOverride } from "./businessStore";
+import { readBusinessDetailOverride, readCustomBusinesses } from "./businessStore";
 import type { BusinessDetail } from "@/types/models";
 
 const details = [baseJson, showcaseJson, ...extraJson] as BusinessDetail[];
 
 export function listBusinessDetails(): BusinessDetail[] {
-  return details.map((base) => {
+  return [...details, ...readCustomBusinesses()].map((base) => {
     const override = readBusinessDetailOverride(base.id);
     if (!override) return base;
     return {

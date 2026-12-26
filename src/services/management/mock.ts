@@ -1,15 +1,16 @@
 import { readPolicy } from "@/mocks/policyStore";
-import { findBusinessDetail } from "@/mocks/businessDirectory";
+import { findBusinessDetail, listBusinessDetails } from "@/mocks/businessDirectory";
 import { readBookings, readPayments, writeBookings, writePayments } from "@/mocks/bookingStore";
 import { readBusinessCustomers, writeBusinessCustomers } from "@/mocks/reviewStore";
 import { appendLedgerEntries, ensureLedgerForBookings } from "@/mocks/ledgerStore";
 import { refundLedgerEntries, summarizeLedger } from "@/lib/ledger";
 import { applyBookingTransition, createBookingRecord } from "@/lib/bookingOperations";
-import { listMockAccounts } from "@/mocks/authAccounts";
+import { listMockAccounts, updateMockAccountProfile } from "@/mocks/authAccounts";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
-import { writeBusinessDetail } from "@/mocks/businessStore";
-import { readBusinessMode } from "@/mocks/modeStore";
-import { readJson } from "@/mocks/store";
+import { writeBusinessDetail, writeCustomBusiness } from "@/mocks/businessStore";
+import { readBusinessMode, writeBusinessMode } from "@/mocks/modeStore";
+import { readAdminLocations } from "@/mocks/adminStore";
+import { readJson, writeJson } from "@/mocks/store";
 import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import {
   businessAccess,
@@ -30,11 +31,12 @@ import {
 } from "@/lib/booking";
 import { invalidateBusinessCache } from "@/lib/businessCache";
 import { invalidateHomeCache } from "@/lib/homeCache";
-import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, Payment, Service, Staff } from "@/types/models";
+import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, Payment, Service, Session, Staff } from "@/types/models";
 import type {
   AddBusinessCustomerInput,
   BusinessManagementService,
   BusinessUpdateInput,
+  CreateBusinessInput,
   CreateManualBookingInput,
   ScheduleRuleInput,
   ServiceInput,
@@ -87,7 +89,50 @@ function emptyDetail(detail: BusinessDetail): BusinessDetail {
   return { ...detail, services: [], staff: [], scheduleRules: [], bookings: [], serviceCount: 0 };
 }
 
-function validBusinessPatch(current: BusinessDetail, input: BusinessUpdateInput): BusinessDetail {
+function locationPatch(
+  current: Partial<BusinessDetail>,
+  input: CreateBusinessInput | BusinessUpdateInput,
+  required = false,
+): Partial<BusinessDetail> {
+  const hasLocationInput = required || [
+    input.provinceId,
+    input.cityId,
+    input.neighborhoodId,
+    input.mapPin,
+    input.addressText,
+    input.lat,
+    input.lng,
+  ].some((value) => value !== undefined);
+  if (!hasLocationInput) return {};
+
+  const provinceId = input.provinceId ?? current.provinceId;
+  const cityId = input.cityId ?? current.cityId;
+  const neighborhoodId = input.neighborhoodId ?? current.neighborhoodId;
+  const locations = readAdminLocations();
+  const province = locations.provinces.find((item) => item.id === provinceId && item.active !== false);
+  const city = locations.cities.find((item) =>
+    item.id === cityId && item.provinceId === provinceId && item.active !== false);
+  const neighborhood = locations.neighborhoods.find((item) =>
+    item.id === neighborhoodId && item.cityId === cityId && item.active !== false);
+  const addressText = input.address?.trim() || input.addressText?.trim()
+    || current.addressText?.trim() || current.address?.trim() || "";
+  const mapPin = input.mapPin?.trim() || current.mapPin?.trim() || addressText;
+  const lat = input.lat === undefined ? current.lat : input.lat;
+  const lng = input.lng === undefined ? current.lng : input.lng;
+  const validCoordinates = lat != null && lng != null
+    && Number.isFinite(lat) && Number.isFinite(lng)
+    && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  if (!province || !city || !neighborhood || !addressText || !mapPin || !validCoordinates) {
+    throw new Error("business:invalid_location");
+  }
+  return { provinceId, cityId, neighborhoodId, addressText, mapPin, lat, lng };
+}
+
+function validBusinessPatch(
+  current: BusinessDetail,
+  input: BusinessUpdateInput,
+  requireLocation = false,
+): BusinessDetail {
   const name = input.name?.trim() ?? current.name;
   const category = input.category?.trim() ?? current.category;
   const address = input.address?.trim() ?? current.address;
@@ -111,12 +156,14 @@ function validBusinessPatch(current: BusinessDetail, input: BusinessUpdateInput)
   if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 100) {
     throw new Error("business:invalid_commission");
   }
+  const location = locationPatch(current, input, requireLocation);
   return {
     ...current,
+    ...location,
     name,
     category,
     address,
-    addressText: address,
+    addressText: location.addressText ?? address,
     phone,
     bookingHorizonDays: horizon,
     commissionRate,
@@ -266,6 +313,59 @@ function assertBookingMode(detail: BusinessDetail): void {
 }
 
 export const mockBusinessManagementService: BusinessManagementService = {
+  async createBusiness(input: CreateBusinessInput): Promise<BusinessDetail> {
+    await ready();
+    const session = currentSession();
+    if (session.role !== "business" || !session.userId) throw new Error("business:forbidden");
+    if (listBusinessDetails().some((business) => business.ownerId === session.userId)) {
+      throw new Error("business:already_exists");
+    }
+    if (!input.phone.trim()) throw new Error("business:invalid_phone");
+    const id = `business-${Date.now()}`;
+    const mode = input.mode ?? "booking";
+    const base: BusinessDetail = {
+      id,
+      ownerId: session.userId,
+      name: "",
+      category: "",
+      address: "",
+      addressText: "",
+      phone: "",
+      provinceId: input.provinceId,
+      cityId: input.cityId,
+      neighborhoodId: input.neighborhoodId,
+      mapPin: input.mapPin,
+      lat: input.lat,
+      lng: input.lng,
+      rating: 0,
+      reviewCount: 0,
+      distanceKm: 0,
+      isVerified: false,
+      isOpen: true,
+      gallery: { coverUrl: "", count: 0, images: [] },
+      about: "",
+      serviceCount: 0,
+      services: [],
+      amenities: mode === "booking" ? ["online_booking"] : [],
+      mode,
+      status: "active",
+      bookingHorizonDays: 30,
+      scheduleRules: [],
+      staff: [],
+      bookings: [],
+      reviews: [],
+    };
+    const detail = validBusinessPatch(base, input, true);
+    writeCustomBusiness(detail);
+    writeBusinessMode(id, mode);
+    const nextSession: Session = { ...session, businessId: id, businessMode: mode };
+    writeJson("session", nextSession);
+    updateMockAccountProfile(nextSession);
+    invalidateBusinessCache();
+    invalidateHomeCache();
+    return detail;
+  },
+
   async getBusiness(businessId: string): Promise<BusinessDetail> {
     await ready();
     const detail = readableBusiness(businessId);

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
+import { EmptyState } from "@/components/base/EmptyState";
 import { Input } from "@/components/base/Input";
 import { ListRow } from "@/components/base/ListRow";
 import { Select } from "@/components/base/Select";
@@ -94,6 +95,10 @@ function ServicesForm({ business, onSaved, readOnly = false }: { business: Busin
     }
   };
 
+  if (readOnly && business.services.length === 0) {
+    return <EmptyState message={t("frontend.business.emptyServices")} />;
+  }
+
   if (readOnly) {
     return (
       <ul className="flex flex-col gap-2" aria-label={t("manage.panel.servicesTitle")}>
@@ -158,6 +163,7 @@ function ServicesForm({ business, onSaved, readOnly = false }: { business: Busin
         </div>
       </Card>
 
+      {business.services.length === 0 ? <EmptyState message={t("frontend.business.emptyServices")} /> : (
       <ul className="flex flex-col gap-2" aria-label={t("manage.panel.servicesTitle")}>
         {business.services.map((service) => (
           <li key={service.id}>
@@ -170,6 +176,7 @@ function ServicesForm({ business, onSaved, readOnly = false }: { business: Busin
           </li>
         ))}
       </ul>
+      )}
     </div>
   );
 }

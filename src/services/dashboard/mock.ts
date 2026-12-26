@@ -67,11 +67,12 @@ function payload(): DashboardData {
   // "Today" comes from the payload's serverTime (D12); the dev panel can pin it.
   const serverTime = scenarioNow().toISOString();
   const session = readJson("session", guestSession());
-  const detail = findBusinessDetail(base.business.id);
+  const detail = findBusinessDetail(session.businessId || base.business.id);
   const access = detail ? businessAccess(detail, session) : { owner: false, staff: [], allowed: false };
   if (!access.allowed) throw new Error("dashboard:forbidden");
   const business = detail ? {
     ...base.business,
+    id: detail.id,
     name: detail.name,
     category: detail.category,
     status: detail.status ?? base.business.status,
@@ -93,6 +94,9 @@ function payload(): DashboardData {
   // Keep the original fixture for untouched owner previews; customer screens use other services.
   const stored = readJson<Booking[] | null>("bookings", null);
   const hasStoredBookings = Array.isArray(stored);
+  if (detail && detail.id !== base.business.id && !hasStoredBookings) {
+    return fromBookings(data, [], emptyIncome(data), false);
+  }
   if (session.role === "staff" && detail) {
     const ownStaffIds = new Set(access.staff.map((member) => member.id));
     const bookings = businessBookings(detail, Array.isArray(stored) ? stored : readBookings()) as Booking[];

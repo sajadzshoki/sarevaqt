@@ -45,7 +45,7 @@ function sessionFor(account: MockAccount): Session {
     businessId: account.businessId ?? null,
     businessMode: account.businessId
       ? readBusinessMode(account.businessId, account.businessMode ?? "booking")
-      : null,
+      : account.businessMode ?? null,
   };
 }
 
@@ -146,8 +146,8 @@ export const mockAuthService: AuthService = {
         name: "",
         cityId: "tehran",
         citySelected: false,
-        // Phase 3 exercises mode settings with the seeded business; BIZ-1 creation is later.
-        businessId: role === "business" ? "aria-beauty" : null,
+        // BIZ-1 creates a real owner business on the next step; never reuse a seeded business.
+        businessId: null,
         businessMode: role === "business" ? (businessMode ?? "booking") : null,
         createdAt: scenarioNow().toISOString(),
       };

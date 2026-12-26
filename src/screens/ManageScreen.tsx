@@ -13,7 +13,7 @@ import {
   IconUsers,
   IconX,
 } from "@tabler/icons-react";
-import { useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { Avatar } from "@/components/base/Avatar";
 import { BrandMark } from "@/components/base/BrandMark";
 import { Button } from "@/components/base/Button";
@@ -49,7 +49,7 @@ interface ManageScreenProps {
   entering: boolean;
 }
 
-export function ManageScreen({ entering }: ManageScreenProps) {
+function ManageDashboard({ entering }: ManageScreenProps) {
   const navigate = useNavigate();
   const { session } = useSession();
   const { business, income, today, latestAppointments, serverTime } = useDashboardData();
@@ -213,4 +213,12 @@ export function ManageScreen({ entering }: ManageScreenProps) {
 
     </>
   );
+}
+
+export function ManageScreen(props: ManageScreenProps) {
+  const { session } = useSession();
+  if (session.role === "business" && !session.businessId) {
+    return <Navigate to="/business/new" replace />;
+  }
+  return <ManageDashboard {...props} />;
 }

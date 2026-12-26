@@ -3,8 +3,9 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { Input } from "@/components/base/Input";
-import { BusinessModeSettings } from "@/components/profile/BusinessModeSettings";
+import { BusinessLocationEditor, type BusinessLocationValue } from "@/components/management/BusinessLocationEditor";
 import { ManagementPanel } from "@/components/management/ManagementPanel";
+import { BusinessModeSettings } from "@/components/profile/BusinessModeSettings";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
 import { businessManagementService } from "@/services";
@@ -15,10 +16,20 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
   const navigate = useNavigate();
   const isAdmin = session.role === "admin";
   const bookingMode = (business.mode ?? "booking") === "booking";
+  const businessCity = business.cityId ?? session.cityId;
   const [name, setName] = useState(business.name);
   const [category, setCategory] = useState(business.category);
   const [address, setAddress] = useState(business.address);
   const [phone, setPhone] = useState(business.phone ?? "");
+  const [location, setLocation] = useState<BusinessLocationValue>({
+    provinceId: business.provinceId ?? (businessCity === "shiraz" ? "province-shiraz" : businessCity === "isfahan" ? "province-isfahan" : "province-tehran"),
+    cityId: businessCity,
+    neighborhoodId: business.neighborhoodId ?? (businessCity === "tehran" ? "tehran-central" : ""),
+    mapPin: business.mapPin ?? business.addressText ?? business.address,
+    addressText: business.addressText ?? business.address,
+    lat: business.lat ?? null,
+    lng: business.lng ?? null,
+  });
   const [horizon, setHorizon] = useState(String(business.bookingHorizonDays ?? 30));
   const [commission, setCommission] = useState(String(business.commissionRate ?? 0));
   const [saving, setSaving] = useState(false);
@@ -35,13 +46,22 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
         category,
         address,
         phone,
+        provinceId: location.provinceId,
+        cityId: location.cityId,
+        neighborhoodId: location.neighborhoodId,
+        mapPin: location.mapPin,
+        addressText: address,
+        lat: location.lat,
+        lng: location.lng,
         ...(bookingMode ? { bookingHorizonDays: Number(horizon) } : {}),
         ...(bookingMode && isAdmin ? { commissionRate: Number(commission) } : {}),
       });
       onSaved(detail);
       setSaved(true);
-    } catch {
-      setError(t("manage.panel.error"));
+    } catch (reason) {
+      const code = reason instanceof Error ? reason.message : "";
+      setError(t(code === "business:invalid_location" ? "frontend.business.invalidLocation"
+        : code === "business:invalid_phone" ? "frontend.business.invalidPhone" : "manage.panel.error"));
     } finally {
       setSaving(false);
     }
@@ -77,10 +97,11 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
             ) : null}
           </div>
         ) : null}
-        {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
-        {saved ? <p role="status" className="text-small text-success">{t("manage.panel.saved")}</p> : null}
-        <Button onClick={save} disabled={saving}>{saving ? t("common.loading") : t("common.save")}</Button>
       </Card>
+      <BusinessLocationEditor value={location} onChange={setLocation} />
+      {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
+      {saved ? <p role="status" className="text-small text-success">{t("manage.panel.saved")}</p> : null}
+      <Button onClick={save} disabled={saving}>{saving ? t("common.loading") : t("common.save")}</Button>
       <BusinessModeSettings businessId={business.id} />
       <Button variant="soft" onClick={() => navigate(`/business/${encodeURIComponent(business.id)}/manage/packages`)}>
         {t("manage.panel.packagesTitle")}

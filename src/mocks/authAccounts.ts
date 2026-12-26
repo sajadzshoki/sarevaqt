@@ -83,6 +83,8 @@ export function updateMockAccountProfile(session: Session): void {
   if (!account) return;
   saveMockAccount({
     ...account,
+    name: session.name ?? account.name,
+    phone: session.phone ?? account.phone,
     cityId: session.cityId,
     citySelected: session.citySelected === true,
     neighborhoodId: session.neighborhoodId,
@@ -90,6 +92,7 @@ export function updateMockAccountProfile(session: Session): void {
     addressText: session.addressText ?? "",
     lat: session.lat ?? null,
     lng: session.lng ?? null,
+    businessId: session.businessId !== undefined ? session.businessId : account.businessId,
     businessMode: session.businessMode ?? account.businessMode ?? null,
   });
 }

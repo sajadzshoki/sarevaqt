@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockBusinessManagementService } from "./mock";
 import { readBookings, writeBookings } from "@/mocks/bookingStore";
 import { readBusinessCustomers } from "@/mocks/reviewStore";
+import { findBusinessDetail } from "@/mocks/businessDirectory";
 import { readLedgerEntries } from "@/mocks/ledgerStore";
-import { writeJson } from "@/mocks/store";
+import { readJson, writeJson } from "@/mocks/store";
 import type { Booking } from "@/types/models";
 
 const values = new Map<string, string>();
@@ -114,5 +115,31 @@ describe("phase 5(b) management workflows", () => {
     const second = await mockBusinessManagementService.addCustomer("aria-beauty", { phone: "09121111111" });
     expect(second.id).toBe(first.id);
     expect(readBookings().some((item) => item.id === booking().id)).toBe(true);
+  });
+
+  it("creates a real owner business with a complete active location and persists the session", async () => {
+    writeJson("session", { role: "business", userId: "new-owner", cityId: "tehran", businessId: null });
+    const created = await mockBusinessManagementService.createBusiness({
+      name: "کسب‌وکار جدید",
+      category: "خدمات زیبایی و آرایشی",
+      address: "تهران، خیابان آزمایش",
+      phone: "09121234567",
+      provinceId: "province-tehran",
+      cityId: "tehran",
+      neighborhoodId: "tehran-central",
+      mapPin: "پین کسب‌وکار جدید",
+      lat: 35.7,
+      lng: 51.4,
+    });
+    expect(created).toMatchObject({ ownerId: "new-owner", cityId: "tehran", neighborhoodId: "tehran-central" });
+    expect(findBusinessDetail(created.id)?.name).toBe("کسب‌وکار جدید");
+    expect(readJson<{ businessId?: string }>("session", {}).businessId).toBe(created.id);
+    const updated = await mockBusinessManagementService.updateBusiness(created.id, {
+      neighborhoodId: "tehran-north",
+      mapPin: "پین به‌روز",
+    });
+    expect(updated).toMatchObject({ neighborhoodId: "tehran-north", mapPin: "پین به‌روز" });
+    await expect(mockBusinessManagementService.updateBusiness(created.id, { cityId: "shiraz" }))
+      .rejects.toThrow("business:invalid_location");
   });
 });

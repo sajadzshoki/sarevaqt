@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
+import { EmptyState } from "@/components/base/EmptyState";
 import { Input } from "@/components/base/Input";
 import { ListRow } from "@/components/base/ListRow";
 import { StatusBadge } from "@/components/base/StatusBadge";
@@ -111,6 +112,7 @@ function StaffForm({ business, onSaved }: { business: BusinessDetail; onSaved: (
           {editingId ? <Button variant="soft" onClick={reset}>{t("common.cancel")}</Button> : null}
         </div>
       </Card>
+      {(business.staff ?? []).length === 0 ? <EmptyState message={t("frontend.business.emptyStaff")} /> : (
       <ul className="flex flex-col gap-2" aria-label={t("manage.panel.staffTitle")}>
         {(business.staff ?? []).map((staff) => (
           <li key={staff.id}>
@@ -123,6 +125,7 @@ function StaffForm({ business, onSaved }: { business: BusinessDetail; onSaved: (
           </li>
         ))}
       </ul>
+      )}
     </div>
   );
 }

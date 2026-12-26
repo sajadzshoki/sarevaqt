@@ -26,6 +26,7 @@ import { runTransition, supportsViewTransitions } from "@/lib/motion";
 import { useTheme } from "@/lib/useTheme";
 import { BusinessScreen } from "@/screens/BusinessScreen";
 import { BusinessManagementScreen } from "@/screens/BusinessManagementScreen";
+import { BusinessNewScreen } from "@/screens/BusinessNewScreen";
 import { AdminLoginScreen } from "@/screens/admin/AdminLoginScreen";
 import { AdminScreen } from "@/screens/admin/AdminScreen";
 import { AppointmentsScreen } from "@/screens/AppointmentsScreen";
@@ -225,6 +226,7 @@ function AppShell() {
               </Route>
             </Route>
             <Route element={<BusinessManagementLayout />}>
+              <Route path="/business/new" element={screenContent(<BusinessNewScreen />)} />
               <Route
                 path="/business/:id/manage/:section"
                 element={screenContent(<BusinessManagementScreen />)}

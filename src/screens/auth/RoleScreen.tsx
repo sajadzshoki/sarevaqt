@@ -32,7 +32,11 @@ export function RoleScreen() {
     try {
       const result = await Promise.resolve(authService.completeOnboarding(phone, role, mode));
       replace(result.session);
-      navigate(returnTo || homeForRole(result.session.role));
+      if (result.session.role === "business" && !result.session.businessId) {
+        navigate("/business/new");
+      } else {
+        navigate(returnTo || homeForRole(result.session.role));
+      }
     } catch {
       setError(t("auth.authError"));
     } finally {
