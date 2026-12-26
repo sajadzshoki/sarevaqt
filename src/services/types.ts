@@ -45,6 +45,8 @@ import type {
   Province,
   Role,
   Session,
+  StaffInvitation,
+  StaffInvitationDetails,
 } from "@/types/models";
 
 /** Mock services may answer synchronously; API services return promises. */
@@ -176,6 +178,33 @@ export interface StaffInput {
   breaks?: ScheduleBreakInput[];
 }
 
+/** Complete schedule/break draft for one business-wide or staff scope. */
+export interface ScheduleDraftInput {
+  /** Omitted means business-wide hours; staff id selects an individual schedule. */
+  staffId?: string;
+  rules: ScheduleRuleInput[];
+  breaks: ScheduleBreakInput[];
+}
+
+export interface InviteStaffInput {
+  businessId: string;
+  name: string;
+  phone: string;
+  serviceIds: string[];
+}
+
+export interface StaffInvitationResult {
+  business: BusinessDetail;
+  invitation: StaffInvitation;
+}
+
+export interface StaffInvitationResponseInput {
+  requestId: string;
+  code: string;
+  decision: "accept" | "reject";
+}
+
+
 export interface CreateManualBookingInput {
   customerName: string;
   /** Optional for a walk-in; when supplied it must be a valid Iranian mobile number. */
@@ -196,6 +225,7 @@ export interface BusinessManagementService {
   updateBusiness(businessId: string, input: BusinessUpdateInput): MaybePromise<BusinessDetail>;
   saveService(businessId: string, input: ServiceInput): MaybePromise<BusinessDetail>;
   saveSchedule(businessId: string, input: ScheduleRuleInput): MaybePromise<BusinessDetail>;
+  saveScheduleDraft(businessId: string, input: ScheduleDraftInput): MaybePromise<BusinessDetail>;
   saveStaff(businessId: string, input: StaffInput): MaybePromise<BusinessDetail>;
   getAppointments(businessId: string, date?: string): MaybePromise<Booking[]>;
   updateBookingStatus(businessId: string, bookingId: string, status: BookingStatus): MaybePromise<Booking>;
@@ -206,6 +236,16 @@ export interface BusinessManagementService {
   /** Owner/admin read-only settlement status and history; staff are forbidden. */
   getSettlements(businessId: string): MaybePromise<SettlementData>;
 }
+
+export interface StaffInvitationService {
+  invite(input: InviteStaffInput): MaybePromise<StaffInvitationResult>;
+  resend(businessId: string, staffId: string): MaybePromise<StaffInvitationResult>;
+  cancel(businessId: string, staffId: string): MaybePromise<BusinessDetail>;
+  /** Public, minimal invitation details; never returns the OTP or staff directory. */
+  get(requestId: string): MaybePromise<StaffInvitationDetails>;
+  respond(input: StaffInvitationResponseInput): MaybePromise<AuthResult>;
+}
+
 
 export interface SlotRequest {
   businessId: string;

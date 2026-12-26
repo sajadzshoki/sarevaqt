@@ -33,6 +33,11 @@ export function formatNumber(value: number): string {
   return integerFormat.format(value);
 }
 
+/** Convert digits in an identifier or OTP without adding thousands separators. */
+export function formatDigits(value: string | number): string {
+  return String(value).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)] ?? digit);
+}
+
 /** 4.9 → ۴٫۹ */
 export function formatDecimal(value: number): string {
   return decimalFormat.format(value);

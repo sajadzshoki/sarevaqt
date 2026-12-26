@@ -50,6 +50,7 @@ import { CitySelectionGate } from "@/components/profile/CitySelectionGate";
 import { ReviewsScreen } from "@/screens/profile/ReviewsScreen";
 import { OffersScreen } from "@/screens/profile/OffersScreen";
 import { SettingsScreen } from "@/screens/profile/SettingsScreen";
+import { StaffInvitationScreen } from "@/screens/StaffInvitationScreen";
 import type { Screen } from "@/screens/types";
 
 /** Position in this list decides whether a change reads as forward or back. */
@@ -217,6 +218,7 @@ function AppShell() {
             <Route path="/auth/login" element={screenContent(<LoginScreen />)} />
             <Route path="/auth/otp" element={screenContent(<OtpScreen />)} />
             <Route path="/auth/role" element={screenContent(<RoleScreen />)} />
+            <Route path="/staff/invitations" element={screenContent(<StaffInvitationScreen />)} />
           </Route>
           <Route element={<AdminLayout theme={theme} onToggleTheme={toggleTheme} />}>
             <Route path="/admin/login" element={<AdminLoginScreen />} />

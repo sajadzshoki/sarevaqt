@@ -12,41 +12,72 @@ import { t } from "@/i18n";
 import { businessManagementService } from "@/services";
 import type { BusinessDetail } from "@/types/models";
 
+interface SettingsDraft {
+  name: string;
+  category: string;
+  address: string;
+  phone: string;
+  logoUrl: string;
+  location: BusinessLocationValue;
+  horizon: string;
+  commission: string;
+  images: string[];
+  documents: BusinessDocumentDraft[];
+}
+
+const signature = (draft: SettingsDraft) => JSON.stringify(draft);
+
 function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved: (detail: BusinessDetail) => void }) {
   const { session } = useSession();
   const navigate = useNavigate();
   const isAdmin = session.role === "admin";
   const bookingMode = (business.mode ?? "booking") === "booking";
   const businessCity = business.cityId ?? session.cityId;
-  const [name, setName] = useState(business.name);
-  const [category, setCategory] = useState(business.category);
-  const [address, setAddress] = useState(business.address);
-  const [phone, setPhone] = useState(business.phone ?? "");
-  const [logoUrl, setLogoUrl] = useState(business.logoUrl ?? "");
-  const [location, setLocation] = useState<BusinessLocationValue>({
-    provinceId: business.provinceId ?? (businessCity === "shiraz" ? "province-shiraz" : businessCity === "isfahan" ? "province-isfahan" : "province-tehran"),
-    cityId: businessCity,
-    neighborhoodId: business.neighborhoodId ?? (businessCity === "tehran" ? "tehran-central" : ""),
-    mapPin: business.mapPin ?? business.addressText ?? business.address,
-    addressText: business.addressText ?? business.address,
-    lat: business.lat ?? null,
-    lng: business.lng ?? null,
-  });
-  const [horizon, setHorizon] = useState(String(business.bookingHorizonDays ?? 30));
-  const [commission, setCommission] = useState(String(business.commissionRate ?? 0));
-  const [images, setImages] = useState<string[]>(() => {
-    const existing = business.gallery.images?.length ? business.gallery.images : business.gallery.coverUrl ? [business.gallery.coverUrl] : [];
-    return existing;
-  });
-  const [documents, setDocuments] = useState<BusinessDocumentDraft[]>(() => (business.documents ?? []).map((document) => ({
-    id: document.id,
-    kind: document.kind,
-    name: document.name,
-    dataUrl: document.dataUrl,
-  })));
+  const initialDraft: SettingsDraft = {
+    name: business.name,
+    category: business.category,
+    address: business.address,
+    phone: business.phone ?? "",
+    logoUrl: business.logoUrl ?? "",
+    location: {
+      provinceId: business.provinceId ?? (businessCity === "shiraz" ? "province-shiraz" : businessCity === "isfahan" ? "province-isfahan" : "province-tehran"),
+      cityId: businessCity,
+      neighborhoodId: business.neighborhoodId ?? (businessCity === "tehran" ? "tehran-central" : ""),
+      mapPin: business.mapPin ?? business.addressText ?? business.address,
+      addressText: business.addressText ?? business.address,
+      lat: business.lat ?? null,
+      lng: business.lng ?? null,
+    },
+    horizon: String(business.bookingHorizonDays ?? 30),
+    commission: String(business.commissionRate ?? 0),
+    images: business.gallery.images?.length
+      ? business.gallery.images
+      : business.gallery.coverUrl ? [business.gallery.coverUrl] : [],
+    documents: (business.documents ?? []).map((document) => ({
+      id: document.id,
+      kind: document.kind,
+      name: document.name,
+      dataUrl: document.dataUrl,
+    })),
+  };
+  const [name, setName] = useState(initialDraft.name);
+  const [category, setCategory] = useState(initialDraft.category);
+  const [address, setAddress] = useState(initialDraft.address);
+  const [phone, setPhone] = useState(initialDraft.phone);
+  const [logoUrl, setLogoUrl] = useState(initialDraft.logoUrl);
+  const [location, setLocation] = useState<BusinessLocationValue>(initialDraft.location);
+  const [horizon, setHorizon] = useState(initialDraft.horizon);
+  const [commission, setCommission] = useState(initialDraft.commission);
+  const [images, setImages] = useState<string[]>(initialDraft.images);
+  const [documents, setDocuments] = useState<BusinessDocumentDraft[]>(initialDraft.documents);
+  const [baseline, setBaseline] = useState(() => signature(initialDraft));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+
+  const draft: SettingsDraft = { name, category, address, phone, logoUrl, location, horizon, commission, images, documents };
+  const currentSignature = signature(draft);
+  const dirty = currentSignature !== baseline;
 
   const save = async (resubmit = false) => {
     setSaving(true);
@@ -67,12 +98,13 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
         lat: location.lat,
         lng: location.lng,
         ...(images.length ? { gallery: { coverUrl: images[0] ?? "", images } } : {}),
-        documents: documents.map(({ kind, name, dataUrl, id }) => ({ ...(id ? { id } : {}), kind, name, dataUrl })),
+        documents: documents.map(({ kind, name: documentName, dataUrl, id }) => ({ ...(id ? { id } : {}), kind, name: documentName, dataUrl })),
         ...(resubmit ? { resubmit: true } : {}),
         ...(bookingMode ? { bookingHorizonDays: Number(horizon) } : {}),
         ...(bookingMode && isAdmin ? { commissionRate: Number(commission) } : {}),
       });
       onSaved(detail);
+      setBaseline(currentSignature);
       if (resubmit) navigate("/business");
       else setSaved(true);
     } catch (reason) {
@@ -85,12 +117,12 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 pb-24">
       <Card className="flex flex-col gap-3 p-4">
-        <Input label={t("manage.panel.name")} value={name} onChange={(event) => setName(event.target.value)} />
-        <Input label={t("manage.panel.category")} value={category} onChange={(event) => setCategory(event.target.value)} />
-        <Input label={t("manage.panel.address")} value={address} onChange={(event) => setAddress(event.target.value)} />
-        <Input label={t("manage.panel.phone")} value={phone} onChange={(event) => setPhone(event.target.value)} dir="ltr" />
+        <Input label={t("manage.panel.name")} value={name} onChange={(event) => { setName(event.target.value); setSaved(false); }} />
+        <Input label={t("manage.panel.category")} value={category} onChange={(event) => { setCategory(event.target.value); setSaved(false); }} />
+        <Input label={t("manage.panel.address")} value={address} onChange={(event) => { setAddress(event.target.value); setSaved(false); }} />
+        <Input label={t("manage.panel.phone")} value={phone} onChange={(event) => { setPhone(event.target.value); setSaved(false); }} dir="ltr" />
         {bookingMode ? (
           <div className={isAdmin ? "grid grid-cols-2 gap-3" : "grid grid-cols-1 gap-3"}>
             <Input
@@ -99,7 +131,7 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
               min={1}
               max={365}
               value={horizon}
-              onChange={(event) => setHorizon(event.target.value)}
+              onChange={(event) => { setHorizon(event.target.value); setSaved(false); }}
               helperText={t("manage.panel.horizonHint")}
             />
             {isAdmin ? (
@@ -109,20 +141,20 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
                 min={0}
                 max={100}
                 value={commission}
-                onChange={(event) => setCommission(event.target.value)}
+                onChange={(event) => { setCommission(event.target.value); setSaved(false); }}
               />
             ) : null}
           </div>
         ) : null}
       </Card>
-      <BusinessLocationEditor value={location} onChange={setLocation} />
+      <BusinessLocationEditor value={location} onChange={(next) => { setLocation(next); setSaved(false); }} />
       <BusinessMediaInputs
         logoUrl={logoUrl}
-        onLogoUrlChange={setLogoUrl}
+        onLogoUrlChange={(next) => { setLogoUrl(next); setSaved(false); }}
         images={images}
-        onImagesChange={setImages}
+        onImagesChange={(next) => { setImages(next); setSaved(false); }}
         documents={documents}
-        onDocumentsChange={setDocuments}
+        onDocumentsChange={(next) => { setDocuments(next); setSaved(false); }}
         onError={setError}
       />
       {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
@@ -132,9 +164,8 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
           {t("frontend.business.rejectionReason")}: {business.rejectionReason}
         </p>
       ) : null}
-      <Button onClick={() => void save()} disabled={saving}>{saving ? t("common.loading") : t("common.save")}</Button>
       {business.status === "rejected" ? (
-        <Button variant="soft" onClick={() => void save(true)} disabled={saving}>{t("frontend.business.editResubmit")}</Button>
+        <Button variant="soft" onClick={() => void save(true)} disabled={saving || !dirty}>{t("frontend.business.editResubmit")}</Button>
       ) : null}
       {business.status !== "rejected" ? (
         <>
@@ -143,6 +174,16 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
             {t("manage.panel.packagesTitle")}
           </Button>
         </>
+      ) : null}
+      {dirty || saving ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-app border-t border-border bg-glass shadow-float backdrop-blur-glass">
+          <div className="flex items-center gap-3 px-4 pb-safe pt-3">
+            <p className="min-w-0 flex-1 text-small text-text-muted">{t(dirty ? "manage.panel.unsaved" : "manage.panel.settingsSaved")}</p>
+            <Button onClick={() => void save()} disabled={!dirty || saving}>
+              {saving ? t("common.loading") : t("manage.panel.saveChanges")}
+            </Button>
+          </div>
+        </div>
       ) : null}
     </div>
   );
@@ -155,7 +196,7 @@ export function BusinessSettingsPanel({ businessId, onBack }: { businessId: stri
   }
   return (
     <ManagementPanel businessId={businessId} title={t("manage.panel.settingsTitle")} description={t("manage.panel.settingsDescription")} onBack={onBack}>
-      {(business, onSaved) => <SettingsForm business={business} onSaved={onSaved} />}
+      {(business, onSaved) => <SettingsForm key={business.id} business={business} onSaved={onSaved} />}
     </ManagementPanel>
   );
 }

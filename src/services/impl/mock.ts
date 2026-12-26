@@ -14,6 +14,7 @@ export { mockAuthService as authService } from "../auth/mock";
 export { mockReviewService as reviewService } from "../reviews/mock";
 export { mockBusinessModeService as businessModeService } from "../business-mode/mock";
 export { mockBusinessManagementService as businessManagementService } from "../management/mock";
+export { mockStaffInvitationService as staffInvitationService } from "../staff-invitations/mock";
 export { mockAdminService as adminService } from "../admin/mock";
 export { mockCampaignService as campaignService } from "../campaigns/mock";
 export { mockPackageService as packageService } from "../packages/mock";

@@ -93,7 +93,7 @@ export function BusinessNewScreen() {
     <section className="flex flex-col gap-4">
       <PageHeader title={t("frontend.business.newTitle")} onBack={() => navigate("/profile")} />
       <p className="text-small text-text-muted">{t("frontend.business.newDescription")}</p>
-      <form className="flex flex-col gap-4" onSubmit={submit}>
+      <form id="business-new-form" className="flex flex-col gap-4" onSubmit={submit}>
         <Card className="flex flex-col gap-3 p-4">
           <Input label={t("manage.panel.name")} value={name} onChange={(event) => setName(event.target.value)} required />
           <Select label={t("manage.panel.category")} value={category || null} options={categories.map((item) => ({ value: item.name, label: item.name }))} onChange={setCategory} />
@@ -115,8 +115,12 @@ export function BusinessNewScreen() {
 
         <BusinessLocationEditor value={location} onChange={setLocation} />
         {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
-        <Button type="submit" block disabled={saving}>{saving ? t("common.loading") : t("frontend.business.create")}</Button>
       </form>
+      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-app border-t border-border bg-glass shadow-float backdrop-blur-glass">
+        <div className="p-4 pb-safe">
+          <Button type="submit" form="business-new-form" block disabled={saving}>{saving ? t("common.loading") : t("frontend.business.create")}</Button>
+        </div>
+      </div>
     </section>
   );
 }

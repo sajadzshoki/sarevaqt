@@ -2,6 +2,11 @@ import type { BusinessDetail, ModeBooking, Session, Staff } from "@/types/models
 
 export type BookingActor = "customer" | "business" | "staff";
 
+/** Only accepted/active staff can pass an authorization or booking boundary. */
+export function isActiveStaffMember(member: Staff): boolean {
+  return member.active && (member.status == null || member.status === "active");
+}
+
 export interface BusinessAccess {
   /** Platform admins and the business owner can manage the complete business. */
   owner: boolean;
@@ -25,7 +30,7 @@ export function businessAccess(detail: BusinessDetail, session: Session): Busine
   );
   const staff = session.role === "staff" && session.userId && session.businessId === detail.id
     ? (detail.staff ?? []).filter((member) =>
-      member.active
+      isActiveStaffMember(member)
       && member.businessId === detail.id
       && (member.userId === session.userId || member.id === session.userId))
     : [];

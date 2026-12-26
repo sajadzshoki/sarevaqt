@@ -1,89 +1,204 @@
+import { IconPlus, IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
-import { EmptyState } from "@/components/base/EmptyState";
-import { Input } from "@/components/base/Input";
-import { ListRow } from "@/components/base/ListRow";
 import { Select } from "@/components/base/Select";
-import { StatusBadge } from "@/components/base/StatusBadge";
+import { Switch } from "@/components/base/Switch";
 import { ManagementPanel } from "@/components/management/ManagementPanel";
 import { BookingImpactNotice } from "@/components/management/BookingImpactNotice";
-import { BusinessBreaksEditor } from "@/components/management/BusinessBreaksEditor";
 import { useSession } from "@/composables/session";
 import { t, type MessageKey } from "@/i18n";
-import { minutesToTime, timeToMinutes } from "@/lib/schedule";
-import { canCreateSchedule, canEditScheduleRule } from "@/lib/businessAccess";
+import { businessAccess } from "@/lib/businessAccess";
+import { formatMinuteTime } from "@/lib/format";
+import { scheduleBreaksAreValid } from "@/lib/booking";
 import { businessManagementService } from "@/services";
-import type { BusinessDetail, ScheduleRule } from "@/types/models";
+import type { BusinessDetail, ScheduleBreak, ScheduleRule, Staff } from "@/types/models";
+import type { ScheduleBreakInput, ScheduleRuleInput } from "@/services";
 
 const weekdayKeys: MessageKey[] = [
-  "ui.weekdays.saturday",
-  "ui.weekdays.sunday",
-  "ui.weekdays.monday",
-  "ui.weekdays.tuesday",
-  "ui.weekdays.wednesday",
-  "ui.weekdays.thursday",
-  "ui.weekdays.friday",
+  "manage.panel.weekdays.saturday",
+  "manage.panel.weekdays.sunday",
+  "manage.panel.weekdays.monday",
+  "manage.panel.weekdays.tuesday",
+  "manage.panel.weekdays.wednesday",
+  "manage.panel.weekdays.thursday",
+  "manage.panel.weekdays.friday",
 ];
+
+const timeOptions = Array.from({ length: 49 }, (_, index) => ({
+  value: String(index * 30),
+  label: formatMinuteTime(index * 30),
+}));
+const fromOptions = timeOptions.slice(0, -1);
+const toOptions = timeOptions.slice(1);
+
+interface DayDraft {
+  id?: string;
+  weekday: number;
+  startMinute: number;
+  endMinute: number;
+  active: boolean;
+}
+
+function staffForScope(business: BusinessDetail, scope: string): Staff | undefined {
+  return scope === "business" ? undefined : business.staff?.find((member) => member.id === scope);
+}
+
+function rulesForScope(business: BusinessDetail, scope: string): ScheduleRuleInput[] {
+  const staff = staffForScope(business, scope);
+  if (!staff) return (business.scheduleRules ?? []).filter((rule) => !rule.staffId);
+  const legacy = (business.scheduleRules ?? []).filter((rule) => rule.staffId === staff.id);
+  if (staff.scheduleRules !== undefined || legacy.length > 0) return staff.scheduleRules ?? legacy;
+  // Inherited values are copied without ids so saving creates a real staff schedule.
+  return (business.scheduleRules ?? []).filter((rule) => !rule.staffId).map((rule) => ({
+    weekday: rule.weekday,
+    startMinute: rule.startMinute,
+    endMinute: rule.endMinute,
+    active: rule.active,
+    staffId: staff.id,
+  }));
+}
+
+function breaksForScope(business: BusinessDetail, scope: string): ScheduleBreakInput[] {
+  const staff = staffForScope(business, scope);
+  if (!staff) return [...(business.breaks ?? [])];
+  if (staff.breaks !== undefined) return [...staff.breaks];
+  const legacy = (business.scheduleRules ?? []).filter((rule) => rule.staffId === staff.id);
+  if (staff.scheduleRules !== undefined || legacy.length > 0) return [];
+  return (business.breaks ?? []).map((item) => ({
+    weekday: item.weekday,
+    startMinute: item.startMinute,
+    endMinute: item.endMinute,
+    active: item.active,
+  }));
+}
+
+function daysForScope(business: BusinessDetail, scope: string): DayDraft[] {
+  const rules = rulesForScope(business, scope);
+  return weekdayKeys.map((_, weekday) => {
+    const rule = rules.find((item) => item.weekday === weekday && item.active)
+      ?? rules.find((item) => item.weekday === weekday);
+    return {
+      id: rule?.id,
+      weekday,
+      startMinute: rule?.startMinute ?? 540,
+      endMinute: rule?.endMinute ?? 1020,
+      active: rule?.active ?? false,
+    };
+  });
+}
+
+function firstFreeBreak(day: DayDraft, breaks: readonly ScheduleBreakInput[]): { startMinute: number; endMinute: number } | null {
+  const occupied = breaks.filter((item) => item.active !== false && item.weekday === day.weekday);
+  for (let start = day.startMinute; start + 30 <= day.endMinute; start += 30) {
+    const end = start + 30;
+    if (!occupied.some((item) => start < item.endMinute && item.startMinute < end)) {
+      return { startMinute: start, endMinute: end };
+    }
+  }
+  return null;
+}
 
 function ScheduleForm({ business, onSaved }: { business: BusinessDetail; onSaved: (detail: BusinessDetail) => void }) {
   const { session } = useSession();
   const staffOnly = session.role === "staff";
-  const ownStaff = (business.staff ?? []).filter((staff) => staff.active);
-  const initialStaffId = staffOnly ? ownStaff[0]?.id ?? "any" : "any";
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [weekday, setWeekday] = useState(0);
-  const [start, setStart] = useState("10:00");
-  const [end, setEnd] = useState("20:00");
-  const [staffId, setStaffId] = useState(initialStaffId);
-  const [active, setActive] = useState(true);
-  const [quickDays, setQuickDays] = useState<number[]>([0]);
-  const [quickStart, setQuickStart] = useState("10:00");
-  const [quickEnd, setQuickEnd] = useState("20:00");
-  const [quickStaffId, setQuickStaffId] = useState(initialStaffId);
-  const [quickSaving, setQuickSaving] = useState(false);
+  const access = businessAccess(business, session);
+  const ownStaff = (business.staff ?? []).filter((member) => member.active && (member.status == null || member.status === "active"));
+  const [scope, setScope] = useState(staffOnly ? ownStaff[0]?.id ?? "business" : "business");
+  const [days, setDays] = useState<DayDraft[]>(() => daysForScope(business, scope));
+  const [breaks, setBreaks] = useState<ScheduleBreakInput[]>(() => breaksForScope(business, scope));
+  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [quickError, setQuickError] = useState("");
   const [saved, setSaved] = useState(false);
-  const [quickSaved, setQuickSaved] = useState(false);
+  const [error, setError] = useState("");
 
-  const reset = () => {
-    setEditingId(null);
-    setWeekday(0);
-    setStart("10:00");
-    setEnd("20:00");
-    setStaffId(initialStaffId);
-    setActive(true);
+  const selectedStaff = staffForScope(business, scope);
+  const canSave = scope === "business"
+    ? access.owner
+    : access.owner || ownStaff.some((member) => member.id === scope);
+  const staffOptions = [
+    ...(!staffOnly ? [{ value: "business", label: t("manage.panel.businessWide") }] : []),
+    ...ownStaff.map((staff) => ({ value: staff.id, label: staff.name })),
+  ];
+
+  const changeScope = (next: string) => {
+    setScope(next);
+    setDays(daysForScope(business, next));
+    setBreaks(breaksForScope(business, next));
+    setDirty(false);
+    setSaved(false);
     setError("");
   };
 
-  const edit = (rule: ScheduleRule) => {
-    setEditingId(rule.id);
-    setWeekday(rule.weekday);
-    setStart(minutesToTime(rule.startMinute));
-    setEnd(minutesToTime(rule.endMinute));
-    setStaffId(rule.staffId ?? initialStaffId);
-    setActive(rule.active);
+  const patchDay = (weekday: number, patch: Partial<DayDraft>) => {
+    setDays((current) => current.map((day) => day.weekday === weekday ? { ...day, ...patch } : day));
+    setDirty(true);
+    setSaved(false);
+    setError("");
+  };
+
+  const addBreak = (day: DayDraft) => {
+    const free = firstFreeBreak(day, breaks);
+    if (!free) {
+      setError(t("manage.panel.invalidBreak"));
+      return;
+    }
+    setBreaks((current) => [...current, { weekday: day.weekday, ...free, active: true }]);
+    setDirty(true);
+    setSaved(false);
+    setError("");
+  };
+
+  const patchBreak = (index: number, patch: Partial<ScheduleBreakInput>) => {
+    setBreaks((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item));
+    setDirty(true);
+    setSaved(false);
     setError("");
   };
 
   const save = async () => {
+    const rules = days.map((day) => ({
+      id: day.id,
+      weekday: day.weekday,
+      startMinute: day.startMinute,
+      endMinute: day.endMinute,
+      active: day.active,
+      staffId: scope === "business" ? undefined : scope,
+    }));
+    const validationRules: ScheduleRule[] = days.map((day) => ({
+      id: day.id ?? `draft-day-${day.weekday}`,
+      businessId: business.id,
+      staffId: scope === "business" ? undefined : scope,
+      weekday: day.weekday,
+      startMinute: day.startMinute,
+      endMinute: day.endMinute,
+      active: day.active,
+    }));
+    const validationBreaks: ScheduleBreak[] = breaks.map((item, index) => ({
+      id: item.id ?? `draft-break-${index}`,
+      weekday: item.weekday,
+      startMinute: item.startMinute,
+      endMinute: item.endMinute,
+      active: item.active ?? true,
+    }));
+    if (!scheduleBreaksAreValid(validationBreaks, validationRules)) {
+      setError(t("manage.panel.invalidBreak"));
+      return;
+    }
     setSaving(true);
     setError("");
     setSaved(false);
     try {
-      const detail = await businessManagementService.saveSchedule(business.id, {
-        id: editingId ?? undefined,
-        weekday,
-        startMinute: timeToMinutes(start),
-        endMinute: timeToMinutes(end),
-        staffId: staffId === "any" ? undefined : staffId,
-        active,
+      const detail = await businessManagementService.saveScheduleDraft(business.id, {
+        staffId: scope === "business" ? undefined : scope,
+        rules,
+        breaks,
       });
       onSaved(detail);
+      setDays(daysForScope(detail, scope));
+      setBreaks(breaksForScope(detail, scope));
+      setDirty(false);
       setSaved(true);
-      reset();
     } catch {
       setError(t("manage.panel.error"));
     } finally {
@@ -91,150 +206,116 @@ function ScheduleForm({ business, onSaved }: { business: BusinessDetail; onSaved
     }
   };
 
-  const quickSave = async () => {
-    setQuickError("");
-    setQuickSaved(false);
-    if (quickDays.length === 0) {
-      setQuickError(t("frontend.business.quickSelectDay"));
-      return;
-    }
-    setQuickSaving(true);
-    try {
-      let detail = business;
-      for (const day of quickDays) {
-        const assignedStaffId = quickStaffId === "any" ? undefined : quickStaffId;
-        const existing = (business.scheduleRules ?? []).find((rule) =>
-          rule.weekday === day && (rule.staffId ?? undefined) === assignedStaffId);
-        detail = await businessManagementService.saveSchedule(business.id, {
-          id: existing?.id,
-          weekday: day,
-          startMinute: timeToMinutes(quickStart),
-          endMinute: timeToMinutes(quickEnd),
-          staffId: assignedStaffId,
-          active: true,
-        });
-      }
-      onSaved(detail);
-      setQuickSaved(true);
-      setQuickDays([0]);
-    } catch {
-      setQuickError(t("manage.panel.error"));
-    } finally {
-      setQuickSaving(false);
-    }
-  };
-
-  const canSave = canCreateSchedule(business, session, staffId === "any" ? undefined : staffId);
-  const canQuickSave = canCreateSchedule(business, session, quickStaffId === "any" ? undefined : quickStaffId);
-  const staffOptions = [
-    ...(!staffOnly ? [{ value: "any", label: t("manage.panel.businessWide") }] : []),
-    ...ownStaff.map((staff) => ({ value: staff.id, label: staff.name })),
-  ];
-
-  const toggle = async (rule: ScheduleRule) => {
-    setError("");
-    try {
-      const detail = await businessManagementService.saveSchedule(business.id, {
-        id: rule.id,
-        weekday: rule.weekday,
-        startMinute: rule.startMinute,
-        endMinute: rule.endMinute,
-        staffId: rule.staffId,
-        active: !rule.active,
-      });
-      onSaved(detail);
-    } catch {
-      setError(t("manage.panel.error"));
-    }
-  };
-
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 pb-24">
       <Card className="flex flex-col gap-3 p-4">
-        <h2 className="text-section text-text">{t("frontend.business.quickSchedule")}</h2>
-        <p className="text-small text-text-muted">{t("frontend.business.quickScheduleHint")}</p>
-        <fieldset>
-          <legend className="mb-2 text-small text-text-muted">{t("frontend.business.quickDays")}</legend>
-          <div className="grid grid-cols-2 gap-2 xs:grid-cols-4">
-            {weekdayKeys.map((key, index) => (
-              <label key={key} className="flex min-h-11 items-center gap-2 text-small text-text">
-                <input
-                  type="checkbox"
-                  checked={quickDays.includes(index)}
-                  onChange={() => setQuickDays((current) => current.includes(index)
-                    ? current.filter((day) => day !== index)
-                    : [...current, index])}
-                />
-                {t(key)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div className="grid grid-cols-2 gap-3">
-          <Input label={t("frontend.business.quickStart")} type="time" value={quickStart} onChange={(event) => setQuickStart(event.target.value)} />
-          <Input label={t("frontend.business.quickEnd")} type="time" value={quickEnd} onChange={(event) => setQuickEnd(event.target.value)} />
-        </div>
         <Select
           label={t("manage.panel.scheduleStaff")}
-          value={quickStaffId}
+          value={scope}
           options={staffOptions}
-          onChange={setQuickStaffId}
+          onChange={changeScope}
+          disabled={saving}
         />
-        {quickError ? <p role="alert" className="text-small text-danger">{quickError}</p> : null}
-        {quickSaved ? <p role="status" className="text-small text-success">{t("frontend.business.quickAdded")}</p> : null}
-        <Button onClick={quickSave} disabled={quickSaving || !canQuickSave}>
-          {quickSaving ? t("common.loading") : t("frontend.business.quickAdd")}
-        </Button>
+        <p className="text-small text-text-muted">{t(selectedStaff ? "manage.panel.staffScheduleHint" : "manage.panel.businessScheduleHint")}</p>
       </Card>
 
-      <Card className="flex flex-col gap-3 p-4">
-        <h2 className="text-section text-text">{t(editingId ? "manage.panel.editSchedule" : "manage.panel.newSchedule")}</h2>
-        <Select
-          label={t("manage.panel.weekday")}
-          value={String(weekday)}
-          options={weekdayKeys.map((key, index) => ({ value: String(index), label: t(key) }))}
-          onChange={(value) => setWeekday(Number(value))}
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <Input label={t("manage.panel.startTime")} type="time" value={start} onChange={(event) => setStart(event.target.value)} />
-          <Input label={t("manage.panel.endTime")} type="time" value={end} onChange={(event) => setEnd(event.target.value)} />
-        </div>
-        <Select
-          label={t("manage.panel.scheduleStaff")}
-          value={staffId}
-          options={staffOptions}
-          onChange={setStaffId}
-        />
-        <label className="flex items-center gap-2 text-small text-text">
-          <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />
-          {t("manage.panel.active")}
-        </label>
-        {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
-        {saved ? <p role="status" className="text-small text-success">{t("manage.panel.saved")}</p> : null}
-        <div className="flex gap-2">
-          <Button onClick={save} disabled={saving || !canSave}>{saving ? t("common.loading") : t("common.save")}</Button>
-          {editingId ? <Button variant="soft" onClick={reset}>{t("common.cancel")}</Button> : null}
-        </div>
-      </Card>
+      <div className="flex flex-col gap-3" aria-label={t("manage.panel.scheduleTitle")}>
+        {days.map((day) => {
+          const dayBreaks = breaks
+            .map((item, index) => ({ item, index }))
+            .filter(({ item }) => item.weekday === day.weekday);
+          return (
+            <Card key={day.weekday} className="flex flex-col gap-3 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-section text-text">{t(weekdayKeys[day.weekday] ?? "ui.weekdays.saturday")}</h2>
+                <div className="flex items-center gap-2">
+                  <span className="text-small text-text-muted">{t(day.active ? "manage.panel.working" : "manage.panel.closed")}</span>
+                  <Switch
+                    label={t(day.active ? "manage.panel.markClosed" : "manage.panel.markWorking", { day: t(weekdayKeys[day.weekday] ?? "ui.weekdays.saturday") })}
+                    checked={day.active}
+                    disabled={!canSave || saving}
+                    onChange={(active) => patchDay(day.weekday, { active })}
+                  />
+                </div>
+              </div>
+              {day.active ? (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Select
+                      label={t("manage.panel.startTime")}
+                      value={String(day.startMinute)}
+                      options={fromOptions}
+                      onChange={(value) => patchDay(day.weekday, { startMinute: Number(value) })}
+                      disabled={!canSave || saving}
+                    />
+                    <Select
+                      label={t("manage.panel.endTime")}
+                      value={String(day.endMinute)}
+                      options={toOptions}
+                      onChange={(value) => patchDay(day.weekday, { endMinute: Number(value) })}
+                      disabled={!canSave || saving}
+                    />
+                  </div>
+                  {canSave ? (
+                    <div className="flex flex-col gap-2 border-t border-border pt-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-small font-bold text-text">{t("manage.panel.breaksTitle")}</h3>
+                        <Button variant="soft" size="sm" disabled={saving} onClick={() => addBreak(day)} iconStart={<IconPlus className="icon-sm" aria-hidden="true" />}>
+                          {t("manage.panel.addBreak")}
+                        </Button>
+                      </div>
+                      {dayBreaks.map(({ item, index }) => (
+                        <div key={item.id ?? `new-${index}`} className="grid grid-cols-2 items-end gap-2">
+                          <Select
+                            label={t("manage.panel.breakFrom")}
+                            value={String(item.startMinute)}
+                            options={fromOptions}
+                            onChange={(value) => patchBreak(index, { startMinute: Number(value) })}
+                            disabled={saving}
+                          />
+                          <Select
+                            label={t("manage.panel.breakTo")}
+                            value={String(item.endMinute)}
+                            options={toOptions}
+                            onChange={(value) => patchBreak(index, { endMinute: Number(value) })}
+                            disabled={saving}
+                          />
+                          <Button
+                            variant="soft"
+                            size="sm"
+                            className="col-span-2"
+                            aria-label={t("manage.panel.removeBreak")}
+                            disabled={saving}
+                            onClick={() => {
+                              setBreaks((current) => current.filter((_, itemIndex) => itemIndex !== index));
+                              setDirty(true);
+                            }}
+                            iconStart={<IconTrash className="icon-sm" aria-hidden="true" />}
+                          >
+                            {t("manage.panel.remove")}
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </>
+              ) : <p className="text-small text-text-muted">{t("manage.panel.closedHint")}</p>}
+            </Card>
+          );
+        })}
+      </div>
 
-      {(business.scheduleRules ?? []).length === 0 ? <EmptyState message={t("frontend.business.emptySchedule")} /> : (
-        <ul className="flex flex-col gap-2" aria-label={t("manage.panel.scheduleTitle")}>
-          {(business.scheduleRules ?? []).map((rule) => (
-            <li key={rule.id}>
-              <ListRow
-                title={t(weekdayKeys[rule.weekday] ?? "ui.weekdays.saturday")}
-                subtitle={`${minutesToTime(rule.startMinute)} – ${minutesToTime(rule.endMinute)}${rule.staffId ? ` · ${(business.staff ?? []).find((staff) => staff.id === rule.staffId)?.name ?? rule.staffId}` : ""}`}
-                leading={<StatusBadge tone={rule.active ? "success" : "danger"}>{t(rule.active ? "manage.panel.active" : "manage.panel.inactive")}</StatusBadge>}
-                trailing={canEditScheduleRule(business, session, rule) ? (
-                  <div className="flex gap-1"><Button variant="soft" size="sm" onClick={() => edit(rule)}>{t("manage.panel.edit")}</Button><Button variant="soft" size="sm" onClick={() => toggle(rule)}>{t(rule.active ? "manage.panel.deactivate" : "manage.panel.activate")}</Button></div>
-                ) : <span className="text-small text-text-muted">{t("manage.panel.readOnly")}</span>}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      <BusinessBreaksEditor business={business} onSaved={onSaved} enabled={!staffOnly} />
-      <BookingImpactNotice business={business} enabled={!staffOnly} />
+      <BookingImpactNotice business={business} enabled={!staffOnly && scope === "business"} />
+      {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
+      {saved ? <p role="status" className="text-small text-success">{t("manage.panel.saved")}</p> : null}
+      <div className="sticky bottom-0 z-20 -mx-4 mt-auto border-t border-border bg-glass p-4 pb-safe shadow-float backdrop-blur-glass">
+        <div className="flex items-center gap-3">
+          <p className="min-w-0 flex-1 text-small text-text-muted">{t(dirty ? "manage.panel.unsaved" : "manage.panel.scheduleSaved")}</p>
+          <Button onClick={() => void save()} disabled={!dirty || saving || !canSave}>
+            {saving ? t("common.loading") : t("manage.panel.saveChanges")}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -248,7 +329,7 @@ export function BusinessSchedulePanel({ businessId, onBack }: { businessId: stri
     <ManagementPanel businessId={businessId} title={t("manage.panel.scheduleTitle")} description={t("manage.panel.scheduleDescription")} onBack={onBack}>
       {(business, onSaved) => (business.mode ?? "booking") === "showcase" ? (
         <p className="text-small text-text-muted">{t("manage.panel.showcaseHidden")}</p>
-      ) : <ScheduleForm business={business} onSaved={onSaved} />}
+      ) : <ScheduleForm key={business.id} business={business} onSaved={onSaved} />}
     </ManagementPanel>
   );
 }

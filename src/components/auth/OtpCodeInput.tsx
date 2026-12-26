@@ -1,6 +1,7 @@
 import { IconShieldCheck } from "@tabler/icons-react";
 import { useRef, type ClipboardEvent, type KeyboardEvent } from "react";
 import { normalizePhone } from "@/lib/phone";
+import { formatDigits } from "@/lib/format";
 import { cn } from "@/utils/cn";
 
 interface OtpCodeInputProps {
@@ -57,8 +58,8 @@ export function OtpCodeInput({ value, onChange, disabled, autoFocus, invalid, la
             type="text"
             inputMode="numeric"
             autoComplete={index === 0 ? "one-time-code" : "off"}
-            aria-label={`${label} ${index + 1}`}
-            maxLength={1}
+            aria-label={`${label} ${formatDigits(index + 1)}`}
+            maxLength={index === 0 ? 4 : 1}
             value={digit}
             autoFocus={autoFocus && index === 0}
             onChange={(event) => {

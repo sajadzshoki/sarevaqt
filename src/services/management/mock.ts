@@ -19,6 +19,7 @@ import {
   canActOnBooking,
   canCreateSchedule,
   canEditScheduleRule,
+  isActiveStaffMember,
   scopeBusinessPayload,
 } from "@/lib/businessAccess";
 import {
@@ -34,7 +35,7 @@ import {
 import { invalidateBusinessCache } from "@/lib/businessCache";
 import { businessStatus, canBookBusiness } from "@/lib/businessStatus";
 import { invalidateHomeCache } from "@/lib/homeCache";
-import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, Payment, ScheduleBreak, Service, Session, Staff } from "@/types/models";
+import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, Payment, ScheduleBreak, ScheduleRule, Service, Session, Staff } from "@/types/models";
 import type {
   AddBusinessCustomerInput,
   BusinessManagementService,
@@ -42,6 +43,7 @@ import type {
   CreateBusinessInput,
   CreateManualBookingInput,
   ScheduleBreakInput,
+  ScheduleDraftInput,
   ScheduleRuleInput,
   ServiceInput,
   StaffInput,
@@ -252,7 +254,7 @@ function scheduleFromInput(current: BusinessDetail, input: ScheduleRuleInput) {
     || input.startMinute < 0 || input.endMinute > 1440 || input.startMinute >= input.endMinute) {
     throw new Error("business:invalid_schedule");
   }
-  if (input.staffId && !current.staff?.some((staff) => staff.id === input.staffId && staff.active)) {
+  if (input.staffId && !current.staff?.some((staff) => staff.id === input.staffId && isActiveStaffMember(staff))) {
     throw new Error("business:invalid_staff");
   }
   return {
@@ -296,6 +298,39 @@ function breaksFromInput(
   });
   if (!scheduleBreaksAreValid(breaks, rules)) throw new Error("business:invalid_break");
   return breaks;
+}
+
+function scheduleDraftRules(
+  current: BusinessDetail,
+  input: ScheduleDraftInput,
+  staff?: Staff,
+): ScheduleRule[] {
+  const staffId = staff?.id;
+  const existingRules = (current.scheduleRules ?? []).filter((rule) =>
+    staffId ? rule.staffId === staffId : !rule.staffId);
+  const staffRules = staff?.scheduleRules ?? [];
+  return input.rules.map((rule, index) => {
+    const existing = rule.id
+      ? [...existingRules, ...staffRules].find((item) => item.id === rule.id)
+      : undefined;
+    if (rule.id && !existing) throw new Error("business:schedule_not_found");
+    if (rule.staffId && rule.staffId !== staffId) throw new Error("business:invalid_schedule");
+    if (!Number.isInteger(rule.weekday) || rule.weekday < 0 || rule.weekday > 6
+      || !Number.isInteger(rule.startMinute) || !Number.isInteger(rule.endMinute)
+      || rule.startMinute < 0 || rule.endMinute > 1440 || rule.startMinute >= rule.endMinute) {
+      throw new Error("business:invalid_schedule");
+    }
+    return {
+      ...existing,
+      id: existing?.id ?? `schedule-${Date.now()}-${index}`,
+      businessId: current.id,
+      staffId,
+      weekday: rule.weekday,
+      startMinute: rule.startMinute,
+      endMinute: rule.endMinute,
+      active: rule.active ?? existing?.active ?? true,
+    };
+  });
 }
 
 function staffFromInput(current: BusinessDetail, input: StaffInput): Staff {
@@ -347,13 +382,18 @@ function staffFromInput(current: BusinessDetail, input: StaffInput): Staff {
     && !scheduleBreaksAreValid(breaks ?? [], scheduleRules ?? [])) {
     throw new Error("business:invalid_break");
   }
+  const pendingInvitation = existing?.status != null && existing.status !== "active";
+  if (pendingInvitation && input.active === true) throw new Error("staff:invitation_required");
   return {
     ...existing,
     id,
     businessId: current.id,
-    userId: input.userId ?? existing?.userId,
+    userId: pendingInvitation ? existing.userId : input.userId ?? existing?.userId,
+    phone: existing?.phone,
+    status: existing?.status ?? "active",
+    invitationId: existing?.invitationId,
     name,
-    active: input.active ?? existing?.active ?? true,
+    active: pendingInvitation ? false : input.active ?? existing?.active ?? true,
     serviceIds,
     permissions: ["own_bookings"],
     scheduleRules,
@@ -543,6 +583,48 @@ const mockBusinessManagementServiceImpl: BusinessManagementService = {
     return saved({ ...current, scheduleRules: rules });
   },
 
+  async saveScheduleDraft(businessId: string, input: ScheduleDraftInput): Promise<BusinessDetail> {
+    await ready();
+    const current = readableBusiness(businessId);
+    if ((current.mode ?? "booking") === "showcase") throw new Error("business:showcase_schedule_hidden");
+    const session = currentSession();
+    const access = businessAccess(current, session);
+    const staff = input.staffId
+      ? current.staff?.find((member) => member.id === input.staffId)
+      : undefined;
+    if (input.staffId && (!staff || !staff.active || (staff.status != null && staff.status !== "active"))) {
+      throw new Error("business:invalid_staff");
+    }
+    if (!input.staffId && !access.owner) throw new Error("business:forbidden");
+    if (input.staffId && !access.owner && !access.staff.some((member) => member.id === staff?.id)) {
+      throw new Error("business:forbidden");
+    }
+    const rules = scheduleDraftRules(current, input, staff);
+    const existingBreaks = staff?.breaks ?? current.breaks ?? [];
+    const breaks = breaksFromInput(
+      staff ? { ...current, breaks: existingBreaks } : current,
+      input.breaks,
+      rules,
+      existingBreaks,
+    );
+    if (!scheduleBreaksAreValid(breaks, rules)) throw new Error("business:invalid_break");
+    if (!staff) {
+      return saved({
+        ...current,
+        scheduleRules: [...(current.scheduleRules ?? []).filter((rule) => rule.staffId), ...rules],
+        breaks,
+      });
+    }
+    return saved({
+      ...current,
+      // A defined staff schedule replaces, rather than unions with, business hours.
+      scheduleRules: (current.scheduleRules ?? []).filter((rule) => rule.staffId !== staff.id),
+      staff: (current.staff ?? []).map((member) => member.id === staff.id
+        ? { ...member, scheduleRules: rules, breaks }
+        : member),
+    });
+  },
+
   async saveStaff(businessId: string, input: StaffInput): Promise<BusinessDetail> {
     await ready();
     const current = ownedBusiness(businessId);
@@ -607,7 +689,7 @@ const mockBusinessManagementServiceImpl: BusinessManagementService = {
       throw new Error("booking:invalid_deposit");
     }
     if (input.staffId) {
-      const staff = business.staff?.find((item) => item.id === input.staffId && item.active);
+      const staff = business.staff?.find((item) => item.id === input.staffId && isActiveStaffMember(item));
       if (!staff || !staffCanProvideServices(staff, services)) throw new Error("booking:invalid_staff");
     } else if ((business.staff?.length ?? 0) > 0 && capableStaffForServices(business, services).length === 0) {
       throw new Error("booking:invalid_staff");

@@ -24,7 +24,7 @@ const imageTones: Record<CategoryTone, string> = {
 /** Transparent artwork with distinct image tiles; icon-only shortcuts keep the approved gradients. */
 export function CategoryTile({ icon: TileIcon, imageUrl, label, tone = "violet", onClick, selected }: CategoryTileProps) {
   const health = tone === "health";
-  const treatment = imageUrl ? imageTones[tone] : health ? "bg-gradient-card-health" : "bg-gradient-card";
+  const treatment = imageUrl || !health ? imageTones[tone] : "bg-gradient-card-health";
 
   return (
     <button

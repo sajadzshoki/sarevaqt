@@ -7,7 +7,7 @@ import { applyBookingTransition, createBookingRecord, findAvailableBookingSlot, 
 import { readBusinessMode } from "@/mocks/modeStore";
 import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import { readJson } from "@/mocks/store";
-import { canActOnBooking } from "@/lib/businessAccess";
+import { canActOnBooking, isActiveStaffMember } from "@/lib/businessAccess";
 import { canBookBusiness } from "@/lib/businessStatus";
 import { invalidateBusinessCache } from "@/lib/businessCache";
 import {
@@ -70,7 +70,7 @@ const mockBookingServiceImpl: BookingService = {
     if (readScenario() === "empty") return [];
     const value = context(request.businessId, [request.serviceId]);
     if (!value || !bookingServiceLimitAllowed(request.businessId, 1)) return [];
-    if (request.staffId && !value.business.staff?.some((staff) => staff.id === request.staffId && staff.active)) return [];
+    if (request.staffId && !value.business.staff?.some((staff) => staff.id === request.staffId && isActiveStaffMember(staff))) return [];
     const bookings = [...(value.business.bookings ?? []), ...readBookings()];
     return calculateSlots({
       business: value.business,
@@ -119,7 +119,7 @@ const mockBookingServiceImpl: BookingService = {
       throw new Error("booking:invalid_deposit");
     }
     if (input.staffId) {
-      const staff = business.staff?.find((item) => item.id === input.staffId && item.active);
+      const staff = business.staff?.find((item) => item.id === input.staffId && isActiveStaffMember(item));
       if (!staff || !staffCanProvideServices(staff, services)) throw new Error("booking:invalid_staff");
     } else if ((business.staff?.length ?? 0) > 0 && capableStaffForServices(business, services).length === 0) {
       throw new Error("booking:invalid_staff");

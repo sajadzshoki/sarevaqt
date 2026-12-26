@@ -1,8 +1,8 @@
 import { t, type MessageKey } from "@/i18n";
-import type { Booking, BookingStatus, BusinessDetail, BusinessStatus } from "@/types/models";
+import type { Booking, BookingStatus, BusinessDetail, BusinessStatus, Staff, StaffInvitationStatus } from "@/types/models";
 
 export type BookingNotificationKind = "booking.created" | "booking.status_changed";
-export type NotificationKind = BookingNotificationKind | "business.status_changed";
+export type NotificationKind = BookingNotificationKind | "business.status_changed" | "staff.invitation";
 
 export interface NotificationItem {
   id: string;
@@ -14,6 +14,8 @@ export interface NotificationItem {
   businessName: string;
   status?: BookingStatus;
   businessStatus?: BusinessStatus;
+  staffName?: string;
+  invitationStatus?: StaffInvitationStatus;
   previousStatus?: BookingStatus;
   reason?: string;
   titleKey: MessageKey;
@@ -33,6 +35,14 @@ export interface BusinessStatusNotificationInput {
   business: BusinessDetail;
   status: BusinessStatus;
   reason?: string;
+  createdAt?: string;
+}
+
+export interface StaffInvitationNotificationInput {
+  recipientUserId: string;
+  business: BusinessDetail;
+  staff: Staff;
+  status: StaffInvitationStatus;
   createdAt?: string;
 }
 
@@ -152,6 +162,25 @@ export function publishBusinessStatusNotification(input: BusinessStatusNotificat
   writeAll(items);
 }
 
+export function publishStaffInvitationNotification(input: StaffInvitationNotificationInput): void {
+  const invited = input.status === "invited";
+  const items = readAll();
+  items.push({
+    id: `notification-${Date.now()}-${++sequence}`,
+    kind: "staff.invitation",
+    recipientUserId: input.recipientUserId,
+    businessId: input.business.id,
+    businessName: input.business.name,
+    staffName: input.staff.name,
+    invitationStatus: input.status,
+    titleKey: invited ? "notifications.staffInvitationTitle" : "notifications.staffInvitationStatusTitle",
+    messageKey: invited ? "notifications.staffInvitationMessage" : "notifications.staffInvitationStatusMessage",
+    createdAt: input.createdAt ?? new Date().toISOString(),
+    read: false,
+  });
+  writeAll(items);
+}
+
 export function setNotificationRead(id: string, userId: string, read: boolean): void {
   const items = readAll();
   let found = false;
@@ -186,6 +215,16 @@ export function statusMessageKey(status: BookingStatus): MessageKey {
 }
 
 export function notificationText(item: NotificationItem): { title: string; description: string } {
+  if (item.kind === "staff.invitation") {
+    return {
+      title: t(item.titleKey),
+      description: t(item.messageKey, {
+        business: item.businessName,
+        staff: item.staffName ?? "",
+        status: item.invitationStatus ? t(`manage.staffStatus.${item.invitationStatus}`) : "",
+      }),
+    };
+  }
   const status = item.kind === "business.status_changed" && item.businessStatus
     ? t(`manage.status.${item.businessStatus}`)
     : item.status ? t(statusMessageKey(item.status)) : "";

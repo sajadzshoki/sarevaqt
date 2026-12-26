@@ -14,6 +14,7 @@ import type {
   ScheduleBreak,
 } from "@/types/models";
 import { addDays, tehranDay, toTehranNoon } from "./jalali";
+import { isActiveStaffMember } from "./businessAccess";
 
 const SLOT_STEP_MINUTES = 30;
 export const DEFAULT_PAYMENT_HOLD_MINUTES = 10;
@@ -83,7 +84,7 @@ export function capableStaffForServices(
   services: readonly Service[],
 ): Staff[] {
   return (business.staff ?? []).filter(
-    (staff) => staff.active && staffCanProvideServices(staff, services),
+    (staff) => isActiveStaffMember(staff) && staffCanProvideServices(staff, services),
   );
 }
 
@@ -230,7 +231,7 @@ function resourcesForSelection(
   staffId?: string,
 ): ResourceSchedule[] {
   if (staffId) {
-    const staff = (business.staff ?? []).find((item) => item.id === staffId && item.active);
+    const staff = (business.staff ?? []).find((item) => item.id === staffId && isActiveStaffMember(item));
     if (!staff || !staffCanProvideServices(staff, services)) return [];
     return [scheduleForStaff(business, staff)];
   }

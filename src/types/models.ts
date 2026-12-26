@@ -488,12 +488,19 @@ export interface BusinessDetail {
 }
 
 export type StaffPermission = "own_bookings";
+export type StaffInvitationStatus = "invited" | "active" | "rejected" | "cancelled";
 
 export interface Staff {
   id: string;
   businessId: string;
   userId?: string;
   name: string;
+  /** Mobile identity used by the owner invitation workflow. */
+  phone?: string;
+  /** Undefined on legacy/admin-created active staff; invitations always set it. */
+  status?: StaffInvitationStatus;
+  /** Current invitation record, when this staff member was invited. */
+  invitationId?: string;
   active: boolean;
   /** Capable services; omitted/empty legacy data means all business services. */
   serviceIds?: string[];
@@ -504,6 +511,31 @@ export interface Staff {
   /** Staff breaks apply only when this staff schedule is defined. */
   breaks?: ScheduleBreak[];
 }
+
+export interface StaffInvitation {
+  id: string;
+  businessId: string;
+  staffId: string;
+  userId: string;
+  name: string;
+  phone: string;
+  status: StaffInvitationStatus;
+  requestId: string;
+  expiresAt: string;
+  createdAt: string;
+  updatedAt: string;
+  /** Mock SMS only; real API responses must not expose an OTP. */
+  demoCode?: string;
+}
+
+export interface StaffInvitationDetails {
+  businessId: string;
+  businessName: string;
+  name: string;
+  phone: string;
+  status: StaffInvitationStatus;
+}
+
 
 export interface BusinessModeStatus {
   businessId: string;

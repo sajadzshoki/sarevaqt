@@ -92,7 +92,28 @@ function ManageDashboard({ entering }: ManageScreenProps) {
           <BrandMark shape="circle" src={business.logoUrl} className="absolute bottom-3 end-3 border-2 border-on-primary" />
         </Card>
 
-        <Card className="enter enter-2 flex items-center gap-3 p-4">
+        <ul aria-label={t("manage.quick.label")} className="enter enter-2 grid grid-cols-2 gap-2">
+          {session.role !== "staff" ? (
+            <li>
+              <CategoryTile tone="violet" icon={IconBriefcaseFilled} label={t("manage.quick.services")} onClick={() => navigate(panelPath("services"))} />
+            </li>
+          ) : null}
+          <li>
+            <CategoryTile tone="blue" icon={IconCalendarEventFilled} label={t("manage.quick.schedule")} onClick={() => navigate(panelPath("schedule"))} />
+          </li>
+          {session.role !== "staff" ? (
+            <li>
+              <CategoryTile tone="rose" icon={IconUsers} label={t("manage.quick.staff")} onClick={() => navigate(panelPath("staff"))} />
+            </li>
+          ) : null}
+          {session.role !== "staff" ? (
+            <li>
+              <CategoryTile tone="amber" icon={IconCreditCardFilled} label={t("manage.quick.payments")} onClick={() => navigate(panelPath("finance"))} />
+            </li>
+          ) : null}
+        </ul>
+
+        <Card className="enter enter-3 flex items-center gap-3 p-4">
           <div className="shrink-0">
             <div className="flex items-center gap-2">
               <IconTrendingUp className="icon-md text-text" aria-hidden="true" />
@@ -128,27 +149,6 @@ function ManageDashboard({ entering }: ManageScreenProps) {
             <EmptyState message={t("manage.emptyChart")} />
           )}
         </Card>
-
-        <ul aria-label={t("manage.quick.label")} className={`enter enter-3 grid gap-2 ${session.role === "staff" ? "grid-cols-1" : "grid-cols-4"}`}>
-          {session.role !== "staff" ? (
-            <li>
-              <CategoryTile icon={IconBriefcaseFilled} label={t("manage.quick.services")} onClick={() => navigate(panelPath("services"))} />
-            </li>
-          ) : null}
-          <li>
-            <CategoryTile icon={IconCalendarEventFilled} label={t("manage.quick.schedule")} onClick={() => navigate(panelPath("schedule"))} />
-          </li>
-          {session.role !== "staff" ? (
-            <li>
-              <CategoryTile icon={IconUsers} label={t("manage.quick.staff")} onClick={() => navigate(panelPath("staff"))} />
-            </li>
-          ) : null}
-          {session.role !== "staff" ? (
-            <li>
-                <CategoryTile icon={IconCreditCardFilled} label={t("manage.quick.payments")} onClick={() => navigate(panelPath("finance"))} />
-            </li>
-          ) : null}
-        </ul>
 
         <section className="enter enter-4 flex flex-col gap-3">
           <SectionHeader title={t("manage.today.title")} icon={IconCalendarEvent} actionLabel={t("common.viewAll")} onAction={() => navigate(panelPath("appointments"))} />
