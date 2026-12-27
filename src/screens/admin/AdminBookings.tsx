@@ -182,7 +182,7 @@ function BookingDetail({ booking, businesses }: { booking: Booking; businesses: 
       {booking.refundedAmount ? moneyRow("بازپرداخت‌شده", booking.refundedAmount) : null}
       <p className="pt-2 text-[0.6875rem] text-[var(--admin-muted)]">
         {t("admin.bookings.createdAt")}: {formatJalaliDate(booking.createdAt)} · {formatTime(booking.createdAt)}
-        {booking.cancelledBy ? ` · لغوشده توسط: ${booking.cancelledBy}` : ""}
+        {booking.cancelledBy ? ` · لغوشده توسط: ${t(booking.cancelledBy === "customer" ? "admin.users.roleCustomer" : booking.cancelledBy === "business" ? "admin.common.business" : "admin.users.roleStaff")}` : ""}
       </p>
     </section>
   </div>;

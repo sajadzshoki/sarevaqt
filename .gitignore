@@ -3,3 +3,6 @@ dist/
 artifacts/
 *.local
 .DS_Store
+shots/nsslibs/
+shots/package.json
+shots/package-lock.json

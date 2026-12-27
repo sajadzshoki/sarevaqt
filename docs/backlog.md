@@ -249,10 +249,12 @@ page with a screenshot of every page.
   write paths append; filters by section/actor; no edit affordances.
 
 ### G6 — Verify already-built pages & routing cleanup
-- [ ] Content pages, Support & FAQ, Feedback + categories, App versions,
+- [x] Content pages, Support & FAQ, Feedback + categories, App versions,
   Categories, Businesses, Overview: confirmed on the shared system, no
   old-style leftovers; placeholder routing removed from `AdminScreen`;
-  every nav item lands on a real page.
+  every nav item lands on a real page. Verified with the 1440×900
+  screenshot pass (`screenshots/admin/`, harness `shots/shoot-admin.mjs`);
+  see D127.
 
 ### Done previously (stage 1, merged into these groups' builds)
 - Businesses (`/admin/businesses`), Overview (`/admin`), Categories
