@@ -16,12 +16,12 @@ import { AdminSettings } from "./AdminPolicy";
 import { AdminPackages } from "./AdminPackages";
 import { AdminCampaigns } from "./AdminCampaigns";
 import { AdminLocations } from "./AdminLocations";
+import { AdminReviews } from "./AdminReviews";
+import { AdminNotifications } from "./AdminNotifications";
+import { AdminHomeBanner } from "./AdminHomeBanner";
 
 const pages: Record<string, { title: string; description: string }> = {
   categories: { title: "دسته‌بندی‌ها", description: "مدیریت دسته‌بندی‌های نمایش در مرحله بعدی کامل می‌شود." },
-  reviews: { title: "نظرات", description: "مدیریت و میانجیگری نظرات در مرحله بعدی کامل می‌شود." },
-  notifications: { title: "اعلانی‌ها", description: "گزارش و وضعیت اعلانی‌ها در مرحله بعدی کامل می‌شود." },
-  "home-banner": { title: "بنر صفحه اصلی", description: "مدیریت بنر و محتوای صفحه اصلی در مرحله بعدی کامل می‌شود." },
   policy: { title: "تنظیمات پلتفرم", description: "سیاست‌ها و تنظیمات عمومی در مرحله بعدی کامل می‌شود." },
   admins: { title: "مدیران و دسترسی‌ها", description: "مدیریت مدیران و مجوزها در مرحله بعدی کامل می‌شود." },
   activity: { title: "گزارش فعالیت‌ها", description: "لاگ عملیات مدیران در مرحله بعدی کامل می‌شود." },
@@ -52,6 +52,9 @@ export function AdminScreen({ section: fixedSection }: { section?: string } = {}
   if (section === "packages") return <AdminPackages />;
   if (section === "campaigns") return <AdminCampaigns />;
   if (section === "locations") return <AdminLocations />;
+  if (section === "reviews") return <AdminReviews />;
+  if (section === "notifications") return <AdminNotifications />;
+  if (section === "home-banner") return <AdminHomeBanner />;
   if (pages[section]) return <AdminPlaceholder section={section} />;
   return <Navigate to="/admin" replace />;
 }

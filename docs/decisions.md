@@ -639,6 +639,10 @@ status; historical decisions are not proof that a release gate passed.
 
 - **D124 — Packages/campaigns keep their service rules; pages become thin shared-system shells.** Package definitions and assignments, campaign capacity/redemption, and location hierarchy moved onto DataTable + form drawers. Section permissions now also gate `packageService`/`campaignService` admin methods (`packages`/`campaigns` view/edit; business-member paths unchanged, admin sessions on member paths still need the section view). Assignments keep the idempotency key generated per drawer session; campaign limits below the used count stay rejected by the service; locations show live usage counts and deactivate instead of deleting, with an in-use hint in the editor.
 
+## 2026-12-27 — Admin stage 2: Reviews, Notifications, Home banner
+
+- **D125 — Moderation, announcements, and the banner are single-record admin tools over the G1 services.** Reviews lists every review (seeded + customer-created) with star rating, visibility filter, and hide/restore — hiding needs a reason, applies through the moderation override store, removes the review from public business pages (and flags it in the customer's own profile), and supports bulk hide with one shared reason. Notifications shows the event/template catalogue with per-event recipients, the full history (recipient resolved to name/phone, read state, kind filter), and an announcement drawer (title/body to all active customers or one user; one inbox copy per recipient). The Home banner page edits the same record the customer Home reads — discount percent, subtitle, image, active flag — with a live PromoBanner preview; inactive hides the banner in the app.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - **Historical reference wording, superseded by D107:** the current Home hero has the headline on the
