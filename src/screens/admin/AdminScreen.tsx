@@ -19,13 +19,12 @@ import { AdminLocations } from "./AdminLocations";
 import { AdminReviews } from "./AdminReviews";
 import { AdminNotifications } from "./AdminNotifications";
 import { AdminHomeBanner } from "./AdminHomeBanner";
+import { AdminAdmins } from "./AdminAdmins";
+import { AdminActivity } from "./AdminActivity";
 
 const pages: Record<string, { title: string; description: string }> = {
   categories: { title: "دسته‌بندی‌ها", description: "مدیریت دسته‌بندی‌های نمایش در مرحله بعدی کامل می‌شود." },
   policy: { title: "تنظیمات پلتفرم", description: "سیاست‌ها و تنظیمات عمومی در مرحله بعدی کامل می‌شود." },
-  admins: { title: "مدیران و دسترسی‌ها", description: "مدیریت مدیران و مجوزها در مرحله بعدی کامل می‌شود." },
-  activity: { title: "گزارش فعالیت‌ها", description: "لاگ عملیات مدیران در مرحله بعدی کامل می‌شود." },
-  audit: { title: "گزارش فعالیت‌ها", description: "لاگ عملیات مدیران در مرحله بعدی کامل می‌شود." },
 };
 
 function AdminPlaceholder({ section }: { section: string }) {
@@ -55,6 +54,8 @@ export function AdminScreen({ section: fixedSection }: { section?: string } = {}
   if (section === "reviews") return <AdminReviews />;
   if (section === "notifications") return <AdminNotifications />;
   if (section === "home-banner") return <AdminHomeBanner />;
+  if (section === "admins") return <AdminAdmins />;
+  if (section === "activity" || section === "audit") return <AdminActivity />;
   if (pages[section]) return <AdminPlaceholder section={section} />;
   return <Navigate to="/admin" replace />;
 }

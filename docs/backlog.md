@@ -239,12 +239,12 @@ page with a screenshot of every page.
   and hides when inactive.
 
 ### G5 — Admins, roles & activity
-- [ ] **Admins & roles** (`/admin/admins`): admin accounts with role preset
+- [x] **Admins & roles** (`/admin/admins`): admin accounts with role preset
   (super admin / operations / finance / content / viewer) or a custom
   per-section none/view/edit matrix; permissions enforced in services
   (reads need view, writes need edit); the last active super admin cannot
   be disabled or demoted; nav hides `none` sections.
-- [ ] **Activity log** (`/admin/activity`): read-only table (actor,
+- [x] **Activity log** (`/admin/activity`): read-only table (actor,
   timestamp, section, action, subject) from the same activity records the
   write paths append; filters by section/actor; no edit affordances.
 

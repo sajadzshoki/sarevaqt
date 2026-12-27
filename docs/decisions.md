@@ -643,6 +643,10 @@ status; historical decisions are not proof that a release gate passed.
 
 - **D125 — Moderation, announcements, and the banner are single-record admin tools over the G1 services.** Reviews lists every review (seeded + customer-created) with star rating, visibility filter, and hide/restore — hiding needs a reason, applies through the moderation override store, removes the review from public business pages (and flags it in the customer's own profile), and supports bulk hide with one shared reason. Notifications shows the event/template catalogue with per-event recipients, the full history (recipient resolved to name/phone, read state, kind filter), and an announcement drawer (title/body to all active customers or one user; one inbox copy per recipient). The Home banner page edits the same record the customer Home reads — discount percent, subtitle, image, active flag — with a live PromoBanner preview; inactive hides the banner in the app.
 
+## 2026-12-27 — Admin stage 2: Admins & roles, activity log, nav gating
+
+- **D126 — Roles are presets over one permission map; the sidebar mirrors service enforcement.** The Admins page creates/edits admin accounts with a preset (super admin / operations / finance / content / viewer) or a per-section none/view/edit matrix over all 18 sections; changing any cell re-derives the preset label (custom when it diverges). Presets expand to full maps in the service layer (D122), writes require edit, and the last active super admin cannot be deactivated or demoted. The layout sidebar hides `none` sections (legacy admins without a saved map keep the full nav) and the header profile shows the admin's actual preset label instead of a hardcoded «مدیر ارشد». The Activity page is read-only over the same append-only records every write path appends (actor, timestamp, section, action, subject, metadata).
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - **Historical reference wording, superseded by D107:** the current Home hero has the headline on the
