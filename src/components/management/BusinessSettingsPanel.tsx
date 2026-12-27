@@ -24,6 +24,7 @@ interface SettingsDraft {
   horizon: string;
   commission: string;
   images: string[];
+  coverUrl: string;
   documents: BusinessDocumentDraft[];
 }
 
@@ -56,6 +57,7 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
     images: business.gallery.images?.length
       ? business.gallery.images
       : business.gallery.coverUrl ? [business.gallery.coverUrl] : [],
+    coverUrl: business.gallery.coverUrl ?? "",
     documents: (business.documents ?? []).map((document) => ({
       id: document.id,
       kind: document.kind,
@@ -73,13 +75,14 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
   const [horizon, setHorizon] = useState(initialDraft.horizon);
   const [commission, setCommission] = useState(initialDraft.commission);
   const [images, setImages] = useState<string[]>(initialDraft.images);
+  const [coverUrl, setCoverUrl] = useState(initialDraft.coverUrl);
   const [documents, setDocuments] = useState<BusinessDocumentDraft[]>(initialDraft.documents);
   const [baseline, setBaseline] = useState(() => signature(initialDraft));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
-  const draft: SettingsDraft = { name, category, address, about, phone, logoUrl, location, horizon, commission, images, documents };
+  const draft: SettingsDraft = { name, category, address, about, phone, logoUrl, location, horizon, commission, images, coverUrl, documents };
   const currentSignature = signature(draft);
   const dirty = currentSignature !== baseline;
 
@@ -102,7 +105,7 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
         logoUrl: logoUrl || null,
         lat: location.lat,
         lng: location.lng,
-        ...(images.length ? { gallery: { coverUrl: images[0] ?? "", images } } : {}),
+        ...(images.length ? { gallery: { coverUrl: coverUrl && images.includes(coverUrl) ? coverUrl : images[0] ?? "", images } } : {}),
         documents: documents.map(({ kind, name: documentName, dataUrl, id }) => ({ ...(id ? { id } : {}), kind, name: documentName, dataUrl })),
         ...(resubmit ? { resubmit: true } : {}),
         ...(bookingMode ? { bookingHorizonDays: Number(horizon) } : {}),
@@ -158,7 +161,9 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
         logoUrl={logoUrl}
         onLogoUrlChange={(next) => { setLogoUrl(next); setSaved(false); }}
         images={images}
-        onImagesChange={(next) => { setImages(next); setSaved(false); }}
+        onImagesChange={(next) => { setImages(next); if (!next.includes(coverUrl)) setCoverUrl(next[0] ?? ""); setSaved(false); }}
+        coverUrl={coverUrl}
+        onCoverUrlChange={(next) => { setCoverUrl(next); setSaved(false); }}
         documents={documents}
         onDocumentsChange={(next) => { setDocuments(next); setSaved(false); }}
         onError={setError}

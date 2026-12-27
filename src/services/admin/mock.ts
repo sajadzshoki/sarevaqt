@@ -1,7 +1,12 @@
 import { findBusinessDetail, listBusinessDetails } from "@/mocks/businessDirectory";
 import { readBookings, writeBookings } from "@/mocks/bookingStore";
 import { readAdminActivity, readAdminBookings, appendAdminActivity, writeAdminBookingOverride } from "@/mocks/adminDataStore";
-import { listMockAccounts, saveMockAccount } from "@/mocks/authAccounts";
+import { listMockAccounts, saveMockAccount, type MockAccount } from "@/mocks/authAccounts";
+import businessReviewsJson from "@/mocks/business-reviews.json";
+import { readReviewModeration, readStoredReviews, writeReviewModeration } from "@/mocks/reviewStore";
+import { invalidateReviewCache } from "@/lib/reviewCache";
+import { readJson } from "@/mocks/store";
+import { readHomeBanner, writeHomeBanner } from "@/mocks/homeBannerStore";
 import { readAdminCategories, readAdminLocations, readAdminUsers, writeAdminCategories, writeAdminLocations } from "@/mocks/adminStore";
 import { readContentPages, writeContentPage } from "@/mocks/contentStore";
 import { readSupportContent, writeSupportContent } from "@/mocks/supportStore";
@@ -17,15 +22,17 @@ import { readScenario, scenarioNow } from "@/mocks/scenario";
 import { commissionRateForBusiness } from "@/lib/booking";
 import { categoryImageUrl, categoryTones } from "@/lib/categoryArtwork";
 import { businessStatus } from "@/lib/businessStatus";
-import { publishBusinessStatusNotification } from "@/lib/notifications";
+import { listAllNotifications, publishAnnouncement, publishBusinessStatusNotification } from "@/lib/notifications";
 import { refundLedgerEntries, summarizeLedger as summarizeLedgerEntries } from "@/lib/ledger";
 import { applyBookingTransition, findAvailableBookingSlot } from "@/lib/bookingOperations";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { invalidateBusinessCache } from "@/lib/businessCache";
 import { invalidateHomeCache } from "@/lib/homeCache";
 import type {
+  AdminAccess,
   AdminUser,
   AdminActivityEntry,
+  BusinessReview,
   Booking,
   BusinessDetail,
   CancellationPolicy,
@@ -43,7 +50,10 @@ import type {
   SupportContent,
 } from "@/types/models";
 import type {
+  AdminAccount,
+  AdminAccountInput,
   AdminBookingUpdate,
+  AdminReview,
   AdminBusinessCreateInput,
   AdminBusinessUpdate,
   AdminCategoryInput,
@@ -55,13 +65,16 @@ import type {
   AdminLocationData,
   AdminLocationInput,
   AdminService,
+  AdminUserCreateInput,
   AdminUserUpdate,
+  AnnouncementInput,
+  HomeBanner,
   MaybePromise,
   RecordSettlementInput,
   ReverseSettlementInput,
 } from "../types";
 import { mockBusinessManagementService, validBusinessPatch } from "../management/mock";
-import { adminReady, currentSession, requireAdmin } from "./shared";
+import { adminReady, adminSections, currentSession, presetPermissions, requireAdmin, requireAdminSection } from "./shared";
 
 const icons: CategoryIcon[] = ["grid", "barbell", "scissors", "heart", "car"];
 const roles: Role[] = ["customer", "business", "staff", "admin"];
@@ -143,6 +156,10 @@ function createSettlement(input: RecordSettlementInput) {
     createdBy: session.userId ?? "admin",
   };
   writeSettlements([...readSettlements(), record]);
+  logActivity("finance", "settlement.recorded", record.id, record.businessId, {
+    amount: String(record.amount),
+    bankReference: record.bankReference,
+  });
   return settlementOverview();
 }
 
@@ -161,6 +178,7 @@ function reverseSettlement(input: ReverseSettlementInput) {
     createdBy: currentSession().userId ?? "admin",
   };
   writeSettlementReversals([...reversals, reversal]);
+  logActivity("finance", "settlement.reversed", reversal.id, settlement.businessId, { reason: reversal.reason });
   return settlementOverview();
 }
 
@@ -197,9 +215,93 @@ function recordBusinessDecision(detail: BusinessDetail, action: string): void {
   });
 }
 
+function logActivity(
+  section: string,
+  action: string,
+  subjectId: string,
+  subjectName: string,
+  metadata?: Record<string, string>,
+): void {
+  const session = currentSession();
+  appendAdminActivity({
+    actorId: session.userId ?? "unknown",
+    actorName: session.name ?? session.phone ?? session.userId ?? "admin",
+    section,
+    action,
+    subjectId,
+    subjectName,
+    ...(metadata ? { metadata } : {}),
+  });
+}
+
+function allAdminReviews(): AdminReview[] {
+  const moderation = readReviewModeration();
+  const seen = new Set<string>();
+  const rows: AdminReview[] = [];
+  const keyOf = (review: { bookingId?: string; businessId: string; text: string }) =>
+    review.bookingId ? `booking:${review.bookingId}` : `text:${review.businessId}:${review.text}`;
+  for (const review of readStoredReviews()) {
+    const key = keyOf(review);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push({
+      id: review.id,
+      businessId: review.businessId,
+      businessName: review.businessName,
+      customerId: review.customerId,
+      customerName: review.customerName ?? review.customerId,
+      rating: review.rating,
+      text: review.text,
+      source: review.source,
+      bookingId: review.bookingId,
+      createdAt: review.createdAt,
+      hidden: moderation[review.id]?.hidden === true,
+      hiddenReason: moderation[review.id]?.reason,
+    });
+  }
+  for (const seed of businessReviewsJson as BusinessReview[]) {
+    const key = keyOf(seed);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push({
+      id: seed.id,
+      businessId: seed.businessId,
+      businessName: findBusinessDetail(seed.businessId)?.name ?? seed.businessId,
+      customerId: seed.customerId,
+      customerName: seed.customerName ?? seed.customerId ?? "",
+      rating: seed.rating,
+      text: seed.text,
+      source: seed.source,
+      bookingId: seed.bookingId,
+      createdAt: seed.createdAt,
+      hidden: moderation[seed.id]?.hidden === true,
+      hiddenReason: moderation[seed.id]?.reason,
+    });
+  }
+  return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+function adminAccountPayload(account: MockAccount): AdminAccount {
+  return {
+    id: account.id,
+    name: account.name,
+    phone: account.phone,
+    adminRole: account.adminRole,
+    active: account.active !== false,
+    permissions: account.adminPermissions ?? presetPermissions(account.adminRole ?? "super_admin"),
+    createdAt: account.createdAt,
+  };
+}
+
+function isActiveSuperAdmin(account: MockAccount): boolean {
+  if (account.role !== "admin" || account.active === false) return false;
+  if (!account.adminPermissions) return true;
+  return adminSections.every((section) => account.adminPermissions?.[section] === "edit");
+}
+
 export const mockAdminService: AdminService = {
   getBusinesses(): MaybePromise<BusinessDetail[]> {
-    return ready(() => readScenario() === "empty" ? [] : listBusinessDetails());
+    return ready(() => readScenario() === "empty" ? [] : listBusinessDetails(), "businesses", "view");
   },
 
   createBusiness(input: AdminBusinessCreateInput): MaybePromise<BusinessDetail> {
@@ -255,7 +357,7 @@ export const mockAdminService: AdminService = {
       invalidateHomeCache();
       recordBusinessDecision(detail, "business.approved");
       return detail;
-    });
+    }, "businesses", "edit");
   },
 
   updateBusiness(businessId: string, input: AdminBusinessUpdate): MaybePromise<BusinessDetail> {
@@ -306,15 +408,15 @@ export const mockAdminService: AdminService = {
         recordBusinessDecision(updated, `business.${status}`);
       }
       return updated;
-    });
+    }, "businesses", "edit");
   },
 
   getActivity(): MaybePromise<AdminActivityEntry[]> {
-    return ready(() => [...readAdminActivity()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    return ready(() => [...readAdminActivity()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), "activity", "view");
   },
 
   getUsers(): MaybePromise<AdminUser[]> {
-    return ready(() => readScenario() === "empty" ? [] : readAdminUsers());
+    return ready(() => readScenario() === "empty" ? [] : readAdminUsers(), "users", "view");
   },
 
   updateUser(userId: string, input: AdminUserUpdate): MaybePromise<AdminUser> {
@@ -344,14 +446,15 @@ export const mockAdminService: AdminService = {
       };
       saveMockAccount(updated);
       invalidateHomeCache();
+      logActivity("users", input.active === false ? "user.blocked" : "user.updated", updated.id, updated.name);
       return userPayload(updated);
-    });
+    }, "users", "edit");
   },
 
   getLocations(): MaybePromise<AdminLocationData> {
     return ready(() => readScenario() === "empty"
       ? { provinces: [], cities: [], neighborhoods: [] }
-      : readAdminLocations());
+      : readAdminLocations(), "locations", "view");
   },
 
   saveLocation(input: AdminLocationInput): MaybePromise<AdminLocationData> {
@@ -396,7 +499,7 @@ export const mockAdminService: AdminService = {
       }
       invalidateHomeCache();
       return readAdminLocations();
-    });
+    }, "locations", "edit");
   },
 
   getCategories(): MaybePromise<Category[]> {
@@ -579,7 +682,7 @@ export const mockAdminService: AdminService = {
   getBookings(): MaybePromise<Booking[]> {
     return ready(() => readScenario() === "empty"
       ? []
-      : [...readAdminBookings()].sort((a, b) => b.startsAt.localeCompare(a.startsAt)));
+      : [...readAdminBookings()].sort((a, b) => b.startsAt.localeCompare(a.startsAt)), "bookings", "view");
   },
 
   updateBooking(businessId: string, bookingId: string, input: AdminBookingUpdate): MaybePromise<Booking> {
@@ -649,12 +752,15 @@ export const mockAdminService: AdminService = {
       }
       invalidateBusinessCache();
       invalidateHomeCache();
+      if (status !== booking.status) {
+        logActivity("bookings", `booking.status.${status}`, updated.id, updated.businessName);
+      }
       return updated;
-    });
+    }, "bookings", "edit");
   },
 
   updateBookingStatus(businessId: string, bookingId: string, status: Booking["status"]): MaybePromise<Booking> {
-    requireAdmin();
+    requireAdminSection("bookings", "edit");
     return mockBusinessManagementService.updateBookingStatus(businessId, bookingId, status);
   },
 
@@ -680,23 +786,175 @@ export const mockAdminService: AdminService = {
         total: summarizeLedgerEntries(entries, serverTime, period),
         rows,
       };
-    });
+    }, "finance", "view");
   },
 
   getSettlements() {
-    return ready(() => settlementOverview());
+    return ready(() => settlementOverview(), "finance", "view");
   },
 
   async recordSettlement(input: RecordSettlementInput) {
-    return ready(() => createSettlement(input));
+    return ready(() => createSettlement(input), "finance", "edit");
   },
 
   async reverseSettlement(input: ReverseSettlementInput) {
-    return ready(() => reverseSettlement(input));
+    return ready(() => reverseSettlement(input), "finance", "edit");
+  },
+
+  createUser(input: AdminUserCreateInput): MaybePromise<AdminUser> {
+    return ready(() => {
+      const name = input.name.trim();
+      const phone = input.phone.trim();
+      if (!name || !isValidPhone(phone) || !roles.includes(input.role)) invalid("admin:invalid_user");
+      if (listMockAccounts().some((item) => normalizePhone(item.phone) === normalizePhone(phone))) {
+        invalid("admin:phone_exists");
+      }
+      if (!readAdminLocations().cities.some((city) => city.id === input.cityId)) invalid("admin:invalid_user");
+      const businessId = input.businessId ?? null;
+      if (businessId && !findBusinessDetail(businessId)) invalid("admin:invalid_business");
+      const account: MockAccount = {
+        id: `user-${Date.now()}`,
+        name,
+        phone,
+        role: input.role,
+        cityId: input.cityId,
+        businessId,
+        active: true,
+        createdAt: scenarioNow().toISOString(),
+      };
+      saveMockAccount(account);
+      invalidateHomeCache();
+      logActivity("users", "user.created", account.id, name);
+      return userPayload(account);
+    }, "users", "edit");
+  },
+
+  getUserFavorites(userId: string): MaybePromise<string[]> {
+    return ready(() => readJson<string[]>(`favorites:${userId}`, []), "users", "view");
+  },
+
+  getReviews(): MaybePromise<AdminReview[]> {
+    return ready(() => readScenario() === "empty" ? [] : allAdminReviews(), "reviews", "view");
+  },
+
+  setReviewHidden(reviewId: string, hidden: boolean, reason?: string): MaybePromise<AdminReview[]> {
+    return ready(() => {
+      const review = allAdminReviews().find((item) => item.id === reviewId);
+      if (!review) invalid("admin:not_found");
+      if (hidden && !reason?.trim()) invalid("admin:review_reason_required");
+      const moderation = readReviewModeration();
+      moderation[reviewId] = hidden
+        ? { hidden: true, reason: reason!.trim(), at: scenarioNow().toISOString() }
+        : { hidden: false };
+      writeReviewModeration(moderation);
+      invalidateReviewCache();
+      logActivity("reviews", hidden ? "review.hidden" : "review.restored", reviewId, review.customerName,
+        hidden ? { reason: reason!.trim() } : undefined);
+      return allAdminReviews();
+    }, "reviews", "edit");
+  },
+
+  getNotifications() {
+    return ready(() => listAllNotifications(), "notifications", "view");
+  },
+
+  sendAnnouncement(input: AnnouncementInput) {
+    return ready(() => {
+      const title = input.title.trim();
+      const body = input.body.trim();
+      if (!title || !body) invalid("admin:invalid_announcement");
+      let recipients: string[];
+      if (input.userId) {
+        const account = listMockAccounts().find((item) => item.id === input.userId && item.active !== false);
+        if (!account) invalid("admin:not_found");
+        recipients = [account.id];
+      } else {
+        recipients = listMockAccounts()
+          .filter((item) => item.role === "customer" && item.active !== false)
+          .map((item) => item.id);
+      }
+      publishAnnouncement({ title, body, recipientUserIds: recipients, createdAt: scenarioNow().toISOString() });
+      logActivity("notifications", "announcement.sent", "announcement", title, {
+        recipients: String(recipients.length),
+      });
+      return listAllNotifications();
+    }, "notifications", "edit");
+  },
+
+  getHomeBanner(): MaybePromise<HomeBanner> {
+    return ready(() => readHomeBanner(), "home-banner", "view");
+  },
+
+  saveHomeBanner(input: HomeBanner): MaybePromise<HomeBanner> {
+    return ready(() => {
+      if (!Number.isInteger(input.discountPercent) || input.discountPercent < 0 || input.discountPercent > 100
+        || !input.subtitle.trim() || !input.imageUrl.trim()) invalid("admin:invalid_banner");
+      const banner = writeHomeBanner({
+        discountPercent: input.discountPercent,
+        subtitle: input.subtitle.trim(),
+        imageUrl: input.imageUrl.trim(),
+        active: input.active,
+      });
+      invalidateHomeCache();
+      logActivity("home-banner", "homeBanner.updated", "home-banner", banner.subtitle);
+      return banner;
+    }, "home-banner", "edit");
+  },
+
+  getAdmins(): MaybePromise<AdminAccount[]> {
+    return ready(
+      () => listMockAccounts().filter((account) => account.role === "admin").map(adminAccountPayload),
+      "admins",
+      "view",
+    );
+  },
+
+  saveAdmin(input: AdminAccountInput): MaybePromise<AdminAccount[]> {
+    return ready(() => {
+      const name = input.name.trim();
+      const phone = input.phone.trim();
+      if (!name || !isValidPhone(phone)) invalid("admin:invalid_admin");
+      const accounts = listMockAccounts();
+      if (accounts.some((item) => item.id !== input.id && normalizePhone(item.phone) === normalizePhone(phone))) {
+        invalid("admin:phone_exists");
+      }
+      const existing = input.id
+        ? accounts.find((item) => item.id === input.id && item.role === "admin")
+        : undefined;
+      if (input.id && !existing) invalid("admin:not_found");
+      if (!existing && (!input.password || input.password.length < 4)) invalid("admin:invalid_admin");
+      const session = currentSession();
+      if (existing && existing.id === session.userId && !input.active) invalid("admin:self_protected");
+      const permissions = Object.fromEntries(
+        adminSections.map((section) => [section, (input.permissions[section] ?? "none") as AdminAccess]),
+      ) as Record<string, AdminAccess>;
+      const next: MockAccount = {
+        ...(existing ?? {
+          id: `admin-${Date.now()}`,
+          role: "admin" as const,
+          cityId: "tehran",
+          createdAt: scenarioNow().toISOString(),
+        }),
+        name,
+        phone,
+        role: "admin",
+        active: input.active,
+        adminRole: input.adminRole,
+        adminPermissions: permissions,
+        ...(input.password ? { password: input.password } : {}),
+      };
+      const resulting = existing
+        ? accounts.map((item) => item.id === next.id ? { ...item, ...next } : item)
+        : [...accounts, next];
+      if (!resulting.some(isActiveSuperAdmin)) invalid("admin:last_super_admin");
+      saveMockAccount(next);
+      logActivity("admins", existing ? "admin.updated" : "admin.created", next.id, name);
+      return listMockAccounts().filter((item) => item.role === "admin").map(adminAccountPayload);
+    }, "admins", "edit");
   },
 
   getPolicy(): MaybePromise<PlatformPolicy> {
-    return ready(() => readPolicy());
+    return ready(() => readPolicy(), "settings", "view");
   },
 
   updatePolicy(patch: Partial<PlatformPolicy>): MaybePromise<PlatformPolicy> {
@@ -705,7 +963,8 @@ export const mockAdminService: AdminService = {
       writePolicy(policy);
       invalidateBusinessCache();
       invalidateHomeCache();
+      logActivity("settings", "settings.updated", "policy", "تنظیمات پلتفرم");
       return policy;
-    });
+    }, "settings", "edit");
   },
 };

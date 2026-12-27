@@ -49,6 +49,8 @@ Current handoff results are in `docs/handoff.md`; [progress.md](progress.md) rec
 - [x] CUS-28 — full-screen booking presentation with safe-area footer (Phase 6(c) group B)
 - [x] CUS-29 — scalable URL-driven discovery filter sheet and removable chips; `verified` is legacy
   service/URL compatibility, not a current filter-sheet control (Phase 6(c) group C)
+- [x] CUS-31 — 2026-12-27 backlog items 1–13 (cover photo, Search nav/count, review modal/stars, appointments filters/pagination, booking day legend/summary/CTAs, dialog centering, header profile + nav halo, Home next/free-today/rebook + two best categories); mock/API-client scope only
+- [x] CUS-32 — appointments status tabs and single header avatar menu (profile/role/theme from config; guests get login + theme), replacing the separate header controls
 
 ## Phase 5 — business and staff
 

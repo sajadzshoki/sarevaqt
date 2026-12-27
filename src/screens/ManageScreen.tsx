@@ -188,7 +188,6 @@ function ManageDashboard({ entering }: ManageScreenProps) {
                       userId={appointment.customer.id}
                       name={appointment.customer.name}
                       size="sm"
-                      className="rounded-sm"
                     />}
                     title={appointment.customer.name}
                     subtitle={appointment.serviceName}

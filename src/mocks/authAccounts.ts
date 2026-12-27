@@ -3,7 +3,7 @@ import { readJson, writeJson } from "./store";
 import { normalizePhone } from "@/lib/phone";
 import { scenarioNow } from "./scenario";
 import { generatedUsers } from "./adminDataset";
-import type { BusinessMode, Role, Session } from "@/types/models";
+import type { AdminRolePreset, BusinessMode, Role, Session } from "@/types/models";
 
 export interface MockAccount {
   id: string;
@@ -25,6 +25,8 @@ export interface MockAccount {
   createdAt?: string;
   /** Optional section permissions for restricted admins; legacy admins are full-access. */
   adminPermissions?: Record<string, "none" | "view" | "edit">;
+  /** Role preset the permission map was saved from; undefined for legacy admins. */
+  adminRole?: AdminRolePreset;
 }
 
 const seedAccounts = usersJson as MockAccount[];

@@ -17,7 +17,8 @@ interface BusinessGalleryProps {
 
 /** Native RTL touch gallery with snap scrolling and every position dot visible. */
 export function BusinessGallery({ gallery, name, eager = false, className, imageClassName }: BusinessGalleryProps) {
-  const images = gallery.images?.length ? gallery.images : [gallery.coverUrl];
+  // The chosen main display (cover) photo always leads the gallery.
+  const images = [...new Set([gallery.coverUrl, ...(gallery.images ?? [])])].filter(Boolean);
   const [index, setIndex] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
   const currentIndex = Math.min(index, images.length - 1);

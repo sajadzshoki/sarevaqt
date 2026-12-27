@@ -284,7 +284,7 @@ to the route target. Everything still works.
 | `AmenityTile` | outline icon over a label; card recipe; long labels centre in a fixed two-line space below `xs`. |
 | `PricePill` | `surface-2` pill with the Toman price; sits at the end of a `ListRow`. |
 | `Skeleton` | surface-shaped loading placeholder; `pulse` opts into the Phase 2 opacity-only pulse. |
-| `EmptyState` | illustration-free empty card with one short line and optional action. |
+| `EmptyState` | empty card with optional illustration, one short line and optional action; `bare` variant drops the card surface for illustration-led states. |
 | `NoResults` | empty-state variant that echoes the query. |
 | `ErrorState` | recoverable data error with danger tokens and one soft retry action. |
 | `AppErrorBoundary` | catches resource/render errors so the route fallback and dev panel can remain usable. |
@@ -330,7 +330,7 @@ shift the layout around them.
 
 - `Skeleton` — `surface-2` shapes matching the real rows/cards. Route loading keeps static
   placeholders; the dev gallery demonstrates the optional opacity-only pulse.
-- `EmptyState` — illustration-free, one short line (`text-body`, `text-text-muted`) plus one soft
+- `EmptyState` — optional transparent illustration (bundled under `src/assets/media/empty-state/`, fixed aspect to avoid layout shift), one short line (`text-body`, `text-text-muted`) plus one soft
   action; no orange.
 - `ErrorState` — `danger` tokens for the icon/headline only, one retry button (`soft` variant).
 - `NoResults` — empty-state variant with the query echoed in the copy.

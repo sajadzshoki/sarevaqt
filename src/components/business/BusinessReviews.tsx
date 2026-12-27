@@ -21,7 +21,6 @@ export function BusinessReviews({ reviews }: { reviews: BusinessReview[] }) {
                 userId={review.customerId}
                 name={review.customerName}
                 size="sm"
-                className="rounded-sm"
               />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-bold text-text">{review.customerName}</p>

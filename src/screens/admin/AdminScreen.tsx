@@ -9,10 +9,10 @@ import { AdminAppVersions } from "./AdminAppVersions";
 import { AdminFeedback } from "./AdminFeedback";
 import { AdminFeedbackCategories } from "./AdminFeedbackCategories";
 import { AdminSupport } from "./AdminSupport";
+import { AdminUsers } from "./AdminUsers";
+import { AdminBookings } from "./AdminBookings";
 
 const pages: Record<string, { title: string; description: string }> = {
-  users: { title: "مدیریت کاربران", description: "مدیریت حساب‌ها، نقش‌ها و وضعیت کاربران در مرحله بعدی کامل می‌شود." },
-  bookings: { title: "مدیریت نوبت‌ها", description: "جدول یکپارچه نوبت‌ها و جزئیات آنها در مرحله بعدی کامل می‌شود." },
   finance: { title: "امور مالی", description: "دفتر مالی، تسویه‌ها و گزارش‌های مالی در مرحله بعدی کامل می‌شود." },
   packages: { title: "پکیج‌ها", description: "تعریف پکیج‌ها و واگذاری آنها در مرحله بعدی کامل می‌شود." },
   campaigns: { title: "کمپین‌ها", description: "مدیریت کمپین‌های تخفیف در مرحله بعدی کامل می‌شود." },
@@ -45,6 +45,8 @@ export function AdminScreen({ section: fixedSection }: { section?: string } = {}
   if (section === "feedback") return <AdminFeedback />;
   if (section === "feedback-categories") return <AdminFeedbackCategories />;
   if (section === "support") return <AdminSupport />;
+  if (section === "users") return <AdminUsers />;
+  if (section === "bookings") return <AdminBookings />;
   if (pages[section]) return <AdminPlaceholder section={section} />;
   return <Navigate to="/admin" replace />;
 }

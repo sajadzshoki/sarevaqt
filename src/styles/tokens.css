@@ -21,6 +21,8 @@
   --color-info-bg: #dce6fd;
   --color-danger: #c9353f;
   --color-danger-bg: #fde1e3;
+  --color-warning: #9a5b00;
+  --color-warning-bg: #fdeeda;
   --color-rating: #ffb020;
 
   /* derived */
@@ -191,6 +193,8 @@
   --color-info-bg: #1b2f5c;
   --color-danger: #ff7c85;
   --color-danger-bg: #4a1f33;
+  --color-warning: #ffb020;
+  --color-warning-bg: #4a3410;
 
   --color-surface-top: #24242a;
   --color-glass: rgba(27, 27, 32, 0.86);
@@ -397,6 +401,16 @@
 @utility nav-bar-backdrop {
   -webkit-backdrop-filter: blur(var(--blur-nav));
   backdrop-filter: blur(var(--blur-nav));
+}
+/* Soft blurred glow halo behind/under the floating nav bar. */
+/* Off-canvas shift for the search nav's scroll-away state. */
+@utility nav-hidden-shift {
+  transform: translateY(135%);
+}
+@utility nav-halo {
+  background: color-mix(in srgb, var(--color-primary) 38%, transparent);
+  filter: blur(var(--blur-glass));
+  opacity: 0.55;
 }
 @utility nav-bar-shadow {
   filter: var(--nav-bar-shadow);
@@ -689,11 +703,15 @@
 
 @utility ui-dialog-content {
   position: fixed;
-  inset-inline: 1rem;
+  inset-inline: 0;
   top: 50%;
   z-index: 50;
-  width: 100%;
+  /* Definite width inside both insets so auto margins truly centre it;
+     `width: 100%` with 1rem insets overflowed the screen. */
+  width: calc(100% - 2rem);
   max-width: 28rem;
+  max-block-size: calc(100dvh - 2rem);
+  overflow-y: auto;
   margin-inline: auto;
   transform: translateY(-50%);
   border: 1px solid var(--color-border);

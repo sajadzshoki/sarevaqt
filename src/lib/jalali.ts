@@ -21,6 +21,14 @@ const jalaliFullDate = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
   year: "numeric",
   timeZone: "UTC",
 });
+const jalaliWeekday = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+  weekday: "long",
+  timeZone: "UTC",
+});
+const jalaliMonthName = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+  month: "long",
+  timeZone: "UTC",
+});
 const tehranDayParts = new Intl.DateTimeFormat("en-CA", {
   year: "numeric",
   month: "2-digit",
@@ -137,6 +145,14 @@ export function formatJalaliMonth(date: Date): string {
 
 export function formatJalaliFullDate(date: Date): string {
   return jalaliFullDate.format(tehranDay(date));
+}
+
+export function formatJalaliWeekday(date: Date): string {
+  return jalaliWeekday.format(tehranDay(date));
+}
+
+export function formatJalaliMonthName(date: Date): string {
+  return jalaliMonthName.format(tehranDay(date));
 }
 
 export function isSameDay(dateA: Date, dateB: Date): boolean {

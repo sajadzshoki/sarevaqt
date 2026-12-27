@@ -27,6 +27,7 @@ export function BusinessNewScreen() {
   const [mode, setMode] = useState<BusinessMode>(session.businessMode ?? "booking");
   const [logoUrl, setLogoUrl] = useState("");
   const [images, setImages] = useState<string[]>([]);
+  const [coverUrl, setCoverUrl] = useState("");
   const [documents, setDocuments] = useState<BusinessDocumentDraft[]>([]);
   const [location, setLocation] = useState<BusinessLocationValue>({
     provinceId: session.cityId === "shiraz" ? "province-shiraz" : session.cityId === "isfahan" ? "province-isfahan" : "province-tehran",
@@ -74,7 +75,7 @@ export function BusinessNewScreen() {
         lng: location.lng,
         mode,
         ...(logoUrl ? { logoUrl } : {}),
-        ...(images.length ? { gallery: { coverUrl: images[0] ?? "", images } } : {}),
+        ...(images.length ? { gallery: { coverUrl: coverUrl && images.includes(coverUrl) ? coverUrl : images[0] ?? "", images } } : {}),
         documents,
       });
       replace({ ...session, role: "business", businessId: business.id, businessMode: business.mode ?? mode });
@@ -108,7 +109,9 @@ export function BusinessNewScreen() {
           logoUrl={logoUrl}
           onLogoUrlChange={setLogoUrl}
           images={images}
-          onImagesChange={setImages}
+          onImagesChange={(next) => { setImages(next); if (!next.includes(coverUrl)) setCoverUrl(next[0] ?? ""); }}
+          coverUrl={coverUrl}
+          onCoverUrlChange={setCoverUrl}
           documents={documents}
           onDocumentsChange={setDocuments}
           onError={setError}

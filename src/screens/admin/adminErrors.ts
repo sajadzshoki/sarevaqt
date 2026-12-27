@@ -1,0 +1,26 @@
+import { t, type MessageKey } from "@/i18n";
+
+const messages: Record<string, MessageKey> = {
+  invalid_user: "admin.errors.invalid_user",
+  phone_exists: "admin.errors.phone_exists",
+  invalid_business: "admin.errors.invalid_business",
+  invalid_admin: "admin.errors.invalid_admin",
+  invalid_banner: "admin.errors.invalid_banner",
+  invalid_announcement: "admin.errors.invalid_announcement",
+  invalid_booking: "admin.errors.invalid_booking",
+  invalid_phone: "admin.errors.invalid_phone",
+  invalid_staff: "admin.errors.invalid_staff",
+  review_reason_required: "admin.errors.review_reason_required",
+  slot_unavailable: "admin.errors.slot_unavailable",
+  last_super_admin: "admin.errors.last_super_admin",
+  self_protected: "admin.errors.self_protected",
+  forbidden: "admin.errors.forbidden",
+  not_found: "admin.errors.not_found",
+};
+
+/** Service error codes → Persian admin copy; unknown codes fall back to the generic error. */
+export function adminErrorMessage(reason: unknown): string {
+  const code = reason instanceof Error ? reason.message : "";
+  const key = Object.keys(messages).find((item) => code.includes(item));
+  return key ? t(messages[key]!) : t("admin.common.error");
+}

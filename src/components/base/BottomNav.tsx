@@ -15,6 +15,8 @@ interface BottomNavProps {
   items: NavItem[];
   value: string;
   onChange: (id: string) => void;
+  /** Search only: slide away on scroll down, return on scroll up. */
+  hideOnScroll?: boolean;
 }
 
 const BAR_HEIGHT = 66;
@@ -108,7 +110,7 @@ export function createNavPath(width: number, center: number) {
  * The active item is supplied by the route-owning caller. One rAF loop moves
  * the notch and orb together; reduced-motion users get an immediate jump.
  */
-export function BottomNav({ label, items, value, onChange }: BottomNavProps) {
+export function BottomNav({ label, items, value, onChange, hideOnScroll = false }: BottomNavProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const animationFrame = useRef(0);
@@ -116,7 +118,11 @@ export function BottomNav({ label, items, value, onChange }: BottomNavProps) {
   const [geometry, setGeometry] = useState({ width: 0, center: 0 });
   const geometryRef = useRef(geometry);
   const previousWidth = useRef(0);
-  const activeIndex = Math.max(items.findIndex((item) => item.id === value), 0);
+  const rawActiveIndex = items.findIndex((item) => item.id === value);
+  const hasActive = rawActiveIndex >= 0;
+  const activeIndex = Math.max(rawActiveIndex, 0);
+  const [scrollHidden, setScrollHidden] = useState(false);
+  const lastScrollY = useRef(0);
   const activeId = items[activeIndex]?.id;
   const itemsKey = items.map((item) => item.id).join("|");
   const innerPadding = navItemsPadding(geometry.width, items.length);
@@ -208,6 +214,23 @@ export function BottomNav({ label, items, value, onChange }: BottomNavProps) {
     if (animationFrame.current) window.cancelAnimationFrame(animationFrame.current);
   }, []);
 
+  useEffect(() => {
+    if (!hideOnScroll) {
+      lastScrollY.current = window.scrollY;
+      return undefined;
+    }
+    lastScrollY.current = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastScrollY.current;
+      if (y <= 96 || delta < -6) setScrollHidden(false);
+      else if (delta > 6) setScrollHidden(true);
+      lastScrollY.current = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [hideOnScroll]);
+
   const activeItem = items[activeIndex];
   const ActiveIcon = activeItem?.activeIcon ?? activeItem?.icon;
   const moreActive = activeId === "more";
@@ -215,11 +238,24 @@ export function BottomNav({ label, items, value, onChange }: BottomNavProps) {
   return (
     <nav
       aria-label={label}
+      aria-hidden={scrollHidden && hideOnScroll || undefined}
       dir="rtl"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-app px-4 pb-safe"
+      className={cn(
+        "pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-app px-4 pb-safe transition-motion",
+        scrollHidden && hideOnScroll ? "nav-hidden-shift opacity-0" : "translate-y-0 opacity-100",
+      )}
     >
-      <div ref={barRef} className="pointer-events-auto relative w-full rounded-full nav-bar-size nav-bar-backdrop">
-        {geometry.width > 0 ? (
+      <div
+        ref={barRef}
+        className={cn(
+          "relative w-full rounded-full nav-bar-size nav-bar-backdrop",
+          scrollHidden && hideOnScroll ? "pointer-events-none" : "pointer-events-auto",
+        )}
+      >
+        <span aria-hidden="true" data-nav-halo className="nav-halo pointer-events-none absolute -inset-x-2 -bottom-2 top-1 rounded-full" />
+        {!hasActive ? (
+          <span aria-hidden="true" className="absolute inset-0 rounded-full border border-border bg-glass" />
+        ) : geometry.width > 0 ? (
           <svg
             aria-hidden="true"
             className="absolute inset-0 h-full w-full overflow-visible nav-bar-shadow"
@@ -245,13 +281,14 @@ export function BottomNav({ label, items, value, onChange }: BottomNavProps) {
           data-nav-padding={innerPadding}
         >
           {items.map((item, index) => {
-            const active = item.id === activeId;
+            const active = hasActive && item.id === activeId;
             const ItemIcon = item.icon;
             return (
               <li key={item.id} className="min-w-0 flex-1">
                 <button
                   ref={(element) => { itemRefs.current[index] = element; }}
                   type="button"
+                  tabIndex={scrollHidden && hideOnScroll ? -1 : undefined}
                   aria-current={active ? "page" : undefined}
                   onClick={() => onChange(item.id)}
                   className="pressable flex h-full min-h-11 w-full flex-col items-center justify-center gap-0 px-0 pb-0 pt-2"
@@ -277,7 +314,7 @@ export function BottomNav({ label, items, value, onChange }: BottomNavProps) {
             );
           })}
         </ul>
-        {geometry.width > 0 && ActiveIcon ? (
+        {hasActive && geometry.width > 0 && ActiveIcon ? (
           <span
             aria-hidden="true"
             className={cn(

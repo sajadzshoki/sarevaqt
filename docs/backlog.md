@@ -142,3 +142,121 @@ acceptance criteria; no unchecked item is silently closed.
 
 The detailed current code/status notes remain in `docs/launch-checklist.md`; its unchecked/partial items are
 not silently completed by this backlog.
+
+## New requests (2026-12-27)
+
+Numbered 1–13 as requested, plus 15–16 added later; the existing P0/P1 numbering above is unchanged. Implemented in mock/API-client scope on 2026-12-27 (see `progress.md`); any real server enforcement remains in the P1 items above.
+
+1. A business can choose its main display (cover) photo.
+2. Search page: the bottom nav hides smoothly on scroll down and returns on scroll up.
+3. Business page reviews: a button opens a modal; rating is 5 tappable stars that fill; comment is a textarea (like we have in my reserves page for the comment modal). A user can review only once per booking (completed bookings).
+4. My appointments, empty state: a button «اولین رزروت رو از سر وقت انجام بده».
+5. Booking modal: full days and closed days are marked with distinct colors (with a legend), not only disabled. The first day selected by default is scrolled into view.
+6. Booking summary card: the online deposit is bolder, clearer and separated from the other items; same for date and time.
+7. "Pay deposit" and "view my bookings" buttons are full width.
+8. The review modal on My appointments overflows the screen and is not centered. Fix it.
+9. My appointments: date and category filters, and pagination using a shared Pagination component (reuse one if it exists).
+10. Search page shows the total number of results.
+11. Remove profile from the bottom nav and put it in the header. From the far physical left: profile, theme, notifications.
+12. Add a blur halo under the bottom nav.
+13. Home, new sections:
+
+   a. «نوبت بعدی شما» (only if there is an active booking): business name, date and time, status, view details, directions.
+
+   b. «همین امروز وقت خالی دارن!»: businesses with a free time today and that time, computed by the availability engine, leading straight to booking.
+
+   c. «دوباره وقت بگیر!»: businesses the user has used before, with a "rebook" button.
+
+and instead of the current "best in <category>" rows, show only two, chosen by the user's visits and bookings (e.g. mostly salon or car repair). Without history, use the first two categories in admin order.
+
+15. My appointments: replace the status dropdown (upcoming, etc.) with tabs. Date and category filters and pagination from item 9 stay.
+16. Header (replaces item 11's three separate icons and the earlier role switch in the header): keep notifications where they are, and add a single profile avatar button at the far physical left (user's photo, or the fallback avatar). Tapping it opens a menu with:
+
+   - Go to profile
+   - Role switch between customer and business/staff (a two-state switch, only for users who own or work at a business)
+   - Theme switch (light/dark)
+
+   Build the menu from a config list so more items can be added later. Profile stays removed from the bottom nav. Remove the separate theme and role controls from the header.
+
+   Guests: the same button opens a menu with only "Log in" and the theme switch.
+
+---
+
+## Stage 2 — Admin panel completion (page checklist)
+
+Every admin page must run on the stage-1 shared system (DataTable, Drawer,
+form system, dialogs, toasts) — old-style inline-edit screens are rebuilt,
+not kept. No placeholders. Records with history are deactivated, never
+deleted; the ledger is append-only. Work proceeds in groups; each group is
+committed and pushed before the next starts. Final report: pass/fail per
+page with a screenshot of every page.
+
+### G1 — Users & Bookings
+- [x] **Users** (`/admin/users`): searchable/filterable table (role, status,
+  city); add user (name, phone, role, city, business link); edit from a
+  drawer form; block/unblock (deactivate, never delete); detail drawer with
+  the user's bookings, reviews, favorites and linked business.
+- [x] **Bookings** (`/admin/bookings`): all columns (code, business,
+  customer, service, staff, date/time, deposit, paid, balance, status);
+  filters (status, business, date range); detail drawer; edit time/staff/
+  customer under the existing slot-availability rules; status changes only
+  via the existing transition rules; **no admin-created bookings**.
+
+### G2 — Finance & Settings
+- [ ] **Finance** (`/admin/finance`): summary cards (online payments,
+  package sales, commission, refunds, business share); payments ledger;
+  commission ledger; per-business shares; refunds list; settlements
+  (record + reverse with reason, ledger rows never mutated); monthly
+  report grouped from the same ledger entries. Period filter (this month /
+  all / custom range via URL params).
+- [ ] **Settings** (`/admin/settings`): cancellation window + refund
+  percents, deposit min/max (percent and fixed), default commission rate,
+  slot-hold minutes, business-document requirement switch — on the shared
+  form system with validation.
+
+### G3 — Packages, Campaigns, Locations
+- [ ] **Packages** (`/admin/packages`): definitions table (name, price,
+  duration, limits, features, active) with create/edit drawer; business
+  subscriptions/assignments table (business, package, status, expiry);
+  assign flow with idempotency key kept.
+- [ ] **Campaigns** (`/admin/campaigns`): capacity limit, used/remaining
+  counts, active switch, redemption recording for eligible customers;
+  limit-below-used rejected.
+- [ ] **Locations** (`/admin/locations`): provinces / cities /
+  neighborhoods with parents, add + edit (name, parent, active) on the
+  shared system; deactivation instead of deletion.
+
+### G4 — Reviews, Notifications, Home banner
+- [ ] **Reviews** (`/admin/reviews`): all reviews (customer, business,
+  rating, text, date); hide with a required reason / restore; hidden
+  reviews disappear from public business pages.
+- [ ] **Notifications** (`/admin/notifications`): event/template list with
+  recipients per event; full history table (recipient, title, kind, date,
+  read state); send an in-app announcement (title + body, to all customers
+  or one user).
+- [ ] **Home banner** (`/admin/home-banner`): discount percent, subtitle,
+  image, active flag; the customer Home promo banner reads the same record
+  and hides when inactive.
+
+### G5 — Admins, roles & activity
+- [ ] **Admins & roles** (`/admin/admins`): admin accounts with role preset
+  (super admin / operations / finance / content / viewer) or a custom
+  per-section none/view/edit matrix; permissions enforced in services
+  (reads need view, writes need edit); the last active super admin cannot
+  be disabled or demoted; nav hides `none` sections.
+- [ ] **Activity log** (`/admin/activity`): read-only table (actor,
+  timestamp, section, action, subject) from the same activity records the
+  write paths append; filters by section/actor; no edit affordances.
+
+### G6 — Verify already-built pages & routing cleanup
+- [ ] Content pages, Support & FAQ, Feedback + categories, App versions,
+  Categories, Businesses, Overview: confirmed on the shared system, no
+  old-style leftovers; placeholder routing removed from `AdminScreen`;
+  every nav item lands on a real page.
+
+### Done previously (stage 1, merged into these groups' builds)
+- Businesses (`/admin/businesses`), Overview (`/admin`), Categories
+  (`/admin/categories`), Content (`/admin/content/:slug`), Support
+  (`/admin/support`), Feedback (`/admin/feedback`,
+  `/admin/feedback-categories`), App versions (`/admin/app-versions`) —
+  already on the shared system; G6 re-verifies them with screenshots.

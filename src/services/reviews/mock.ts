@@ -2,7 +2,7 @@ import businessReviewsJson from "@/mocks/business-reviews.json";
 import { findBusinessDetail } from "@/mocks/businessDirectory";
 import { readBookings } from "@/mocks/bookingStore";
 import { readBusinessMode } from "@/mocks/modeStore";
-import { readBusinessCustomers, readStoredReviews, writeStoredReviews, type StoredReview } from "@/mocks/reviewStore";
+import { readBusinessCustomers, readReviewModeration, readStoredReviews, writeStoredReviews, type StoredReview } from "@/mocks/reviewStore";
 import { readJson } from "@/mocks/store";
 import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import { invalidateReviewCache } from "@/lib/reviewCache";
@@ -18,6 +18,7 @@ function currentSession(): Session {
 }
 
 function profilePayload(review: StoredReview): ProfileReview {
+  const moderation = readReviewModeration()[review.id];
   return {
     id: review.id,
     businessId: review.businessId,
@@ -28,10 +29,12 @@ function profilePayload(review: StoredReview): ProfileReview {
     createdAt: review.createdAt,
     bookingId: review.bookingId,
     source: review.source,
+    ...(moderation?.hidden ? { hidden: true } : {}),
   };
 }
 
 function businessPayload(review: StoredReview): BusinessReview {
+  const moderation = readReviewModeration()[review.id];
   return {
     id: review.id,
     businessId: review.businessId,
@@ -43,6 +46,7 @@ function businessPayload(review: StoredReview): BusinessReview {
     rating: review.rating,
     text: review.text,
     createdAt: review.createdAt,
+    ...(moderation?.hidden ? { hidden: true, hiddenReason: moderation.reason } : {}),
   };
 }
 
@@ -60,12 +64,15 @@ function mine(): ProfileReview[] {
 
 function forBusiness(businessId: string): BusinessReview[] {
   if (readScenario() === "empty") return [];
-  const visible = publicReviews.filter((review) => review.businessId === businessId);
+  const moderation = readReviewModeration();
+  const visible = publicReviews
+    .filter((review) => review.businessId === businessId && !moderation[review.id]?.hidden)
+    .map((review) => ({ ...review, hidden: undefined }));
   const keys = new Set(visible.map(reviewKey));
   const stored = readStoredReviews()
     .filter((review) => review.businessId === businessId)
     .map(businessPayload)
-    .filter((review) => !keys.has(reviewKey(review)));
+    .filter((review) => !review.hidden && !keys.has(reviewKey(review)));
   return [...visible, ...stored];
 }
 

@@ -5,6 +5,7 @@ import { BusinessCard } from "@/components/base/BusinessCard";
 import { Button } from "@/components/base/Button";
 import { Chip } from "@/components/base/Chip";
 import { EmptyState } from "@/components/base/EmptyState";
+import searchEmptyImage from "@/assets/media/empty-state/search.png";
 import { PageHeader } from "@/components/base/PageHeader";
 import { SearchField } from "@/components/base/SearchField";
 import { SearchFiltersSheet } from "@/components/search/SearchFiltersSheet";
@@ -252,7 +253,14 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
 
         <section className="flex flex-col gap-3" aria-live="polite">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-subtitle text-text">{t("search.results")}</h2>
+            <h2 className="flex flex-wrap items-baseline gap-2 text-subtitle text-text">
+              {t("search.results")}
+              {result ? (
+                <span className="text-small font-bold text-text-muted">
+                  {t("search.totalResults", { count: formatNumber(result.total ?? businesses.length) })}
+                </span>
+              ) : null}
+            </h2>
             <Button variant={chips.length ? "primary" : "soft"} size="sm" iconStart={<IconAdjustmentsHorizontal className="icon-md" aria-hidden="true" />} onClick={() => setFiltersOpen(true)}>
               {t("search.filters")}
               {chips.length > 0 ? <span className="rounded-full bg-on-primary px-2 text-small text-primary">{formatNumber(chips.length)}</span> : null}
@@ -283,7 +291,7 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
               ))}
             </ul>
           ) : !loading && !error ? (
-            <EmptyState message={t("search.empty")} action={<Button variant="soft" size="sm" onClick={clearFilters}>{t("search.clear")}</Button>} />
+            <EmptyState bare image={searchEmptyImage} message={t("search.empty")} action={<Button variant="soft" size="sm" onClick={clearFilters}>{t("search.clear")}</Button>} />
           ) : null}
           {error && businesses.length > 0 ? <p role="alert" className="text-small text-danger">{t("common.error")}</p> : null}
           {loadingMore ? <p role="status" className="py-3 text-center text-small text-text-muted">{t("search.loadingMore")}</p> : null}

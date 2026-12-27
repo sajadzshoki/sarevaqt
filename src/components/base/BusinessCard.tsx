@@ -2,6 +2,7 @@ import { IconMapPin, IconStarFilled } from "@tabler/icons-react";
 import { t } from "@/i18n";
 import { cn } from "@/utils/cn";
 import { BrandMark } from "./BrandMark";
+import { Button } from "./Button";
 import { FavoriteButton } from "./FavoriteButton";
 import { Photo } from "./Photo";
 
@@ -24,6 +25,9 @@ interface BusinessCardProps {
   onOpen: () => void;
   /** This card's photo is the shared element that grows into the business cover. */
   sharedCover?: boolean;
+  /** Optional footer action (e.g. rebook); clicking it does not open the card. */
+  actionLabel?: string;
+  onAction?: () => void;
 }
 
 /**
@@ -43,6 +47,8 @@ export function BusinessCard({
   onToggleFavorite,
   onOpen,
   sharedCover = false,
+  actionLabel,
+  onAction,
 }: BusinessCardProps) {
   const serviceLabel = services.join(t("common.listSeparator"));
   return (
@@ -96,6 +102,13 @@ export function BusinessCard({
             </p>
           ) : null}
         </div>
+        {actionLabel && onAction ? (
+          <div className="relative z-10 mt-2">
+            <Button size="sm" block onClick={(event) => { event.stopPropagation(); onAction(); }}>
+              {actionLabel}
+            </Button>
+          </div>
+        ) : null}
       </div>
     </article>
   );

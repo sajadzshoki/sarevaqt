@@ -1,6 +1,12 @@
 import type { AppVersion, Booking, BusinessDetail, ContentPage, FeedbackCategory, FeedbackItem, FinancePeriod, PlatformPolicy, SupportContent } from "@/types/models";
 import type {
+  AdminAccount,
+  AdminAccountInput,
   AdminBookingUpdate,
+  AdminReview,
+  AdminUserCreateInput,
+  AnnouncementInput,
+  HomeBanner,
   AdminBusinessCreateInput,
   AdminBusinessUpdate,
   AdminCategoryInput,
@@ -17,6 +23,7 @@ import type {
   ReverseSettlementInput,
 } from "../types";
 import type { AdminActivityEntry, AdminSettlementOverview, AdminUser, Category } from "@/types/models";
+import type { NotificationItem } from "@/lib/notifications";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, {
@@ -50,6 +57,42 @@ export const apiAdminService: AdminService = {
   updateUser(userId: string, input: AdminUserUpdate): Promise<AdminUser> {
     return request(`/admin/users/${encodeURIComponent(userId)}`, {
       method: "PATCH",
+      body: JSON.stringify(input),
+    });
+  },
+  createUser(input: AdminUserCreateInput): Promise<AdminUser> {
+    return request("/admin/users", { method: "POST", body: JSON.stringify(input) });
+  },
+  getUserFavorites(userId: string): Promise<string[]> {
+    return request(`/admin/users/${encodeURIComponent(userId)}/favorites`);
+  },
+  getReviews(): Promise<AdminReview[]> {
+    return request("/admin/reviews");
+  },
+  setReviewHidden(reviewId: string, hidden: boolean, reason?: string): Promise<AdminReview[]> {
+    return request(`/admin/reviews/${encodeURIComponent(reviewId)}/visibility`, {
+      method: "PATCH",
+      body: JSON.stringify({ hidden, reason }),
+    });
+  },
+  getNotifications(): Promise<NotificationItem[]> {
+    return request("/admin/notifications");
+  },
+  sendAnnouncement(input: AnnouncementInput): Promise<NotificationItem[]> {
+    return request("/admin/notifications/announcement", { method: "POST", body: JSON.stringify(input) });
+  },
+  getHomeBanner(): Promise<HomeBanner> {
+    return request("/admin/home-banner");
+  },
+  saveHomeBanner(input: HomeBanner): Promise<HomeBanner> {
+    return request("/admin/home-banner", { method: "PUT", body: JSON.stringify(input) });
+  },
+  getAdmins(): Promise<AdminAccount[]> {
+    return request("/admin/admins");
+  },
+  saveAdmin(input: AdminAccountInput): Promise<AdminAccount[]> {
+    return request(input.id ? `/admin/admins/${encodeURIComponent(input.id)}` : "/admin/admins", {
+      method: input.id ? "PATCH" : "POST",
       body: JSON.stringify(input),
     });
   },
