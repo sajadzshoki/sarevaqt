@@ -13,11 +13,11 @@ import { AdminUsers } from "./AdminUsers";
 import { AdminBookings } from "./AdminBookings";
 import { AdminFinance } from "./AdminFinance";
 import { AdminSettings } from "./AdminPolicy";
+import { AdminPackages } from "./AdminPackages";
+import { AdminCampaigns } from "./AdminCampaigns";
+import { AdminLocations } from "./AdminLocations";
 
 const pages: Record<string, { title: string; description: string }> = {
-  packages: { title: "پکیج‌ها", description: "تعریف پکیج‌ها و واگذاری آنها در مرحله بعدی کامل می‌شود." },
-  campaigns: { title: "کمپین‌ها", description: "مدیریت کمپین‌های تخفیف در مرحله بعدی کامل می‌شود." },
-  locations: { title: "مدیریت مناطق", description: "استان، شهر و محله‌ها در مرحله بعدی کامل می‌شود." },
   categories: { title: "دسته‌بندی‌ها", description: "مدیریت دسته‌بندی‌های نمایش در مرحله بعدی کامل می‌شود." },
   reviews: { title: "نظرات", description: "مدیریت و میانجیگری نظرات در مرحله بعدی کامل می‌شود." },
   notifications: { title: "اعلانی‌ها", description: "گزارش و وضعیت اعلانی‌ها در مرحله بعدی کامل می‌شود." },
@@ -49,6 +49,9 @@ export function AdminScreen({ section: fixedSection }: { section?: string } = {}
   if (section === "bookings") return <AdminBookings />;
   if (section === "finance") return <AdminFinance />;
   if (section === "settings" || section === "policy") return <AdminSettings />;
+  if (section === "packages") return <AdminPackages />;
+  if (section === "campaigns") return <AdminCampaigns />;
+  if (section === "locations") return <AdminLocations />;
   if (pages[section]) return <AdminPlaceholder section={section} />;
   return <Navigate to="/admin" replace />;
 }

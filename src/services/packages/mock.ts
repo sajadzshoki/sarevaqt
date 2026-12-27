@@ -9,7 +9,7 @@ import type {
   PackageInput,
   PackageService,
 } from "../types";
-import { adminReady, currentSession } from "../admin/shared";
+import { adminReady, currentSession, requireAdminSection } from "../admin/shared";
 import { currentAssignments, resolveEntitlements } from "./mockShared";
 
 function invalid(message = "package:invalid"): never {
@@ -19,6 +19,7 @@ function invalid(message = "package:invalid"): never {
 function businessReady<T>(businessId: string, load: () => T): MaybePromise<T> {
   const session = currentSession();
   const isAdmin = session.role === "admin" && Boolean(session.userId) && session.adminAuthenticated === true;
+  if (isAdmin) requireAdminSection("packages", "view");
   const isMember = Boolean(session.userId) && session.businessId === businessId
     && (session.role === "business" || session.role === "staff");
   if (!isAdmin && !isMember) throw new Error("package:forbidden");
@@ -55,7 +56,7 @@ function ensureSaleLedger(assignment: BusinessPackage, definition?: PackageDefin
 
 export const mockPackageService: PackageService = {
   list(): MaybePromise<PackageDefinition[]> {
-    return adminReady(() => readScenario() === "empty" ? [] : readPackages());
+    return adminReady(() => readScenario() === "empty" ? [] : readPackages(), "packages", "view");
   },
 
   save(input: PackageInput): MaybePromise<PackageDefinition[]> {
@@ -78,11 +79,11 @@ export const mockPackageService: PackageService = {
         ? current.map((item) => item.id === definition.id ? definition : item)
         : [...current, definition]);
       return readPackages();
-    });
+    }, "packages", "edit");
   },
 
   listAssignments(): MaybePromise<BusinessPackage[]> {
-    return adminReady(() => readScenario() === "empty" ? [] : currentAssignments());
+    return adminReady(() => readScenario() === "empty" ? [] : currentAssignments(), "packages", "view");
   },
 
   getAssignments(businessId: string): MaybePromise<BusinessPackage[]> {
@@ -139,7 +140,7 @@ export const mockPackageService: PackageService = {
       writeBusinessPackages([...current, assignment]);
       ensureSaleLedger(assignment, definition);
       return assignment;
-    });
+    }, "packages", "edit");
   },
 
   getEntitlements(businessId: string) {

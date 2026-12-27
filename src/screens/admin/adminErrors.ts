@@ -20,6 +20,14 @@ const messages: Record<string, MessageKey> = {
   self_protected: "admin.errors.self_protected",
   forbidden: "admin.errors.forbidden",
   not_found: "admin.errors.not_found",
+  limit_below_used: "admin.campaigns.limitBelowUsed",
+  limit_reached: "admin.campaigns.limitReached",
+  not_eligible: "admin.campaigns.notEligible",
+  customer_required: "admin.campaigns.customerRequired",
+  "campaign:inactive": "admin.campaigns.inactiveError",
+  "package:inactive": "admin.packages.assignmentError",
+  invalid_limit: "admin.packages.invalidLimit",
+  idempotency_conflict: "admin.packages.assignmentError",
 };
 
 /** Service error codes → Persian admin copy; unknown codes fall back to the generic error. */

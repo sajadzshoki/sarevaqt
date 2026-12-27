@@ -635,6 +635,10 @@ status; historical decisions are not proof that a release gate passed.
 
 - **D123 — Finance is one ledger, four views; settings stay snapshot-scoped.** The Finance page derives everything from the same append-only ledger: summary stat cards with monthly sparklines (clicking a card opens the ledger filtered by view), the full ledger with type/business/status filters, settlements (record/reverse rebuilt on the shared system; the old `SettlementManager` is deleted, `SettlementHistoryList` stays for the owner panel), and a monthly report grouped from the same entries. Period is month/all or a custom URL range (`from`/`to`, also honoured from Overview deep links), recomputed client-side from the same entries. Settings (cancellation window and refund percents, deposit min/max percent and fixed, default commission, payment-hold minutes, business-document requirement) moved onto the shared form system; per D-ADM policy snapshots, changes still apply only to new bookings.
 
+## 2026-12-27 — Admin stage 2: Packages, Campaigns, Locations
+
+- **D124 — Packages/campaigns keep their service rules; pages become thin shared-system shells.** Package definitions and assignments, campaign capacity/redemption, and location hierarchy moved onto DataTable + form drawers. Section permissions now also gate `packageService`/`campaignService` admin methods (`packages`/`campaigns` view/edit; business-member paths unchanged, admin sessions on member paths still need the section view). Assignments keep the idempotency key generated per drawer session; campaign limits below the used count stay rejected by the service; locations show live usage counts and deactivate instead of deleting, with an in-use hint in the editor.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - **Historical reference wording, superseded by D107:** the current Home hero has the headline on the

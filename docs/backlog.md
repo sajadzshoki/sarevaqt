@@ -215,14 +215,14 @@ page with a screenshot of every page.
   form system with validation.
 
 ### G3 — Packages, Campaigns, Locations
-- [ ] **Packages** (`/admin/packages`): definitions table (name, price,
+- [x] **Packages** (`/admin/packages`): definitions table (name, price,
   duration, limits, features, active) with create/edit drawer; business
   subscriptions/assignments table (business, package, status, expiry);
   assign flow with idempotency key kept.
-- [ ] **Campaigns** (`/admin/campaigns`): capacity limit, used/remaining
+- [x] **Campaigns** (`/admin/campaigns`): capacity limit, used/remaining
   counts, active switch, redemption recording for eligible customers;
   limit-below-used rejected.
-- [ ] **Locations** (`/admin/locations`): provinces / cities /
+- [x] **Locations** (`/admin/locations`): provinces / cities /
   neighborhoods with parents, add + edit (name, parent, active) on the
   shared system; deactivation instead of deletion.
 

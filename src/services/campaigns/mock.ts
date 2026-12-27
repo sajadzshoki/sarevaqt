@@ -115,7 +115,7 @@ function redeemRecord(campaignId: string, customerId?: string): Campaign {
 
 export const mockCampaignService: CampaignService = {
   list(): MaybePromise<Campaign[]> {
-    return adminReady(() => readScenario() === "empty" ? [] : listWithUsage());
+    return adminReady(() => readScenario() === "empty" ? [] : listWithUsage(), "campaigns", "view");
   },
 
   listAvailable(): MaybePromise<CampaignOffer[]> {
@@ -150,11 +150,11 @@ export const mockCampaignService: CampaignService = {
         ? current.map((item) => item.id === campaign.id ? campaign : item)
         : [...current, campaign]);
       return listWithUsage();
-    });
+    }, "campaigns", "edit");
   },
 
   redeem(campaignId: string, customerId?: string): MaybePromise<Campaign> {
-    if (isAdmin()) return adminReady(() => redeemRecord(campaignId, customerId));
+    if (isAdmin()) return adminReady(() => redeemRecord(campaignId, customerId), "campaigns", "edit");
     return customerReady(() => redeemRecord(campaignId, customerId));
   },
 };
