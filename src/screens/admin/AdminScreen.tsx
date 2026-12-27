@@ -11,9 +11,10 @@ import { AdminFeedbackCategories } from "./AdminFeedbackCategories";
 import { AdminSupport } from "./AdminSupport";
 import { AdminUsers } from "./AdminUsers";
 import { AdminBookings } from "./AdminBookings";
+import { AdminFinance } from "./AdminFinance";
+import { AdminSettings } from "./AdminPolicy";
 
 const pages: Record<string, { title: string; description: string }> = {
-  finance: { title: "امور مالی", description: "دفتر مالی، تسویه‌ها و گزارش‌های مالی در مرحله بعدی کامل می‌شود." },
   packages: { title: "پکیج‌ها", description: "تعریف پکیج‌ها و واگذاری آنها در مرحله بعدی کامل می‌شود." },
   campaigns: { title: "کمپین‌ها", description: "مدیریت کمپین‌های تخفیف در مرحله بعدی کامل می‌شود." },
   locations: { title: "مدیریت مناطق", description: "استان، شهر و محله‌ها در مرحله بعدی کامل می‌شود." },
@@ -21,7 +22,6 @@ const pages: Record<string, { title: string; description: string }> = {
   reviews: { title: "نظرات", description: "مدیریت و میانجیگری نظرات در مرحله بعدی کامل می‌شود." },
   notifications: { title: "اعلانی‌ها", description: "گزارش و وضعیت اعلانی‌ها در مرحله بعدی کامل می‌شود." },
   "home-banner": { title: "بنر صفحه اصلی", description: "مدیریت بنر و محتوای صفحه اصلی در مرحله بعدی کامل می‌شود." },
-  settings: { title: "تنظیمات پلتفرم", description: "سیاست‌ها و تنظیمات عمومی در مرحله بعدی کامل می‌شود." },
   policy: { title: "تنظیمات پلتفرم", description: "سیاست‌ها و تنظیمات عمومی در مرحله بعدی کامل می‌شود." },
   admins: { title: "مدیران و دسترسی‌ها", description: "مدیریت مدیران و مجوزها در مرحله بعدی کامل می‌شود." },
   activity: { title: "گزارش فعالیت‌ها", description: "لاگ عملیات مدیران در مرحله بعدی کامل می‌شود." },
@@ -47,6 +47,8 @@ export function AdminScreen({ section: fixedSection }: { section?: string } = {}
   if (section === "support") return <AdminSupport />;
   if (section === "users") return <AdminUsers />;
   if (section === "bookings") return <AdminBookings />;
+  if (section === "finance") return <AdminFinance />;
+  if (section === "settings" || section === "policy") return <AdminSettings />;
   if (pages[section]) return <AdminPlaceholder section={section} />;
   return <Navigate to="/admin" replace />;
 }

@@ -314,3 +314,4 @@ resolved in `open-questions.md`; no native Android distribution or backend imple
   data, formatters, base components, Home/Business/Manage, screen switcher (now the dev panel).
 
 - 2026-12-27 — Admin stage 2 started (checklist in `docs/backlog.md`). G1 done: permission foundation (18 sections, role presets, service enforcement, last-super-admin protection), new admin service methods (users create/favorites, review moderation, notifications/announcements, home banner, admin accounts), Users + Bookings pages rebuilt on the shared system and routed. Gates: tsc, vitest (44 files / 172 tests), build:preview green.
+- 2026-12-27 — Admin stage 2 G2 done: Finance page rebuilt (summary cards, ledger, settlements record/reverse, monthly report; month/all/custom-range periods) and Settings page rebuilt on the shared form system. Old `SettlementManager` deleted. Gates green (tsc, vitest 44/172, build:preview).

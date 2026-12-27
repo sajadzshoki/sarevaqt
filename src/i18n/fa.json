@@ -787,7 +787,27 @@
       "refunds": "بازپرداخت",
       "businessShare": "سهم کسب‌وکار",
       "packageSales": "فروش پکیج",
-      "total": "مجموع پلتفرم"
+      "total": "مجموع پلتفرم",
+      "tabSummary": "خلاصه مالی",
+      "tabLedger": "دفتر کل",
+      "tabSettlements": "تسویه‌ها",
+      "tabReport": "گزارش ماهانه",
+      "customRange": "بازه دلخواه",
+      "clearRange": "حذف بازه",
+      "rangeActive": "بازه انتخابی",
+      "typeOnlinePayment": "پرداخت آنلاین",
+      "typeCommission": "کمیسیون",
+      "typeCommissionReversal": "برگشت کمیسیون",
+      "typeBusinessShare": "سهم کسب‌وکار",
+      "typeRefund": "بازپرداخت",
+      "typePackageSale": "فروش پکیج",
+      "ledgerPending": "در انتظار تسویه",
+      "ledgerSettled": "تسویه‌شده",
+      "reference": "مرجع",
+      "month": "ماه",
+      "entriesCount": "تعداد ثبت",
+      "grossCommission": "کمیسیون ناخالص",
+      "commissionReversed": "کمیسیون برگشتی"
     },
     "policy": {
       "title": "سیاست‌ها و محدودیت‌ها",
@@ -820,7 +840,17 @@
       "review_reason_required": "برای مخفی کردن نظر، دلیل را بنویسید.",
       "invalid_announcement": "عنوان و متن اعلان را کامل وارد کنید.",
       "invalid_banner": "اطلاعات بنر کامل نیست.",
-      "invalid_admin": "اطلاعات مدیر کامل نیست یا رمز عبور کوتاه است."
+      "invalid_admin": "اطلاعات مدیر کامل نیست یا رمز عبور کوتاه است.",
+      "invalid_policy": "مقادیر تنظیمات معتبر نیستند؛ بازه درصدها و مبالغ را بررسی کنید.",
+      "invalid_settlement": "اطلاعات تسویه کامل نیست؛ تاریخ، مرجع بانکی و گروه نوبت لازم است.",
+      "no_eligible_settlement": "ردیف واجد شرایطی برای این تسویه انتخاب نشده است.",
+      "already_reversed": "این تسویه قبلاً برگشت خورده است."
+    },
+    "settings": {
+      "cancellationSection": "لغو و بازپرداخت",
+      "commissionSection": "کمیسیون و نگه‌داشت پرداخت",
+      "businessSection": "ثبت کسب‌وکار",
+      "save": "ذخیره تنظیمات"
     }
   },
   "auth": {

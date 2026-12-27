@@ -203,13 +203,13 @@ page with a screenshot of every page.
   via the existing transition rules; **no admin-created bookings**.
 
 ### G2 — Finance & Settings
-- [ ] **Finance** (`/admin/finance`): summary cards (online payments,
+- [x] **Finance** (`/admin/finance`): summary cards (online payments,
   package sales, commission, refunds, business share); payments ledger;
   commission ledger; per-business shares; refunds list; settlements
   (record + reverse with reason, ledger rows never mutated); monthly
   report grouped from the same ledger entries. Period filter (this month /
   all / custom range via URL params).
-- [ ] **Settings** (`/admin/settings`): cancellation window + refund
+- [x] **Settings** (`/admin/settings`): cancellation window + refund
   percents, deposit min/max (percent and fixed), default commission rate,
   slot-hold minutes, business-document requirement switch — on the shared
   form system with validation.
