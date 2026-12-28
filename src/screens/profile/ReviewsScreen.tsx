@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
+import reviewsEmptyImage from "@/assets/media/empty-state/reviews.png";
 import { ErrorState } from "@/components/base/ErrorState";
 import { Rating } from "@/components/base/Rating";
 import { Skeleton } from "@/components/base/Skeleton";
@@ -69,7 +70,7 @@ export function ReviewsScreen() {
           onRetry={() => setRevision((value) => value + 1)}
         />
       ) : items.length === 0 ? (
-        <EmptyState message={t("profile.reviews.empty")} />
+        <EmptyState image={reviewsEmptyImage} message={t("profile.reviews.empty")} />
       ) : (
         <ul className="grid gap-3">
           {items.map((review) => (
