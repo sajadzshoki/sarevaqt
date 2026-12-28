@@ -1,6 +1,7 @@
 import { IconPhoto } from "@tabler/icons-react";
 import { useRef, useState } from "react";
 import { Photo } from "@/components/base/Photo";
+import noBusinessPhotoImage from "@/assets/media/illustrations/no-business-photo.webp";
 import { t } from "@/i18n";
 import { formatNumber } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
@@ -47,6 +48,18 @@ export function BusinessGallery({ gallery, name, eager = false, className, image
     });
     setIndex(imageIndex);
   };
+
+  if (!images.length) {
+    return (
+      <div
+        className={cn("relative size-full overflow-hidden", className)}
+        aria-label={t("business.gallery.label", { name })}
+        data-business-gallery
+      >
+        <Photo src="" alt={name} eager={eager} className="size-full" emptyImage={noBusinessPhotoImage} />
+      </div>
+    );
+  }
 
   return (
     <div

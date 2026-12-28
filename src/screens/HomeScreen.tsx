@@ -16,6 +16,7 @@ import {
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import calendarIllustration from "@/assets/media/illustrations/calendar.png";
+import noBusinessPhotoImage from "@/assets/media/illustrations/no-business-photo.webp";
 import { NearestBusinessMap } from "@/components/home/NearestBusinessMap";
 import { BusinessCard } from "@/components/base/BusinessCard";
 import { Carousel } from "@/components/base/Carousel";
@@ -209,7 +210,7 @@ function TodayFreeSection({ items, onBook }: { items: TodayFreeSlot[]; onBook: (
             className="business-card-3d pressable flex h-full w-full flex-col overflow-hidden rounded-lg bg-gradient-card text-start"
           >
             <span className="relative business-card-photo block w-full">
-              <Photo src={mediaUrl(item.business.coverUrl)} className="size-full" />
+              <Photo src={mediaUrl(item.business.coverUrl)} className="size-full" emptyImage={noBusinessPhotoImage} />
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-photo" />
               <span className="absolute bottom-2 inset-x-2 inline-flex items-center gap-1 rounded-full bg-scrim px-2 py-0.5 text-small font-bold text-on-primary">
                 <IconClock className="icon-sm shrink-0" aria-hidden="true" />
