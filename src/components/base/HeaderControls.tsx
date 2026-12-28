@@ -1,8 +1,9 @@
 import * as Popover from "@radix-ui/react-popover";
-import { IconBell, IconBriefcase, IconLogin, IconMoon, IconSun, IconUser, IconUsers, type Icon } from "@tabler/icons-react";
+import { IconBell, IconBriefcase, IconUser, IconUsers } from "@tabler/icons-react";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Avatar } from "@/components/base/Avatar";
+import { buildHeaderMenuItems } from "./headerMenu";
 import { IconButton } from "@/components/base/IconButton";
 import { Switch } from "@/components/base/Switch";
 import { useSession } from "@/composables/session";
@@ -102,19 +103,14 @@ export function RoleSwitch({ overPhoto = false, onSurface = false }: RoleSwitchP
 }
 
 /**
- * One header-menu entry. The avatar menu is built from a config list of these
- * items, so new destinations/actions can be added without touching the render.
- */
-export type HeaderMenuItem =
-  | { id: string; kind: "link"; label: string; icon: Icon; href: string }
-  | { id: string; kind: "switch"; label: string; icon: Icon; checked: boolean; onChange: (checked: boolean) => void }
-  | { id: string; kind: "action"; label: string; icon: Icon; onSelect: () => void };
-
-/**
  * Single profile avatar at the far physical left of the header (item 16).
- * Signed-in users get profile and the theme switch; guests get only login
- * and the theme switch. Notifications and the role switch keep their own
- * header controls beside it. The menu is built from a HeaderMenuItem config.
+ * Signed-in users get Profile, the four profile destinations (location,
+ * reviews, invite, support — the same routes as the Profile page), a
+ * divider, and the theme switch; guests get login, the divider, and the
+ * theme switch. Notifications and the role switch keep their own header
+ * controls beside it (D117). The menu is built from a HeaderMenuItem config
+ * and closes after a link/action selection; the shared popover token caps
+ * its height and scrolls internally on short viewports.
  */
 export function ProfileMenuButton() {
   const navigate = useNavigate();
@@ -129,24 +125,7 @@ export function ProfileMenuButton() {
     navigate(href);
   };
 
-  const themeItem: HeaderMenuItem = {
-    id: "theme",
-    kind: "switch",
-    label: t("header.theme"),
-    icon: dark ? IconMoon : IconSun,
-    checked: dark,
-    onChange: () => toggleTheme(),
-  };
-
-  const items: HeaderMenuItem[] = signedIn
-    ? [
-        { id: "profile", kind: "link", label: t("home.nav.profile"), icon: IconUser, href: "/profile" },
-        themeItem,
-      ]
-    : [
-        { id: "login", kind: "link", label: t("auth.loginTitle"), icon: IconLogin, href: loginPath("/profile") },
-        themeItem,
-      ];
+  const items = buildHeaderMenuItems({ signedIn, dark, onToggleTheme: toggleTheme });
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
@@ -177,6 +156,13 @@ export function ProfileMenuButton() {
         >
           <ul className="flex flex-col gap-1">
             {items.map((item) => {
+              if (item.kind === "divider") {
+                return (
+                  <li key={item.id} aria-hidden="true">
+                    <div className="mx-2 my-1 border-t border-border" />
+                  </li>
+                );
+              }
               const ItemIcon = item.icon;
               return (
                 <li key={item.id}>
@@ -191,7 +177,14 @@ export function ProfileMenuButton() {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => (item.kind === "link" ? go(item.href) : item.onSelect())}
+                      onClick={() => {
+                        if (item.kind === "link") {
+                          go(item.href);
+                        } else {
+                          item.onSelect();
+                          setOpen(false);
+                        }
+                      }}
                       className="pressable flex min-h-12 w-full items-center gap-2 rounded-sm px-2 text-body text-text hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none"
                     >
                       <ItemIcon className="icon-md shrink-0 text-primary" aria-hidden="true" />
