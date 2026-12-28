@@ -172,7 +172,7 @@ export function ProfileScreen({ theme, onToggleTheme }: ProfileScreenProps) {
 
   return (
     <>
-      <main className="flex flex-col gap-5 px-4 pb-nav">
+      <main className="flex flex-col gap-5 px-4 pb-6">
         <PageHeader title={t("profile.title")} />
         <Card className="flex items-center gap-3 p-4">
           <Avatar

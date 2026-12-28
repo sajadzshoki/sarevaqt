@@ -2,7 +2,7 @@ import { Outlet, useLocation } from "react-router";
 import { CustomerBottomNav } from "@/components/customer/CustomerBottomNav";
 import { RouteContent } from "@/components/base/RouteContent";
 
-const customerTabPaths = new Set(["/", "/search", "/appointments", "/profile", "/profile/favorites"]);
+const customerTabPaths = new Set(["/", "/search", "/appointments", "/profile/favorites"]);
 
 interface CustomerLayoutProps {
   entering: boolean;
