@@ -675,6 +675,10 @@ status; historical decisions are not proof that a release gate passed.
 
 - **D133 — «نوبت پیش‌رو دارید» banner on the business detail page.** When the signed-in customer has an active upcoming booking with the viewed business (confirmed/in-progress starting in the future — the same `nextActiveBooking` rule as Home's «نوبت بعدی شما»), a soft success-tinted banner appears directly under the business header: nearest appointment's day (امروز/فردا/date), time and service, plus «و {count} نوبت دیگر» when more exist. The whole row navigates to My Appointments. No banner renders without such a booking, and checkout holds are not counted (not yet confirmed).
 
+## 2026-12-28 — Home business cards are wider (+25%)
+
+- **D134 — Carousel card width: `w-40` → `w-50` (160px → 200px), today-free cards `w-44` → `w-55` (176px → 220px).** User asked for Home cards ~20–30% wider; +25% (mid-range) was applied to all Home carousels (`BusinessCarousel`, nearby, and the «همین امروز وقت خالی دارن!» cards) so the relative sizing between card types is preserved. Card internals unchanged (photo height stays the shared `--business-card-photo-height` token, so photos get a wider aspect). The 5-column category grid is untouched. Verified at 390 px in light/dark before/after (`shots/shoot-home-cards.mjs`).
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - **Historical reference wording, superseded by D107:** the current Home hero has the headline on the

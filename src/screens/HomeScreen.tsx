@@ -80,7 +80,7 @@ function BusinessCarousel({ items, favorites, toggle, onOpenBusiness, showDistan
     <Carousel
       items={items}
       getKey={(item) => item.id}
-      itemClassName="w-40"
+      itemClassName="w-50"
       renderItem={(item) => (
         <BusinessCard
           name={item.name}
@@ -201,7 +201,7 @@ function TodayFreeSection({ items, onBook }: { items: TodayFreeSlot[]; onBook: (
       <Carousel
         items={items}
         getKey={(item) => item.business.id}
-        itemClassName="w-44"
+        itemClassName="w-55"
         renderItem={(item) => (
           <button
             type="button"
@@ -398,7 +398,7 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
             <Carousel
               items={nearbyBusinesses}
               getKey={(item) => item.id}
-              itemClassName="w-40"
+              itemClassName="w-50"
               renderItem={(item) => (
                 <BusinessCard
                   name={item.name}

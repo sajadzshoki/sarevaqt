@@ -325,3 +325,4 @@ resolved in `open-questions.md`; no native Android distribution or backend imple
 - 2026-12-28 — Four more supplied illustrations placed (D131): ErrorState default retry art + offline detection (art/message swap, preloaded), business-pending art on the owner approval screen, storefront art on Favorites empty. Verified at 390 px; gates green.
 - 2026-12-28 — Favorites filter converted from Select to shared Tabs (like Appointments date filter); verified at 390 px incl. tab switch + filtered-empty reset.
 - 2026-12-28 — Business detail page now shows a «نوبت پیش‌رو دارید» banner (nearest active upcoming booking + count, tap → My Appointments) using the same rule as Home's next-appointment card; verified positive/negative at 390 px.
+- 2026-12-28 — Home carousel cards widened +25% (business cards 160→200px, today-free 176→220px); category grid untouched; verified light/dark at 390 px before/after.
