@@ -66,6 +66,12 @@ interface ProfileScreenProps {
 
 export function ProfileScreen({ theme, onToggleTheme }: ProfileScreenProps) {
   const navigate = useNavigate();
+  const goBack = () => {
+    // Return to wherever the profile was opened from; a direct visit has no
+    // in-app predecessor, so fall back to home instead of leaving the app.
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate("/");
+  };
   const { session, update, logout } = useSession();
   const { favorites } = useFavorites();
   const { bookings, reviews, loading } = useAppointments();
@@ -173,7 +179,7 @@ export function ProfileScreen({ theme, onToggleTheme }: ProfileScreenProps) {
   return (
     <>
       <main className="flex flex-col gap-5 px-4 pb-6">
-        <PageHeader title={t("profile.title")} />
+        <PageHeader title={t("profile.title")} onBack={goBack} />
         <Card className="flex items-center gap-3 p-4">
           <Avatar
             src={session.avatarUrl}
