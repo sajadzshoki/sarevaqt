@@ -679,6 +679,10 @@ status; historical decisions are not proof that a release gate passed.
 
 - **D134 — Carousel card width: `w-40` → `w-50` (160px → 200px), today-free cards `w-44` → `w-55` (176px → 220px).** User asked for Home cards ~20–30% wider; +25% (mid-range) was applied to all Home carousels (`BusinessCarousel`, nearby, and the «همین امروز وقت خالی دارن!» cards) so the relative sizing between card types is preserved. Card internals unchanged (photo height stays the shared `--business-card-photo-height` token, so photos get a wider aspect). The 5-column category grid is untouched. Verified at 390 px in light/dark before/after (`shots/shoot-home-cards.mjs`).
 
+## 2026-12-28 — Business cards: borderless, opaque 3D face
+
+- **D135 — `BusinessCard` (and Home's today-free cards) lose their border; depth comes from shadow instead.** New per-theme `--business-card-shadow` token + `business-card-3d` utility in `tokens.css`: bright inset top edge, faint inset bottom shade and a layered violet-tinted drop shadow — the same depth language as the frosted category tiles (D130), but on the existing opaque `bg-gradient-card` surface, so card text stays fully readable (no translucency, no backdrop-filter). Applied to `BusinessCard.tsx` and the `TodayFreeSection` card in `HomeScreen.tsx`; other bordered surfaces (tabs, tiles, chips) unchanged. Verified before/after at 390 px in light and dark (`home-cards-bordered-*` → `home-cards-borderless3d-*`).
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - **Historical reference wording, superseded by D107:** the current Home hero has the headline on the

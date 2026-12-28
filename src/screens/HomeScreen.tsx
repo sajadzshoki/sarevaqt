@@ -206,7 +206,7 @@ function TodayFreeSection({ items, onBook }: { items: TodayFreeSlot[]; onBook: (
           <button
             type="button"
             onClick={() => onBook(item)}
-            className="pressable flex h-full w-full flex-col overflow-hidden rounded-lg border border-border bg-gradient-card text-start shadow-card"
+            className="business-card-3d pressable flex h-full w-full flex-col overflow-hidden rounded-lg bg-gradient-card text-start"
           >
             <span className="relative business-card-photo block w-full">
               <Photo src={mediaUrl(item.business.coverUrl)} className="size-full" />

@@ -54,7 +54,7 @@ export function BusinessCard({
   return (
     <article
       onClick={onOpen}
-      className="flex h-full w-full flex-col cursor-pointer overflow-hidden rounded-lg border border-border bg-gradient-card shadow-card"
+      className="business-card-3d flex h-full w-full flex-col cursor-pointer overflow-hidden rounded-lg bg-gradient-card"
     >
       <div className={cn("relative business-card-photo", sharedCover && "vt-cover")}>
         <Photo src={imageUrl} eager={sharedCover} className="size-full" />
