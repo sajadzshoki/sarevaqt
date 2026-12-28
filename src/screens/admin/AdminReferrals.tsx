@@ -1,4 +1,4 @@
-import { IconBuildingStore, IconCheck, IconUserPlus, IconUsers } from "@tabler/icons-react";
+import { IconBuildingStore, IconCheck, IconGift, IconUserPlus, IconUsers } from "@tabler/icons-react";
 import {
   AdminBadge,
   AdminPageHeader,
@@ -10,7 +10,7 @@ import { AdminState } from "@/components/admin/AdminState";
 import { useAdminData } from "@/composables/useAdminData";
 import { t } from "@/i18n";
 import { formatJalaliDate, formatNumber } from "@/lib/format";
-import { referralService, type AdminReferralCount, type AdminReferralRecord } from "@/services";
+import { referralService, type AdminReferralCount, type AdminReferralCoupon, type AdminReferralRecord } from "@/services";
 
 type CountRow = AdminReferralCount & { id: string };
 
@@ -62,11 +62,39 @@ const countColumns: AdminColumn<CountRow>[] = [
   { key: "qualified", label: t("admin.referrals.colQualifiedCount"), value: (row) => row.qualified, render: (row) => formatNumber(row.qualified) },
 ];
 
-/** Admin referrals (REF-1, D137): every invite record plus per-referrer counts. */
+const couponColumns: AdminColumn<AdminReferralCoupon>[] = [
+  { key: "user", label: t("admin.referrals.colCouponUser"), value: (row) => row.userName, render: (row) => <span className="font-bold">{row.userName || "—"}</span> },
+  {
+    key: "status",
+    label: t("admin.referrals.colCouponStatus"),
+    value: (row) => row.status,
+    render: (row) => (
+      <AdminBadge tone={row.status === "used" ? "warning" : "success"}>
+        {t(row.status === "used" ? "admin.referrals.couponUsed" : "admin.referrals.couponAvailable")}
+      </AdminBadge>
+    ),
+  },
+  {
+    key: "terms",
+    label: t("admin.referrals.colCouponTerms"),
+    value: (row) => row.discountPercent,
+    render: (row) => `${formatNumber(row.discountPercent)}${t("common.percentMark")}${row.maxDiscountAmount != null ? ` · ${t("referral.couponCap", { amount: formatNumber(row.maxDiscountAmount) })}` : ""}`,
+  },
+  {
+    key: "discount",
+    label: t("admin.referrals.colCouponDiscount"),
+    value: (row) => row.discountAmount ?? 0,
+    render: (row) => (row.discountAmount != null ? t("common.price", { amount: formatNumber(row.discountAmount) }) : "—"),
+  },
+  { key: "issuedAt", label: t("admin.referrals.colDate"), value: (row) => row.issuedAt, render: (row) => formatJalaliDate(row.issuedAt) },
+];
+
+/** Admin referrals (REF-1/2, D137/D138): invite records, per-referrer counts, coupons and subsidy cost. */
 export function AdminReferrals() {
   const resource = useAdminData("admin-referrals", async () => ({
     records: await Promise.resolve(referralService.listAdmin()),
     counts: await Promise.resolve(referralService.listAdminCounts()),
+    coupons: await Promise.resolve(referralService.getAdminCoupons()),
   }));
 
   return (
@@ -77,7 +105,7 @@ export function AdminReferrals() {
         description={t("admin.referrals.description")}
       />
       <AdminState resource={resource}>
-        {({ records, counts }) => {
+        {({ records, counts, coupons }) => {
           const qualified = records.filter((record) => record.status === "qualified").length;
           const userReferrers = counts.filter((count) => count.kind === "user").length;
           const businessReferrers = counts.filter((count) => count.kind === "business").length;
@@ -89,6 +117,7 @@ export function AdminReferrals() {
                 <AdminStatCard icon={IconCheck} label={t("admin.referrals.qualified")} value={qualified} series={[0, qualified]} tone="success" />
                 <AdminStatCard icon={IconUsers} label={t("admin.referrals.userReferrers")} value={userReferrers} series={[0, userReferrers]} tone="info" />
                 <AdminStatCard icon={IconBuildingStore} label={t("admin.referrals.businessReferrers")} value={businessReferrers} series={[0, businessReferrers]} tone="warning" />
+                <AdminStatCard icon={IconGift} label={t("admin.referrals.subsidyTotal")} value={coupons.subsidyTotal} unit={t("common.currency")} series={[0, coupons.subsidyTotal]} tone="danger" />
               </div>
               <AdminPanel className="p-0">
                 <DataTable<AdminReferralRecord>
@@ -126,6 +155,14 @@ export function AdminReferrals() {
                   rows={countRows}
                   columns={countColumns}
                   search={(row) => `${row.name} ${row.code}`}
+                />
+              </AdminPanel>
+              <AdminPanel className="p-0">
+                <DataTable<AdminReferralCoupon>
+                  title={t("admin.referrals.couponsTitle")}
+                  rows={coupons.coupons}
+                  columns={couponColumns}
+                  search={(row) => `${row.userName} ${row.id}`}
                 />
               </AdminPanel>
             </>

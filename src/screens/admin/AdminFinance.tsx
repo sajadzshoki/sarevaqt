@@ -32,6 +32,7 @@ const ledgerTypeMessages: Record<LedgerType, MessageKey> = {
   business_share: "admin.finance.typeBusinessShare",
   refund: "admin.finance.typeRefund",
   package_sale: "admin.finance.typePackageSale",
+  referral_subsidy: "admin.finance.typeReferralSubsidy",
 };
 
 const ledgerTypeTones: Record<LedgerType, "success" | "warning" | "info" | "primary" | "danger" | "neutral"> = {
@@ -41,6 +42,7 @@ const ledgerTypeTones: Record<LedgerType, "success" | "warning" | "info" | "prim
   business_share: "primary",
   refund: "danger",
   package_sale: "neutral",
+  referral_subsidy: "warning",
 };
 
 type LedgerRow = LedgerEntry & { businessName: string };
@@ -51,6 +53,7 @@ type MonthRow = {
   onlinePayments: number;
   packageSales: number;
   commission: number;
+  netCommission: number;
   refunds: number;
   businessShare: number;
   count: number;
@@ -82,6 +85,7 @@ function monthRows(entries: readonly LedgerEntry[]): MonthRow[] {
         onlinePayments: summary.onlinePayments,
         packageSales: summary.packageSales,
         commission: summary.commission,
+        netCommission: summary.netCommission,
         refunds: summary.refunds,
         businessShare: summary.businessShare,
         count: monthEntries.length,
@@ -290,6 +294,7 @@ export function AdminFinance() {
             <AdminStatCard icon={IconWallet} label={t("admin.finance.onlinePayments")} value={total.onlinePayments} unit="تومان" tone="success" series={series((row) => row.onlinePayments)} onClick={() => setParam({ tab: "ledger" })} />
             <AdminStatCard icon={IconPackage} label={t("admin.finance.packageSales")} value={total.packageSales} unit="تومان" tone="info" series={series((row) => row.packageSales)} onClick={() => setParam({ tab: "ledger" })} />
             <AdminStatCard icon={IconPercentage} label={t("admin.finance.commission")} value={total.commission} unit="تومان" tone="warning" series={series((row) => row.commission)} onClick={() => setParam({ tab: "ledger" })} />
+            <AdminStatCard icon={IconPercentage} label={t("admin.finance.netCommission")} value={total.netCommission} unit={t("common.currency")} tone="danger" series={series((row) => row.netCommission)} onClick={() => setParam({ tab: "ledger" })} />
             <AdminStatCard icon={IconArrowBackUp} label={t("admin.finance.refunds")} value={total.refunds} unit="تومان" tone="danger" series={series((row) => row.refunds)} onClick={() => setParam({ tab: "ledger" })} />
             <AdminStatCard icon={IconBuildingStore} label={t("admin.finance.businessShare")} value={total.businessShare} unit="تومان" tone="primary" series={series((row) => row.businessShare)} onClick={() => setParam({ tab: "ledger" })} />
           </div>
@@ -309,6 +314,8 @@ export function AdminFinance() {
                 [t("admin.finance.grossCommission"), row.finance.grossCommission],
                 [t("admin.finance.commissionReversed"), row.finance.commissionReversed],
                 [t("admin.finance.commission"), row.finance.commission],
+                [t("admin.finance.referralSubsidy"), row.finance.referralSubsidy],
+                [t("admin.finance.netCommission"), row.finance.netCommission],
                 [t("admin.finance.refunds"), row.finance.refunds],
                 [t("admin.finance.businessShare"), row.finance.businessShare],
               ].map(([label, value]) => <p key={String(label)} className="flex items-center justify-between text-xs">

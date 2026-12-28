@@ -1,25 +1,32 @@
 import { readJson } from "@/mocks/store";
-import { readScenario, scenarioDelay } from "@/mocks/scenario";
+import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import { findBusinessDetail } from "@/mocks/businessDirectory";
 import { readBookings } from "@/mocks/bookingStore";
+import { readLedgerEntries } from "@/mocks/ledgerStore";
+import { readPolicy } from "@/mocks/policyStore";
 import {
   accountDisplayName,
   applyReferralCodeForUser,
+  listCouponsForUser,
   ownerDisplayName,
+  readReferralCoupons,
   readReferralRecords,
   referralCodeForOwner,
   referralOwnerByCode,
+  releaseExpiredCheckoutCoupons,
+  userOwnsAnyBusiness,
 } from "@/mocks/referralStore";
 import { requireAdmin } from "../admin/shared";
 import { guestSession } from "../session/defaults";
-import { isValidReferralCodeFormat, normalizeReferralCode } from "@/lib/referral";
-import type { Session } from "@/types/models";
+import { isValidReferralCodeFormat, normalizeReferralCode, referralSettingsFor } from "@/lib/referral";
+import type { ReferralCoupon, Session } from "@/types/models";
 import type {
   AdminReferralCount,
   AdminReferralFilters,
   AdminReferralRecord,
   BusinessReferralInfo,
   MaybePromise,
+  MyReferralCoupon,
   MyReferralInvite,
   ReferralPreview,
   ReferralService,
@@ -70,12 +77,25 @@ export const mockReferralService: ReferralService = {
     return withScenario(() => {
       const session = requireUser();
       const userId = session.userId!;
+      releaseExpiredCheckoutCoupons(scenarioNow());
       const records = readReferralRecords();
       const mine = records.filter((record) => record.inviteeUserId === userId);
       const invitedRecords = records
         .filter((record) => record.referrerKind === "user" && record.referrerId === userId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       const referrerRecord = mine[0];
+      const settings = referralSettingsFor(readPolicy());
+      const toCouponDto = (coupon: ReferralCoupon): MyReferralCoupon => ({
+        id: coupon.id,
+        status: coupon.status,
+        discountPercent: coupon.terms.discountPercent,
+        maxDiscountAmount: coupon.terms.maxDiscountAmount,
+        limitToCommission: coupon.terms.limitToCommission,
+        issuedAt: coupon.issuedAt,
+        discountAmount: coupon.discountAmount,
+        usedBookingId: coupon.usedBookingId,
+      });
+      const coupons = listCouponsForUser(userId).map(toCouponDto);
       return {
         code: referralCodeForOwner("user", userId),
         invited: invitedRecords.map((record) => ({
@@ -96,6 +116,11 @@ export const mockReferralService: ReferralService = {
           && !readBookings().some((booking) => booking.customerId === userId),
         referralCount: invitedRecords.length,
         qualifiedCount: invitedRecords.filter((record) => record.status === "qualified").length,
+        rewardsEnabled: settings.enabled,
+        requiredInvites: settings.requiredInvites,
+        rewardsEligible: !userOwnsAnyBusiness(userId),
+        coupons,
+        availableCoupon: coupons.find((coupon) => coupon.status === "available") ?? null,
       };
     });
   },
@@ -154,6 +179,33 @@ export const mockReferralService: ReferralService = {
         groups.set(key, current);
       }
       return [...groups.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+    });
+  },
+
+  getAdminCoupons() {
+    return withScenario(() => {
+      requireAdmin();
+      releaseExpiredCheckoutCoupons(scenarioNow());
+      const coupons = readReferralCoupons()
+        .map((coupon) => ({
+          id: coupon.id,
+          userId: coupon.userId,
+          userName: accountDisplayName(coupon.userId),
+          status: coupon.status,
+          discountPercent: coupon.terms.discountPercent,
+          maxDiscountAmount: coupon.terms.maxDiscountAmount,
+          limitToCommission: coupon.terms.limitToCommission,
+          issuedAt: coupon.issuedAt,
+          usedBookingId: coupon.usedBookingId,
+          discountAmount: coupon.discountAmount,
+          restoredAt: coupon.restoredAt,
+        }))
+        .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
+      // Append-only truth: payment subsidies minus refund-time reversals.
+      const subsidyTotal = -readLedgerEntries()
+        .filter((entry) => entry.type === "referral_subsidy" && entry.status === "settled")
+        .reduce((total, entry) => total + entry.amount, 0);
+      return { coupons, subsidyTotal };
     });
   },
 };

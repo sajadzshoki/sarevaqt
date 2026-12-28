@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import type { PlatformPolicy, ReferralRewardSnapshot } from "@/types/models";
 
 /**
  * Referral codes & invite links (REF-1, D137).
@@ -146,4 +147,64 @@ export function clearPendingReferralCode(): void {
   } catch {
     // Ignore unavailable storage.
   }
+}
+
+/** Concrete referral reward settings (REF-2, D138) resolved from any policy shape. */
+export interface ReferralRewardSettings extends ReferralRewardSnapshot {
+  enabled: boolean;
+  maxCouponsPerUser: number;
+}
+
+function intInRange(value: number | undefined, fallback: number, min: number, max: number): number {
+  if (value === undefined || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+/**
+ * Resolve admin-editable reward settings with the D138 defaults (enabled,
+ * 20% off the deposit, 2 qualified invites, 1 coupon per user, no Toman cap,
+ * discount not limited to commission). Legacy persisted policies that predate
+ * the fields therefore behave exactly like the seed policy.
+ */
+export function referralSettingsFor(policy: PlatformPolicy): ReferralRewardSettings {
+  const cap = policy.referralMaxDiscountAmount;
+  return {
+    enabled: policy.referralRewardsEnabled ?? true,
+    discountPercent: intInRange(policy.referralDiscountPercent, 20, 0, 100),
+    requiredInvites: intInRange(policy.referralRequiredInvites, 2, 1, 100),
+    maxCouponsPerUser: intInRange(policy.referralMaxCouponsPerUser, 1, 0, 100),
+    maxDiscountAmount: cap == null || !Number.isFinite(cap) || cap < 0 ? null : Math.round(cap),
+    limitToCommission: policy.referralLimitToCommission ?? false,
+  };
+}
+
+/** Freeze the coupon terms from the settings in force at issuance time. */
+export function referralTermsFromSettings(settings: ReferralRewardSettings): ReferralRewardSnapshot {
+  return {
+    discountPercent: settings.discountPercent,
+    maxDiscountAmount: settings.maxDiscountAmount,
+    limitToCommission: settings.limitToCommission,
+    requiredInvites: settings.requiredInvites,
+  };
+}
+
+/**
+ * Discount in integer Toman for one deposit booking (D138): percent of the
+ * full deposit, then the optional Toman cap, then the optional
+ * limit-to-commission cap. The result never exceeds the deposit itself.
+ */
+export function referralDiscountFor(
+  depositAmount: number,
+  commissionRate: number,
+  terms: Pick<ReferralRewardSnapshot, "discountPercent" | "maxDiscountAmount" | "limitToCommission">,
+): number {
+  const deposit = Math.max(0, Math.round(depositAmount));
+  if (deposit === 0) return 0;
+  let discount = Math.round((deposit * terms.discountPercent) / 100);
+  if (terms.maxDiscountAmount != null) discount = Math.min(discount, terms.maxDiscountAmount);
+  if (terms.limitToCommission) {
+    const commission = Math.round((deposit * Math.max(0, commissionRate)) / 100);
+    discount = Math.min(discount, commission);
+  }
+  return Math.min(deposit, Math.max(0, discount));
 }

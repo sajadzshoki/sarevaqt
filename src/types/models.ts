@@ -204,6 +204,18 @@ export interface PlatformPolicy {
   businessDocumentRequired: boolean;
   /** Minutes a deposit checkout holds its booking resource before release; seed default is 10. */
   paymentHoldMinutes: number;
+  /** Referral rewards master switch (REF-2, D138); absent on legacy policies means on. */
+  referralRewardsEnabled?: boolean;
+  /** Deposit discount percent granted by a referral coupon; default 20. */
+  referralDiscountPercent?: number;
+  /** Qualified invites needed to mint one coupon; default 2. */
+  referralRequiredInvites?: number;
+  /** Maximum coupons ever issued per user; default 1. */
+  referralMaxCouponsPerUser?: number;
+  /** Optional discount cap in Toman; null/absent means uncapped. */
+  referralMaxDiscountAmount?: number | null;
+  /** Cap the discount at the booking commission amount; default off. */
+  referralLimitToCommission?: boolean;
 }
 
 export interface BusinessDocument {
@@ -311,6 +323,12 @@ export interface Booking extends ModeBooking {
   commissionRate: number;
   cancelledBy?: "customer" | "business" | "staff";
   refundedAmount?: number;
+  /** Referral coupon attached at creation (REF-2, D138); absent on ordinary bookings. */
+  referralCouponId?: string;
+  /** Discount in Toman subtracted from the deposit the customer actually paid. */
+  referralDiscountAmount?: number;
+  /** Coupon terms snapshot frozen on the booking at creation time. */
+  referralSnapshot?: ReferralRewardSnapshot;
 }
 
 export interface Payment {
@@ -349,7 +367,7 @@ export interface BookingAvailability {
   takenSlots: BookingSlot[];
 }
 
-export type LedgerType = "online_payment" | "commission" | "commission_reversal" | "business_share" | "refund" | "package_sale";
+export type LedgerType = "online_payment" | "commission" | "commission_reversal" | "business_share" | "refund" | "package_sale" | "referral_subsidy";
 
 export interface LedgerEntry {
   id: string;
@@ -378,6 +396,10 @@ export interface FinanceData {
   commissionReversed: number;
   /** Net platform commission: gross commission minus reversals. */
   commission: number;
+  /** Signed referral subsidy total (negative = platform-funded discounts, REF-2). */
+  referralSubsidy: number;
+  /** Commission after referral subsidy; may be negative when discounts exceed commission. */
+  netCommission: number;
   /** Positive refunded deposit amount. */
   refunds: number;
   /** Net deposit retained by the business, including refund adjustments. */
@@ -655,6 +677,35 @@ export interface ReferralRecord {
   createdAt: string;
   qualifiedAt?: string;
   qualifyingBookingId?: string;
+}
+
+/** Immutable reward terms frozen onto a coupon at issuance and onto its booking at use (D138). */
+export interface ReferralRewardSnapshot {
+  discountPercent: number;
+  maxDiscountAmount: number | null;
+  limitToCommission: boolean;
+  requiredInvites: number;
+}
+
+export type ReferralCouponStatus = "available" | "used";
+
+/**
+ * One reward coupon earned by a referring user (REF-2). Business-owned users
+ * and business referrers never receive one. `used` coupons stay attached to
+ * their booking; a full refund (or business cancellation) restores the coupon
+ * to `available` for reuse.
+ */
+export interface ReferralCoupon {
+  id: string;
+  userId: string;
+  status: ReferralCouponStatus;
+  terms: ReferralRewardSnapshot;
+  issuedAt: string;
+  usedBookingId?: string;
+  usedAt?: string;
+  /** Actual discount in Toman applied on the current/last use. */
+  discountAmount?: number;
+  restoredAt?: string;
 }
 
 export interface Session {

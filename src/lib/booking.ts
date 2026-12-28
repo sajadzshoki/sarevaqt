@@ -130,6 +130,21 @@ export function commissionForBooking(booking: Booking, refundedAmount = 0): numb
   return Math.round((retainedDeposit * booking.commissionRate) / 100);
 }
 
+/** Commission on an explicit retained amount, used by the coupon refund rules (D138). */
+export function commissionForAmount(amount: number, commissionRate: number): number {
+  return Math.round((Math.max(0, amount) * Math.max(0, commissionRate)) / 100);
+}
+
+/**
+ * The deposit the customer actually paid online: the full deposit minus any
+ * referral discount. Coupon bookings keep `depositAmount` at the full deposit
+ * (the business-share and venue-remainder basis), so refunds and the cash
+ * received use this separate amount (D138).
+ */
+export function paidDepositAmount(booking: Pick<Booking, "depositAmount" | "referralDiscountAmount">): number {
+  return Math.max(0, booking.depositAmount - Math.max(0, booking.referralDiscountAmount ?? 0));
+}
+
 /** Resolve the rate for a new booking without changing rates on existing bookings. */
 export function commissionRateForBusiness(business: BusinessDetail, policy: PlatformPolicy): number {
   return business.commissionRateOverride ?? policy.commissionRateDefault;
@@ -528,14 +543,18 @@ export function calculateAvailability({
   };
 }
 
-/** Refund only the aggregate deposit, using the policy snapshot stored on the booking. */
+/**
+ * Refund only the aggregate deposit, using the policy snapshot stored on the
+ * booking. Coupon bookings refund from the amount actually paid (D138);
+ * ordinary bookings are unchanged.
+ */
 export function refundForBooking(
   booking: Booking,
   by: "customer" | "business" | "staff",
   serverTime: Date | string,
   status: "cancelled" | "no_show" = "cancelled",
 ): number {
-  const deposit = Math.max(0, booking.depositAmount);
+  const deposit = paidDepositAmount(booking);
   if (deposit === 0) return 0;
   const policy: CancellationPolicy = booking.cancellationPolicy;
   if (status === "no_show") {

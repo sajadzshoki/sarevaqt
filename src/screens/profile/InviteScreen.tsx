@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/base/PageHeader";
 import { Skeleton } from "@/components/base/Skeleton";
 import { StatusBadge } from "@/components/base/StatusBadge";
 import { t, type MessageKey } from "@/i18n";
-import { formatJalaliDayMonth } from "@/lib/format";
+import { formatJalaliDayMonth, formatNumber } from "@/lib/format";
 import { normalizeReferralCode, referralSharePayload } from "@/lib/referral";
 import { copyText, shareBusiness } from "@/lib/share";
 import { referralService, type MyReferralInvite } from "@/services";
@@ -23,7 +23,7 @@ const applyErrorKeys: Record<string, MessageKey> = {
   too_late: "referral.errTooLate",
 };
 
-/** «دعوت از دوستان» (REF-1, D137): my code, copy/share, entered-code form and invitees (names only). */
+/** «دعوت از دوستان» (REF-1/2, D137/D138): my code, copy/share, reward progress, entered-code form and invitees (names only). */
 export function InviteScreen() {
   const navigate = useNavigate();
   const [invite, setInvite] = useState<MyReferralInvite | null>(null);
@@ -131,6 +131,59 @@ export function InviteScreen() {
                 {t("common.share")}
               </Button>
             </div>
+          </Card>
+
+          <Card className="flex flex-col gap-3 p-4">
+            <h2 className="text-section text-text">{t("referral.progressLabel")}</h2>
+            {!invite.rewardsEnabled ? (
+              <p className="text-small text-text-muted">{t("referral.rewardsOff")}</p>
+            ) : !invite.rewardsEligible ? (
+              <p className="text-small text-text-muted">{t("referral.ownerNoReward")}</p>
+            ) : (
+              <>
+                <div
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={invite.requiredInvites}
+                  aria-valuenow={Math.min(invite.qualifiedCount, invite.requiredInvites)}
+                  className="h-2 overflow-hidden rounded-full bg-surface-2"
+                >
+                  <div
+                    className="h-full rounded-full bg-primary transition-motion"
+                    style={{ width: `${invite.requiredInvites > 0 ? Math.min(100, (invite.qualifiedCount / invite.requiredInvites) * 100) : 0}%` }}
+                  />
+                </div>
+                <p className="text-small text-text-muted">
+                  {t("referral.progressText", {
+                    qualified: formatNumber(invite.qualifiedCount),
+                    required: formatNumber(invite.requiredInvites),
+                  })}
+                </p>
+              </>
+            )}
+            {invite.coupons.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {invite.coupons.map((coupon) => (
+                  <li key={coupon.id} className="flex items-center justify-between gap-3 rounded-md bg-surface-2 px-3 py-2">
+                    <span className="min-w-0">
+                      <span className="block text-body font-bold text-text">
+                        {t("referral.couponAvailable", { percent: formatNumber(coupon.discountPercent) })}
+                      </span>
+                      <span className="block text-small text-text-muted">
+                        {coupon.maxDiscountAmount != null
+                          ? t("referral.couponCap", { amount: formatNumber(coupon.maxDiscountAmount) })
+                          : formatJalaliDayMonth(coupon.issuedAt)}
+                      </span>
+                    </span>
+                    {coupon.status === "used" ? (
+                      <StatusBadge tone="info">{t("referral.couponUsed")}</StatusBadge>
+                    ) : (
+                      <StatusBadge tone="success">{t("referral.couponTitle")}</StatusBadge>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </Card>
 
           {invite.referrer ? (

@@ -20,6 +20,8 @@ export function BookingSummary({ services = [], date, slot, staff, booking }: Bo
   if (items.length === 0) return null;
   const price = booking?.totalPrice ?? items.reduce((total, item) => total + item.servicePrice, 0);
   const deposit = booking?.depositAmount ?? items.reduce((total, item) => total + item.depositAmount, 0);
+  const discount = Math.max(0, booking?.referralDiscountAmount ?? 0);
+  const payableDeposit = Math.max(0, deposit - discount);
   const balance = booking?.balanceDueAtBusiness ?? items.reduce((total, item) => total + item.balanceDueAtBusiness, 0);
   const duration = booking?.totalDurationMinutes ?? items.reduce((total, item) => total + item.durationMinutes, 0);
   const displayDate = date
@@ -63,11 +65,17 @@ export function BookingSummary({ services = [], date, slot, staff, booking }: Bo
         {staff && <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.staffLabel")}</dt><dd className="text-end text-text">{staff.name}</dd></div>}
         <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.totalDuration")}</dt><dd className="text-end text-text">{t("common.minutes", { count: formatNumber(duration) })}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.totalPrice")}</dt><dd className="text-end font-bold text-text">{t("common.price", { amount: formatNumber(price) })}</dd></div>
+        {discount > 0 ? (
+          <>
+            <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.deposit")}</dt><dd className="text-end text-text line-through">{t("common.price", { amount: formatNumber(deposit) })}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.referralDiscount")}</dt><dd className="text-end font-bold text-success">−{t("common.price", { amount: formatNumber(discount) })}</dd></div>
+          </>
+        ) : null}
         {!booking || showVenueBalance(booking) ? <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.balance")}</dt><dd className="text-end text-text">{t("common.price", { amount: formatNumber(balance) })}</dd></div> : null}
       </dl>
       <div className="flex items-center justify-between gap-3 rounded-md border-t-2 border-primary bg-surface-2 px-3 py-2.5">
-        <span className="text-body font-extrabold text-text">{t("booking.deposit")}</span>
-        <span className="text-end text-section font-extrabold text-primary-strong">{t("common.price", { amount: formatNumber(deposit) })}</span>
+        <span className="text-body font-extrabold text-text">{discount > 0 ? t("booking.payableDeposit") : t("booking.deposit")}</span>
+        <span className="text-end text-section font-extrabold text-primary-strong">{t("common.price", { amount: formatNumber(payableDeposit) })}</span>
       </div>
     </Card>
   );

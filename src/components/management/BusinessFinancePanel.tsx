@@ -22,6 +22,7 @@ const ledgerLabels: Record<LedgerEntry["type"], MessageKey> = {
   business_share: "manage.panel.businessShare",
   refund: "manage.panel.refund",
   package_sale: "manage.panel.packageSale",
+  referral_subsidy: "manage.panel.referralSubsidy",
 };
 
 function FinanceContent({ businessId }: { businessId: string }) {

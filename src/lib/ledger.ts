@@ -1,4 +1,4 @@
-import { commissionForBooking } from "./booking";
+import { commissionForAmount, commissionForBooking, paidDepositAmount } from "./booking";
 import type { Booking, DashboardData, FinanceData, FinancePeriod, LedgerEntry } from "@/types/models";
 
 function entry(
@@ -19,20 +19,49 @@ function entry(
   };
 }
 
-/** Record a successful aggregate deposit payment and its commission allocation. */
+/**
+ * Record a successful aggregate deposit payment and its commission allocation.
+ * Coupon bookings (D138): the customer pays deposit minus discount, the
+ * business share and commission stay on the full deposit, and the platform
+ * subsidy is its own append-only entry so the negative net stays visible.
+ */
 export function paymentLedgerEntries(booking: Booking, createdAt: string): LedgerEntry[] {
   const deposit = Math.max(0, booking.depositAmount);
   if (deposit === 0) return [];
+  const discount = Math.max(0, booking.referralDiscountAmount ?? 0);
   const commission = commissionForBooking(booking);
-  return [
-    entry(booking, "payment", "online_payment", deposit, createdAt),
+  const entries = [
+    entry(booking, "payment", "online_payment", deposit - discount, createdAt),
     entry(booking, "payment", "commission", -commission, createdAt),
     entry(booking, "payment", "business_share", deposit - commission, createdAt),
   ];
+  if (discount > 0) entries.push(entry(booking, "payment", "referral_subsidy", -discount, createdAt));
+  return entries;
 }
 
-/** Reverse commission proportionally when part of the aggregate deposit is refunded. */
+/**
+ * Reverse commission proportionally when part of the aggregate deposit is refunded.
+ * Coupon bookings (D138): the refund basis is the amount actually paid, any
+ * retained amount is shared on the retained basis only, and the payment-time
+ * subsidy is fully reversed so no platform subsidy remains.
+ */
 export function refundLedgerEntries(booking: Booking, refundedAmount: number, createdAt: string): LedgerEntry[] {
+  const discount = Math.max(0, booking.referralDiscountAmount ?? 0);
+  if (discount > 0) {
+    const paid = paidDepositAmount(booking);
+    const refund = Math.min(paid, Math.max(0, Math.round(refundedAmount)));
+    const retained = paid - refund;
+    const grossCommission = commissionForBooking(booking);
+    const netCommission = commissionForAmount(retained, booking.commissionRate);
+    const entries: LedgerEntry[] = [];
+    if (refund > 0) entries.push(entry(booking, "refund", "refund", -refund, createdAt));
+    const reversal = grossCommission - netCommission;
+    if (reversal !== 0) entries.push(entry(booking, "refund", "commission_reversal", reversal, createdAt));
+    const shareAdjustment = (retained - netCommission) - (booking.depositAmount - grossCommission);
+    if (shareAdjustment !== 0) entries.push(entry(booking, "refund", "business_share", shareAdjustment, createdAt));
+    entries.push(entry(booking, "refund", "referral_subsidy", discount, createdAt));
+    return entries;
+  }
   const refund = Math.min(Math.max(0, booking.depositAmount), Math.max(0, Math.round(refundedAmount)));
   if (refund === 0) return [];
   const grossCommission = commissionForBooking(booking);
@@ -72,6 +101,7 @@ export function summarizeLedger(
   let refunds = 0;
   let packageSales = 0;
   let businessShare = 0;
+  let referralSubsidy = 0;
   for (const item of visible) {
     if (item.status !== "settled") continue;
     if (item.type === "online_payment") onlinePayments += Math.max(0, item.amount);
@@ -80,14 +110,18 @@ export function summarizeLedger(
     if (item.type === "refund") refunds += Math.max(0, -item.amount);
     if (item.type === "package_sale") packageSales += Math.abs(item.amount);
     if (item.type === "business_share") businessShare += item.amount;
+    if (item.type === "referral_subsidy") referralSubsidy += item.amount;
   }
+  const commission = Math.max(0, grossCommission - commissionReversed);
   return {
     serverTime,
     period,
     onlinePayments,
     grossCommission,
     commissionReversed,
-    commission: Math.max(0, grossCommission - commissionReversed),
+    commission,
+    referralSubsidy,
+    netCommission: commission + referralSubsidy,
     refunds,
     packageSales,
     businessShare,

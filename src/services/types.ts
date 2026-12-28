@@ -44,6 +44,7 @@ import type {
   PlatformPolicy,
   ProfileReview,
   Province,
+  ReferralCouponStatus,
   ReferralOwnerKind,
   ReferralRecord,
   ReferralStatus,
@@ -279,6 +280,8 @@ export interface CreateBookingInput {
   serviceId?: string;
   startsAt: string;
   staffId?: string;
+  /** REF-2: attach one available referral coupon to this deposit booking. */
+  referralCouponId?: string;
 }
 
 export interface BookingService {
@@ -676,6 +679,19 @@ export interface ReferralInvitee {
   qualifiedAt?: string;
 }
 
+export interface MyReferralCoupon {
+  id: string;
+  status: ReferralCouponStatus;
+  /** Frozen discount terms from issuance (percent of deposit, optional Toman cap). */
+  discountPercent: number;
+  maxDiscountAmount: number | null;
+  limitToCommission: boolean;
+  issuedAt: string;
+  /** Actual Toman discount when this coupon is attached to a booking. */
+  discountAmount?: number;
+  usedBookingId?: string;
+}
+
 export interface MyReferralInvite {
   /** My own immutable code; empty only for guests without an account. */
   code: string;
@@ -686,6 +702,34 @@ export interface MyReferralInvite {
   canEnterCode: boolean;
   referralCount: number;
   qualifiedCount: number;
+  /** REF-2 progress: qualified invites toward the next coupon and my coupons. */
+  rewardsEnabled: boolean;
+  requiredInvites: number;
+  /** False for business-owning users, who never earn referral coupons (D138). */
+  rewardsEligible: boolean;
+  coupons: MyReferralCoupon[];
+  /** First available coupon for the checkout shortcut, if any. */
+  availableCoupon: MyReferralCoupon | null;
+}
+
+export interface AdminReferralCoupon {
+  id: string;
+  userId: string;
+  userName: string;
+  status: ReferralCouponStatus;
+  discountPercent: number;
+  maxDiscountAmount: number | null;
+  limitToCommission: boolean;
+  issuedAt: string;
+  usedBookingId?: string;
+  discountAmount?: number;
+  restoredAt?: string;
+}
+
+export interface AdminReferralCoupons {
+  coupons: AdminReferralCoupon[];
+  /** Positive total platform subsidy cost derived from append-only ledger entries. */
+  subsidyTotal: number;
 }
 
 export interface BusinessReferralInfo {
@@ -725,6 +769,8 @@ export interface ReferralService {
   listAdmin(filters?: AdminReferralFilters): MaybePromise<AdminReferralRecord[]>;
   /** Per-referrer totals for the admin counts table (users and businesses). */
   listAdminCounts(): MaybePromise<AdminReferralCount[]>;
+  /** Admin coupon ledger projection (REF-2): every issued coupon plus the total subsidy cost. */
+  getAdminCoupons(): MaybePromise<AdminReferralCoupons>;
 }
 
 export interface CreateReviewInput {

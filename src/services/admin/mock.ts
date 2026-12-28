@@ -24,6 +24,7 @@ import { categoryImageUrl, categoryTones } from "@/lib/categoryArtwork";
 import { businessStatus } from "@/lib/businessStatus";
 import { listAllNotifications, publishAnnouncement, publishBusinessStatusNotification } from "@/lib/notifications";
 import { refundLedgerEntries, summarizeLedger as summarizeLedgerEntries } from "@/lib/ledger";
+import { applyReferralBookingEffects } from "@/mocks/referralEffects";
 import { applyBookingTransition, findAvailableBookingSlot } from "@/lib/bookingOperations";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { invalidateBusinessCache } from "@/lib/businessCache";
@@ -111,6 +112,16 @@ function validatePolicy(policy: PlatformPolicy): PlatformPolicy {
   if (!Number.isInteger(policy.depositMinFixed) || !Number.isInteger(policy.depositMaxFixed)
     || policy.depositMinFixed < 0 || policy.depositMaxFixed < 0
     || policy.depositMinFixed > policy.depositMaxFixed) invalid("admin:invalid_policy");
+  if (policy.referralRewardsEnabled !== undefined && typeof policy.referralRewardsEnabled !== "boolean") invalid("admin:invalid_policy");
+  if (policy.referralDiscountPercent !== undefined
+    && (!Number.isFinite(policy.referralDiscountPercent) || policy.referralDiscountPercent < 0 || policy.referralDiscountPercent > 100)) invalid("admin:invalid_policy");
+  if (policy.referralRequiredInvites !== undefined
+    && (!Number.isInteger(policy.referralRequiredInvites) || policy.referralRequiredInvites < 1 || policy.referralRequiredInvites > 100)) invalid("admin:invalid_policy");
+  if (policy.referralMaxCouponsPerUser !== undefined
+    && (!Number.isInteger(policy.referralMaxCouponsPerUser) || policy.referralMaxCouponsPerUser < 0 || policy.referralMaxCouponsPerUser > 100)) invalid("admin:invalid_policy");
+  if (policy.referralMaxDiscountAmount !== undefined && policy.referralMaxDiscountAmount !== null
+    && (!Number.isInteger(policy.referralMaxDiscountAmount) || policy.referralMaxDiscountAmount < 0)) invalid("admin:invalid_policy");
+  if (policy.referralLimitToCommission !== undefined && typeof policy.referralLimitToCommission !== "boolean") invalid("admin:invalid_policy");
   return policy;
 }
 
@@ -749,6 +760,9 @@ export const mockAdminService: AdminService = {
         : [...stored, updated]);
       if (status !== booking.status && (status === "cancelled" || status === "no_show")) {
         appendLedgerEntries(refundLedgerEntries(updated, updated.refundedAmount ?? 0, scenarioNow().toISOString()));
+      }
+      if (status !== booking.status) {
+        applyReferralBookingEffects(booking, updated, scenarioNow().toISOString());
       }
       invalidateBusinessCache();
       invalidateHomeCache();

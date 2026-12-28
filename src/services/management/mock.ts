@@ -4,6 +4,7 @@ import { readBookings, readPayments, withBookingMutationLock, writeBookings, wri
 import { readBusinessCustomers, writeBusinessCustomers } from "@/mocks/reviewStore";
 import { appendLedgerEntries, ensureLedgerForBookings } from "@/mocks/ledgerStore";
 import { refundLedgerEntries, summarizeLedger } from "@/lib/ledger";
+import { applyReferralBookingEffects } from "@/mocks/referralEffects";
 import { settlementDataForBusiness } from "../settlement/shared";
 import { applyBookingTransition, createBookingRecord, nextBookingId } from "@/lib/bookingOperations";
 import { listMockAccounts, updateMockAccountProfile } from "@/mocks/authAccounts";
@@ -675,6 +676,7 @@ const mockBusinessManagementServiceImpl: BusinessManagementService = {
     if (status === "cancelled" || status === "no_show") {
       appendLedgerEntries(refundLedgerEntries(updated, updated.refundedAmount ?? 0, serverTime.toISOString()));
     }
+    applyReferralBookingEffects(booking, updated, serverTime.toISOString());
     invalidateBusinessCache();
     return updated;
   },

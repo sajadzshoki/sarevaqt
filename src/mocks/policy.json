@@ -8,5 +8,11 @@
   "depositMinFixed": 0,
   "depositMaxFixed": 5000000,
   "businessDocumentRequired": false,
-  "paymentHoldMinutes": 10
+  "paymentHoldMinutes": 10,
+  "referralRewardsEnabled": true,
+  "referralDiscountPercent": 20,
+  "referralRequiredInvites": 2,
+  "referralMaxCouponsPerUser": 1,
+  "referralMaxDiscountAmount": null,
+  "referralLimitToCommission": false
 }

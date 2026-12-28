@@ -49,6 +49,20 @@ function PolicyForm({ policy, onSaved }: { policy: PlatformPolicy; onSaved: () =
     if (value.depositMinFixed < 0 || value.depositMaxFixed < value.depositMinFixed) {
       nextErrors.depositMaxFixed = t("admin.policy.fixedMax");
     }
+    if (value.referralDiscountPercent !== undefined
+      && (!Number.isFinite(value.referralDiscountPercent) || value.referralDiscountPercent < 0 || value.referralDiscountPercent > 100)) {
+      nextErrors.referralDiscountPercent = t("admin.policy.title");
+    }
+    if (!Number.isInteger(value.referralRequiredInvites ?? 2) || (value.referralRequiredInvites ?? 2) < 1 || (value.referralRequiredInvites ?? 2) > 100) {
+      nextErrors.referralRequiredInvites = t("admin.policy.title");
+    }
+    if (!Number.isInteger(value.referralMaxCouponsPerUser ?? 1) || (value.referralMaxCouponsPerUser ?? 1) < 0 || (value.referralMaxCouponsPerUser ?? 1) > 100) {
+      nextErrors.referralMaxCouponsPerUser = t("admin.policy.title");
+    }
+    if (value.referralMaxDiscountAmount != null
+      && (!Number.isInteger(value.referralMaxDiscountAmount) || value.referralMaxDiscountAmount < 0)) {
+      nextErrors.referralMaxDiscountAmount = t("admin.policy.title");
+    }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
     setSaving(true);
@@ -111,6 +125,53 @@ function PolicyForm({ policy, onSaved }: { policy: PlatformPolicy; onSaved: () =
         checked={value.businessDocumentRequired}
         onChange={(next) => patch({ businessDocumentRequired: next })}
       />
+    </Section>
+    <Section title={t("admin.policy.referralSection")}>
+      <div className="grid gap-4 md:grid-cols-2">
+        <AdminSwitch
+          label={t("admin.policy.referralEnabled")}
+          checked={value.referralRewardsEnabled ?? true}
+          onChange={(next) => patch({ referralRewardsEnabled: next })}
+        />
+        <AdminSwitch
+          label={t("admin.policy.referralLimitToCommission")}
+          checked={value.referralLimitToCommission ?? false}
+          onChange={(next) => patch({ referralLimitToCommission: next })}
+        />
+        <AdminPercentInput
+          label={t("admin.policy.referralDiscountPercent")}
+          value={value.referralDiscountPercent ?? 20}
+          onChange={(next) => patch({ referralDiscountPercent: next })}
+          error={errors.referralDiscountPercent}
+        />
+        <AdminMoneyInput
+          label={t("admin.policy.referralMaxDiscount")}
+          hint={t("admin.policy.referralMaxDiscountHint")}
+          value={value.referralMaxDiscountAmount ?? 0}
+          onChange={(next) => patch({ referralMaxDiscountAmount: next > 0 ? next : null })}
+          error={errors.referralMaxDiscountAmount}
+        />
+        <AdminTextInput
+          label={t("admin.policy.referralRequiredInvites")}
+          type="number"
+          min={1}
+          max={100}
+          value={value.referralRequiredInvites ?? 2}
+          onChange={(next) => patch({ referralRequiredInvites: Number(next) })}
+          error={errors.referralRequiredInvites}
+          dir="ltr"
+        />
+        <AdminTextInput
+          label={t("admin.policy.referralMaxCoupons")}
+          type="number"
+          min={0}
+          max={100}
+          value={value.referralMaxCouponsPerUser ?? 1}
+          onChange={(next) => patch({ referralMaxCouponsPerUser: Number(next) })}
+          error={errors.referralMaxCouponsPerUser}
+          dir="ltr"
+        />
+      </div>
     </Section>
     <div>
       <AdminButton onClick={() => void save()} disabled={saving}>

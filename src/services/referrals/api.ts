@@ -1,5 +1,6 @@
 import type {
   AdminReferralCount,
+  AdminReferralCoupons,
   AdminReferralFilters,
   AdminReferralRecord,
   BusinessReferralInfo,
@@ -60,5 +61,9 @@ export const apiReferralService: ReferralService = {
 
   listAdminCounts(): Promise<AdminReferralCount[]> {
     return request<AdminReferralCount[]>("/referrals/admin/counts");
+  },
+
+  getAdminCoupons(): Promise<AdminReferralCoupons> {
+    return request<AdminReferralCoupons>("/referrals/admin/coupons");
   },
 };

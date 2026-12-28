@@ -7,17 +7,20 @@ import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
 import { Select } from "@/components/base/Select";
 import { Skeleton } from "@/components/base/Skeleton";
+import { Switch } from "@/components/base/Switch";
 import { TimeSlotGrid } from "@/components/base/TimeSlotGrid";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
 import {
   capableStaffForServices,
+  depositForService,
   isBookableService,
   tehranDayKey,
 } from "@/lib/booking";
 import type { BookingDraft } from "@/lib/bookingDraft";
 import { formatNumber, formatTime } from "@/lib/format";
-import { bookingService } from "@/services";
+import { referralDiscountFor } from "@/lib/referral";
+import { bookingService, referralService, type MyReferralCoupon } from "@/services";
 import type { Booking, BookingAvailability, Service } from "@/types/models";
 import { cn } from "@/utils/cn";
 import { BookingSummary } from "./BookingSummary";
@@ -59,6 +62,8 @@ export function BookingSheet({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paymentFailed, setPaymentFailed] = useState(false);
+  const [availableCoupon, setAvailableCoupon] = useState<MyReferralCoupon | null>(null);
+  const [useCoupon, setUseCoupon] = useState(true);
   const draftRef = useRef(draft);
   useEffect(() => {
     draftRef.current = draft;
@@ -151,6 +156,26 @@ export function BookingSheet({
     });
   }, [step]);
 
+  // REF-2: offer the signed-in user's available referral coupon for deposit bookings.
+  useEffect(() => {
+    if (!open || step !== "select" || !session.userId) return;
+    let active = true;
+    Promise.resolve(referralService.getMine())
+      .then((mine) => {
+        if (active) setAvailableCoupon(mine.rewardsEnabled ? mine.availableCoupon : null);
+      })
+      .catch(() => {
+        if (active) setAvailableCoupon(null);
+      });
+    return () => { active = false; };
+  }, [open, step, session.userId]);
+
+  const selectedDeposit = selectedServices.reduce((total, service) => total + depositForService(service), 0);
+  const showCouponToggle = Boolean(availableCoupon && selectedDeposit > 0);
+  const couponPreview = availableCoupon && useCoupon && selectedDeposit > 0 && !availableCoupon.limitToCommission
+    ? referralDiscountFor(selectedDeposit, 0, availableCoupon)
+    : null;
+
   const resetCheckout = () => {
     setBooking(null);
     setError(null);
@@ -198,13 +223,19 @@ export function BookingSheet({
         serviceIds: selectedServices.map((service) => service.id),
         startsAt: slot.startsAt,
         staffId: draft.staffId ?? undefined,
+        referralCouponId: useCoupon && availableCoupon ? availableCoupon.id : undefined,
       });
       setBooking(created);
+      setAvailableCoupon(null);
       onStepChange(created.status === "checkout" ? "payment" : "confirmed");
     } catch (reason) {
       const code = reason instanceof Error ? reason.message : "";
       if (code === "booking:authentication_required") onRequireLogin();
       else if (code === "booking:entitlement_limit") setError(t("booking.entitlementLimit"));
+      else if (code === "booking:coupon_unavailable") {
+        setError(t("booking.couponUnavailable"));
+        setAvailableCoupon(null);
+      }
       else setError(t("booking.error"));
     } finally {
       setSubmitting(false);
@@ -380,6 +411,22 @@ export function BookingSheet({
           )}
 
           <BookingSummary services={selectedServices} date={draft.date} slot={slot} staff={assignedStaff} booking={booking} />
+          {showCouponToggle && availableCoupon ? (
+            <Card className="flex items-center justify-between gap-3 p-4">
+              <span className="min-w-0">
+                <span className="block text-body font-bold text-text">
+                  {t("booking.couponLabel")}
+                </span>
+                <span className="block text-small text-success">
+                  {t("booking.couponUse", { percent: formatNumber(availableCoupon.discountPercent) })}
+                  {couponPreview != null && couponPreview > 0
+                    ? ` · −${t("common.price", { amount: formatNumber(couponPreview) })}`
+                    : ""}
+                </span>
+              </span>
+              <Switch checked={useCoupon} onChange={setUseCoupon} label={t("booking.couponLabel")} />
+            </Card>
+          ) : null}
           {error && <p role="alert" className="text-body text-danger">{error}</p>}
         </div>
       )}

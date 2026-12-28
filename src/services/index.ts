@@ -65,8 +65,11 @@ export type {
   ReferralApplyFailure,
   ReferralInvitee,
   MyReferralInvite,
+  MyReferralCoupon,
   BusinessReferralInfo,
   AdminReferralRecord,
   AdminReferralFilters,
   AdminReferralCount,
+  AdminReferralCoupon,
+  AdminReferralCoupons,
 } from "./types";

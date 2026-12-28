@@ -196,6 +196,16 @@ Refund math (only the aggregate booking deposit is included):
   reporting and commission calculations. No amount outside the aggregate deposit is included in
   a refund calculation.
 - The refund amount and the retained amount are recorded in the ledger.
+- **Referral coupon bookings (REF-2, D138 — scoped override of D42):** when a booking paid with a
+  referral coupon, the refund percent applies to the amount the customer actually paid
+  (`depositAmount − referralDiscountAmount`), while `depositAmount` itself stays the full deposit for
+  the business-share and venue-remainder basis. A full refund (free window or business cancellation)
+  restores the coupon for reuse; if any amount is retained (late cancel/no-show), the coupon is used
+  up, the payment-time `referral_subsidy` ledger entry is fully reversed, and commission/business
+  shares are recalculated on the retained amount only. On completion the subsidy entry stands, so
+  platform net can go negative (e.g. deposit 100000, 20% coupon, 10% commission ⇒ paid 80000,
+  business 90000, net −10000). Coupon terms are snapshotted onto the coupon at issuance and onto the
+  booking at use.
 
 ## Commission and revenue (D23/D24/D25 — OQ-9 resolved)
 
