@@ -683,6 +683,10 @@ status; historical decisions are not proof that a release gate passed.
 
 - **D135 — `BusinessCard` (and Home's today-free cards) lose their border; depth comes from shadow instead.** New per-theme `--business-card-shadow` token + `business-card-3d` utility in `tokens.css`: bright inset top edge, faint inset bottom shade and a layered violet-tinted drop shadow — the same depth language as the frosted category tiles (D130), but on the existing opaque `bg-gradient-card` surface, so card text stays fully readable (no translucency, no backdrop-filter). Applied to `BusinessCard.tsx` and the `TodayFreeSection` card in `HomeScreen.tsx`; other bordered surfaces (tabs, tiles, chips) unchanged. Verified before/after at 390 px in light and dark (`home-cards-bordered-*` → `home-cards-borderless3d-*`).
 
+## 2026-12-28 — Business-card shadow softened and no longer clipped by carousels
+
+- **D136 — Softer `--business-card-shadow`, a touch of inner shadow, and room for it inside `Carousel`.** User reported the D135 shadow was cut off in Home sections and asked for much less shadow plus a little inner shadow. (1) Drop layers reduced in both themes (light: single soft violet ambient; dark: gentler black + faint violet), keeping the inset top highlight and adding a soft inset bottom shade (`inset 0 -6px 8px -6px …`). (2) `Carousel` (`overflow-x-auto` clips vertical overflow) now has `pt-3 pb-5 -my-3` instead of `pb-2`: 12/20px of internal room so the shadow fades out before the container edge, with negative margins keeping section spacing pixel-identical. Verified before/after at 390 px, light/dark, on the nearby/overall-best sections (`home-shadow-clipped-*` → `home-shadow-soft-*`; harness `shots/shoot-home-shadow.mjs`).
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - **Historical reference wording, superseded by D107:** the current Home hero has the headline on the

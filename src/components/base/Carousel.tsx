@@ -18,7 +18,7 @@ export function Carousel<T>({ items, renderItem, getKey, label, className, itemC
       aria-label={label}
       data-carousel
       className={cn(
-        "no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2",
+        "no-scrollbar -mx-4 -my-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pt-3 pb-5",
         className,
       )}
     >
