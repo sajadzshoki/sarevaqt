@@ -94,6 +94,7 @@
 
   --font-sans: "Vazirmatn Variable", "Vazirmatn", system-ui, sans-serif;
   --font-display: "Lalezar", "Vazirmatn Variable", "Vazirmatn", system-ui, sans-serif;
+  --font-pinar: "Pinar", "Vazirmatn Variable", "Vazirmatn", system-ui, sans-serif;
 
   /* ---- Layout ---- */
   --container-app: 29.375rem; /* 470 */

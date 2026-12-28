@@ -284,7 +284,7 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
         {/* Physical layout: headline on the right, calendar illustration on the left. */}
         <section className="enter enter-1 relative isolate flex flex-row items-center gap-2">
           <div className="min-w-0 flex-1 text-start">
-            <h1 className="font-display text-display-hero text-text">
+            <h1 className="font-pinar font-bold text-display-hero text-text">
               <span className="block">{t("home.hero.line1")}</span>
               <span className="block whitespace-nowrap">
                 <span className="text-accent">{t("home.hero.line2Start")}</span>{" "}
