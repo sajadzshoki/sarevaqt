@@ -1,5 +1,5 @@
 import { IconBell, IconCheck } from "@tabler/icons-react";
-import { useNavigate } from "react-router";
+import { useBackOrHome } from "@/lib/useBackOrHome";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
@@ -12,12 +12,12 @@ import { notificationText } from "@/lib/notifications";
 
 /** Event-driven in-app inbox. Real push and server synchronization are intentionally deferred. */
 export function NotificationsScreen() {
-  const navigate = useNavigate();
+  const goBack = useBackOrHome();
   const { items, hasUnread, setRead, markAllRead } = useNotifications();
 
   return (
     <main className="flex flex-col gap-4 px-4 pb-nav">
-      <PageHeader title={t("profile.notifications.title")} onBack={() => navigate("/profile")} />
+      <PageHeader title={t("profile.notifications.title")} onBack={goBack} />
       {items.length > 0 ? (
         <div className="flex items-center justify-between gap-3">
           <p className="text-small text-text-muted">

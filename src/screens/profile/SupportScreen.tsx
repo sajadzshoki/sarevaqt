@@ -1,6 +1,6 @@
 import { IconChevronDown, IconHeadset, IconPhone } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useBackOrHome } from "@/lib/useBackOrHome";
 import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
 import { ErrorState } from "@/components/base/ErrorState";
@@ -12,7 +12,7 @@ import type { SupportContent } from "@/types/models";
 
 /** Customer FAQ and support contact, backed by the same admin-managed content as the panel. */
 export function SupportScreen() {
-  const navigate = useNavigate();
+  const goBack = useBackOrHome();
   const [support, setSupport] = useState<SupportContent | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -36,7 +36,7 @@ export function SupportScreen() {
 
   return (
     <main className="flex min-h-dvh flex-col gap-5 px-4 pb-nav pt-safe">
-      <PageHeader title={t("profile.supportPage.title")} onBack={() => navigate("/profile")} />
+      <PageHeader title={t("profile.supportPage.title")} onBack={goBack} />
       {loading ? (
         <div className="flex flex-col gap-3" aria-busy="true" aria-label={t("common.loading")}>
           <Skeleton className="h-24 w-full rounded-lg" />

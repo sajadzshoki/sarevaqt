@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
+import { useBackOrHome } from "@/lib/useBackOrHome";
 import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
 import reviewsEmptyImage from "@/assets/media/empty-state/reviews.png";
@@ -25,7 +26,7 @@ function formatDate(value: string): string {
 }
 
 export function ReviewsScreen() {
-  const navigate = useNavigate();
+  const goBack = useBackOrHome();
   const [items, setItems] = useState<ProfileReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -57,7 +58,7 @@ export function ReviewsScreen() {
 
   return (
     <main className="flex flex-col gap-4 px-4 pb-nav">
-      <PageHeader title={t("profile.reviews.title")} onBack={() => navigate("/profile")} />
+      <PageHeader title={t("profile.reviews.title")} onBack={goBack} />
       {loading ? (
         <div aria-busy="true" aria-label={t("common.loading")} className="grid gap-3">
           <Skeleton className="h-32 w-full rounded-lg" />

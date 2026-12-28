@@ -1,6 +1,6 @@
 import { IconCircleCheck, IconCopy, IconGift, IconShare } from "@tabler/icons-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { useBackOrHome } from "@/lib/useBackOrHome";
 import { Button } from "@/components/base/Button";
 import { EmptyState } from "@/components/base/EmptyState";
 import { ErrorState } from "@/components/base/ErrorState";
@@ -25,7 +25,7 @@ const applyErrorKeys: Record<string, MessageKey> = {
 
 /** «دعوت از دوستان» (REF-1/2, D137/D138): my code, copy/share, reward progress, entered-code form and invitees (names only). */
 export function InviteScreen() {
-  const navigate = useNavigate();
+  const goBack = useBackOrHome();
   const [invite, setInvite] = useState<MyReferralInvite | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -107,7 +107,7 @@ export function InviteScreen() {
 
   return (
     <main className="flex flex-col px-4 pb-nav">
-      <PageHeader title={t("referral.title")} onBack={() => navigate("/profile")} />
+      <PageHeader title={t("referral.title")} onBack={goBack} />
       <img src={inviteGiftImage} alt="" aria-hidden="true" className="mx-auto mt-2 w-full max-w-80" />
       <p className="pt-3 text-center text-body font-bold text-text">{t("referral.subtitle")}</p>
 

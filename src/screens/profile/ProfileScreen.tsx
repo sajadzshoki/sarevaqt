@@ -37,6 +37,7 @@ import { useNotifications } from "@/composables/useNotifications";
 import { t, type MessageKey } from "@/i18n";
 import { formatNumber } from "@/lib/format";
 import { loginPath } from "@/lib/routes";
+import { useBackOrHome } from "@/lib/useBackOrHome";
 import { referralService } from "@/services";
 import type { Theme } from "@/lib/useTheme";
 
@@ -66,12 +67,7 @@ interface ProfileScreenProps {
 
 export function ProfileScreen({ theme, onToggleTheme }: ProfileScreenProps) {
   const navigate = useNavigate();
-  const goBack = () => {
-    // Return to wherever the profile was opened from; a direct visit has no
-    // in-app predecessor, so fall back to home instead of leaving the app.
-    if (window.history.state?.idx > 0) navigate(-1);
-    else navigate("/");
-  };
+  const goBack = useBackOrHome();
   const { session, update, logout } = useSession();
   const { favorites } = useFavorites();
   const { bookings, reviews, loading } = useAppointments();

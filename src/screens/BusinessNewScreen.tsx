@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
+import { useBackOrHome } from "@/lib/useBackOrHome";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { Input } from "@/components/base/Input";
@@ -17,6 +18,7 @@ import type { BusinessMode, Category } from "@/types/models";
 /** Real owner-created business flow; no seeded business is assigned during onboarding. */
 export function BusinessNewScreen() {
   const navigate = useNavigate();
+  const goBack = useBackOrHome();
   const { session, replace } = useSession();
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
@@ -93,7 +95,7 @@ export function BusinessNewScreen() {
 
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader title={t("frontend.business.newTitle")} onBack={() => navigate("/profile")} />
+      <PageHeader title={t("frontend.business.newTitle")} onBack={goBack} />
       <p className="text-small text-text-muted">{t("frontend.business.newDescription")}</p>
       <form id="business-new-form" className="flex flex-col gap-4" onSubmit={submit}>
         <Card className="flex flex-col gap-3 p-4">
