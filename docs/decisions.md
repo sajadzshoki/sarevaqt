@@ -671,6 +671,10 @@ status; historical decisions are not proof that a release gate passed.
 
 - **D132 — One filter pattern per list screen: tabs.** The Favorites mode filter (all / online booking / showcase-only) changed from a `Select` dropdown to the shared `Tabs` component with the sliding underline, matching the Appointments date filter. Same values, same filtering and the same filtered-empty reset action; only the control changed (`FavoritesScreen`).
 
+## 2026-12-28 — Business page surfaces the customer's upcoming appointment there
+
+- **D133 — «نوبت پیش‌رو دارید» banner on the business detail page.** When the signed-in customer has an active upcoming booking with the viewed business (confirmed/in-progress starting in the future — the same `nextActiveBooking` rule as Home's «نوبت بعدی شما»), a soft success-tinted banner appears directly under the business header: nearest appointment's day (امروز/فردا/date), time and service, plus «و {count} نوبت دیگر» when more exist. The whole row navigates to My Appointments. No banner renders without such a booking, and checkout holds are not counted (not yet confirmed).
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - **Historical reference wording, superseded by D107:** the current Home hero has the headline on the

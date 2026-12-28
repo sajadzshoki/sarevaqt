@@ -299,6 +299,8 @@
     "book": "رزرو نوبت",
     "onlineShare": "رزرو آنلاین در سر وقت",
     "notFound": "صفحه این کسب‌وکار در دسترس نیست.",
+    "upcomingAppointment": "نوبت پیش‌رو دارید",
+    "upcomingMore": "و {count} نوبت دیگر",
     "emptyServices": "خدمتی برای نمایش وجود ندارد.",
     "emptyReviews": "هنوز نظری برای این کسب‌وکار ثبت نشده است.",
     "catalogNoDuration": "مدت زمان اعلام نشده است",

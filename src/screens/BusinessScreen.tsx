@@ -43,8 +43,9 @@ import { useBusinessReviews } from "@/composables/useBusinessReviews";
 import type { AmenityKey } from "@/types/models";
 import { t } from "@/i18n";
 import { bookingReturnTarget, emptyBookingDraft, readBookingDraft, writeBookingDraft, type BookingDraft } from "@/lib/bookingDraft";
-import { recordBusinessView } from "@/lib/homeActivity";
-import { formatDecimal, formatNumber } from "@/lib/format";
+import { nextActiveBooking, recordBusinessView } from "@/lib/homeActivity";
+import { formatDecimal, formatJalaliDayMonth, formatNumber, formatTime } from "@/lib/format";
+import { addDays, isSameDay } from "@/lib/jalali";
 import { loginPath } from "@/lib/routes";
 import { businessSharePayload, shareBusiness } from "@/lib/share";
 import { useScrolledPast } from "@/lib/useScrolledPast";
@@ -241,6 +242,20 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
   // for this business that has not been reviewed yet (enforced again server-side).
   const reviewedBookingIds = new Set(myReviews.map((review) => review.bookingId).filter(Boolean));
   const completedBookings = myBookings.filter((booking) => booking.businessId === id && booking.status === "completed");
+  // The customer's earliest active upcoming booking with this business, if any.
+  const now = new Date();
+  const upcomingBookings = myBookings
+    .filter((booking) => booking.businessId === id && (booking.status === "confirmed" || booking.status === "in_progress") && Date.parse(booking.startsAt) >= now.getTime())
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const upcomingBooking = nextActiveBooking(myBookings.filter((booking) => booking.businessId === id), now);
+  const upcomingStartsAt = upcomingBooking ? new Date(upcomingBooking.startsAt) : null;
+  const upcomingDayLabel = upcomingStartsAt
+    ? isSameDay(upcomingStartsAt, now)
+      ? t("home.today")
+      : isSameDay(upcomingStartsAt, addDays(now, 1))
+        ? t("home.tomorrow")
+        : formatJalaliDayMonth(upcomingBooking!.startsAt)
+    : null;
   const eligibleBooking = completedBookings.find((booking) => !reviewedBookingIds.has(booking.id));
   const manualReviewed = myReviews.some((review) => review.businessId === id && review.source === "manual_customer");
   const amenities = showcase
@@ -292,6 +307,30 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
           </div>
         </section>
         {shareMessage ? <p role="status" className="enter enter-1 text-small text-text-muted">{shareMessage}</p> : null}
+
+        {upcomingBooking ? (
+          <button
+            type="button"
+            onClick={() => routerNavigate("/appointments")}
+            className="enter enter-1 pressable flex items-center gap-3 rounded-lg border border-success/25 bg-success-bg p-3 text-start shadow-card"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-success text-on-primary">
+              <IconCalendarEvent className="icon-lg" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-body font-bold text-text">{t("business.upcomingAppointment")}</span>
+              <span className="block truncate text-small text-text-muted">
+                {[
+                  upcomingDayLabel,
+                  formatTime(upcomingBooking.startsAt),
+                  upcomingBooking.serviceName,
+                  upcomingBookings.length > 1 ? t("business.upcomingMore", { count: formatNumber(upcomingBookings.length - 1) }) : null,
+                ].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            <IconChevronLeft className="icon-md shrink-0 text-text-muted" aria-hidden="true" />
+          </button>
+        ) : null}
 
         {/* Chips share the row; on very narrow screens the row scrolls instead of wrapping. */}
         <div className="enter enter-2 no-scrollbar -mx-4 -my-3 flex gap-1.5 overflow-x-auto px-4 py-3 xs:gap-2">
