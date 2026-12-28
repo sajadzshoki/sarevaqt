@@ -34,6 +34,7 @@ import { useDashboardData } from "@/composables/useDashboardData";
 import { useSession } from "@/composables/session";
 import { bookingStatusLabel, bookingStatusTone } from "@/components/management/bookingPresentation";
 import { BusinessApprovalStatus } from "@/components/management/BusinessApprovalStatus";
+import { BusinessReferralCard } from "@/components/management/BusinessReferralCard";
 import { t } from "@/i18n";
 import {
   formatDecimal,
@@ -160,6 +161,8 @@ function ManageDashboard({ entering }: ManageScreenProps) {
             <StatTile icon={IconX} tone="danger" value={formatNumber(today.cancelled)} label={t("manage.today.cancelled")} />
           </div>
         </section>
+
+        {session.role !== "staff" ? <BusinessReferralCard businessId={business.id} /> : null}
 
         {session.role !== "staff" ? (
           <div className="enter enter-5">

@@ -19,6 +19,7 @@ import { AdminNotifications } from "./AdminNotifications";
 import { AdminHomeBanner } from "./AdminHomeBanner";
 import { AdminAdmins } from "./AdminAdmins";
 import { AdminActivity } from "./AdminActivity";
+import { AdminReferrals } from "./AdminReferrals";
 
 /** Every admin section has a real page; unknown sections return to the dashboard. */
 export function AdminScreen({ section: fixedSection }: { section?: string } = {}) {
@@ -40,6 +41,7 @@ export function AdminScreen({ section: fixedSection }: { section?: string } = {}
   if (section === "campaigns") return <AdminCampaigns />;
   if (section === "locations") return <AdminLocations />;
   if (section === "reviews") return <AdminReviews />;
+  if (section === "referrals") return <AdminReferrals />;
   if (section === "notifications") return <AdminNotifications />;
   if (section === "home-banner") return <AdminHomeBanner />;
   if (section === "admins") return <AdminAdmins />;

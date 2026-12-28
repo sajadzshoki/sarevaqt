@@ -25,6 +25,7 @@ export type AdminSection =
   | "users"
   | "bookings"
   | "finance"
+  | "referrals"
   | "packages"
   | "campaigns"
   | "locations"
@@ -45,6 +46,7 @@ export const adminSections: AdminSection[] = [
   "users",
   "bookings",
   "finance",
+  "referrals",
   "packages",
   "campaigns",
   "locations",
@@ -70,6 +72,7 @@ const presetDefinitions: Record<AdminRolePreset, Partial<Record<AdminSection, Ad
     users: "edit",
     bookings: "edit",
     finance: "view",
+    referrals: "view",
     packages: "view",
     campaigns: "edit",
     locations: "edit",
@@ -85,6 +88,7 @@ const presetDefinitions: Record<AdminRolePreset, Partial<Record<AdminSection, Ad
     users: "view",
     bookings: "view",
     finance: "edit",
+    referrals: "view",
     packages: "edit",
     campaigns: "view",
     locations: "view",
@@ -100,6 +104,7 @@ const presetDefinitions: Record<AdminRolePreset, Partial<Record<AdminSection, Ad
     users: "view",
     bookings: "view",
     finance: "none",
+    referrals: "none",
     packages: "none",
     campaigns: "edit",
     locations: "view",

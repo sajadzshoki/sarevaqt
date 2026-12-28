@@ -18,3 +18,4 @@ export { apiStaffInvitationService as staffInvitationService } from "../staff-in
 export { apiAdminService as adminService } from "../admin/api";
 export { apiCampaignService as campaignService } from "../campaigns/api";
 export { apiPackageService as packageService } from "../packages/api";
+export { apiReferralService as referralService } from "../referrals/api";

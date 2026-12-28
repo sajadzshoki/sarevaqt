@@ -9,8 +9,9 @@ import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
 import { requestSmsOtp, requestWebOtp } from "@/lib/otp";
 import { homeForRole, loginPath, safeReturnTo } from "@/lib/routes";
+import { clearPendingReferralCode, readPendingReferralCode } from "@/lib/referral";
 import { useBackOrHome } from "@/lib/useBackOrHome";
-import { authService } from "@/services";
+import { authService, referralService } from "@/services";
 
 const emptyDigits = () => ["", "", "", ""];
 const RESEND_SECONDS = 120;
@@ -22,6 +23,8 @@ export function OtpScreen() {
   const requestId = params.get("requestId") ?? "";
   const phone = params.get("phone") ?? "";
   const returnTo = safeReturnTo(params.get("returnTo"), "");
+  // REF-1: the referral code rides along with the OTP request (incl. resend).
+  const referralCode = params.get("ref") ?? readPendingReferralCode();
   const [digits, setDigits] = useState<string[]>(emptyDigits);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,26 +34,38 @@ export function OtpScreen() {
   const goBack = useBackOrHome();
   const code = digits.join("");
   const busyRef = useRef(false);
-  busyRef.current = busy || verifying;
+  useEffect(() => {
+    busyRef.current = busy || verifying;
+  }, [busy, verifying]);
 
-  const complete = useCallback((result: Awaited<ReturnType<typeof authService.verifyOtp>>) => {
+  const complete = useCallback(async (result: Awaited<ReturnType<typeof authService.verifyOtp>>) => {
     replace(result.session);
     if (result.isNewUser) {
       const query = new URLSearchParams({ phone });
       if (returnTo) query.set("returnTo", returnTo);
+      if (referralCode) query.set("ref", referralCode);
       // Customer onboarding remains only a city confirmation, never role selection.
       navigate(`/auth/role?${query.toString()}`);
     } else {
+      // Existing account: apply a carried code best-effort; never block login.
+      if (referralCode) {
+        try {
+          await Promise.resolve(referralService.applyCode(referralCode));
+          clearPendingReferralCode();
+        } catch {
+          // Keep the pending code for the next successful login attempt.
+        }
+      }
       navigate(returnTo || homeForRole(result.session.role));
     }
-  }, [navigate, phone, replace, returnTo]);
+  }, [navigate, phone, referralCode, replace, returnTo]);
 
   const verifyCode = useCallback(async (value: string) => {
     if (value.length !== 4 || busyRef.current) return;
     setVerifying(true);
     setError("");
     try {
-      complete(await Promise.resolve(authService.verifyOtp(requestId, value)));
+      await complete(await Promise.resolve(authService.verifyOtp(requestId, value)));
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "";
       setError(t(message === "auth: invalid_otp" ? "auth.invalidOtp" : "auth.authError"));
@@ -100,6 +115,7 @@ export function OtpScreen() {
       const request = await Promise.resolve(authService.requestOtp(phone));
       const query = new URLSearchParams({ requestId: request.requestId, phone });
       if (returnTo) query.set("returnTo", returnTo);
+      if (referralCode) query.set("ref", referralCode);
       setParams(query);
       setDigits(emptyDigits());
       setSeconds(RESEND_SECONDS);
@@ -130,7 +146,7 @@ export function OtpScreen() {
         <Button variant="soft" size="sm" disabled={busy || seconds > 0} onClick={() => void resend()} iconStart={<IconRefresh className="icon-sm" aria-hidden="true" />}>
           {seconds > 0 ? t("auth.resendCountdown", { seconds: String(seconds) }) : t("auth.resend")}
         </Button>
-        <Button variant="soft" size="sm" onClick={() => navigate(loginPath(returnTo))}>
+        <Button variant="soft" size="sm" onClick={() => navigate(referralCode ? `/auth/login?${new URLSearchParams({ ...(returnTo ? { returnTo } : {}), ref: referralCode }).toString()}` : loginPath(returnTo))}>
           {t("auth.changePhone")}
         </Button>
       </div>

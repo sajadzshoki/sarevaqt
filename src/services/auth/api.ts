@@ -44,10 +44,11 @@ export const apiAuthService: AuthService = {
     phone: string,
     role: OnboardingRole,
     businessMode?: BusinessMode,
+    referralCode?: string,
   ): Promise<AuthResult> {
     return request<AuthResult>("/auth/onboarding", {
       method: "POST",
-      body: JSON.stringify({ phone, role, businessMode }),
+      body: JSON.stringify({ phone, role, businessMode, referralCode }),
     });
   },
 

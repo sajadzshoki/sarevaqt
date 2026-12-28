@@ -44,6 +44,9 @@ import type {
   PlatformPolicy,
   ProfileReview,
   Province,
+  ReferralOwnerKind,
+  ReferralRecord,
+  ReferralStatus,
   Role,
   Session,
   StaffInvitation,
@@ -643,10 +646,85 @@ export interface AuthService {
     phone: string,
     role: OnboardingRole,
     businessMode?: BusinessMode,
+    /** Optional referral code from the login flow (?ref=); applied best-effort, never blocks onboarding (D137). */
+    referralCode?: string,
   ): MaybePromise<AuthResult>;
   requestPasswordOtp(phone: string): MaybePromise<OtpRequest>;
   setPassword(input: PasswordChangeInput): MaybePromise<void>;
   logout(): MaybePromise<void>;
+}
+
+export interface ReferralPreview {
+  valid: boolean;
+  referrerKind?: ReferralOwnerKind;
+  referrerName?: string;
+}
+
+export type ReferralApplyFailure = "invalid_code" | "self_referral" | "already_referred" | "too_late";
+
+export interface ReferralApplyResult {
+  ok: boolean;
+  reason?: ReferralApplyFailure;
+}
+
+export interface ReferralInvitee {
+  userId: string;
+  /** Display name only; phone numbers are never exposed here (D137). */
+  name: string;
+  status: ReferralStatus;
+  createdAt: string;
+  qualifiedAt?: string;
+}
+
+export interface MyReferralInvite {
+  /** My own immutable code; empty only for guests without an account. */
+  code: string;
+  invited: ReferralInvitee[];
+  /** Who referred me (the record where I am the invitee), when a code was entered. */
+  referrer: { kind: ReferralOwnerKind; name: string; code: string } | null;
+  /** True while the signed-in user may still enter a code: never entered one and has no bookings yet. */
+  canEnterCode: boolean;
+  referralCount: number;
+  qualifiedCount: number;
+}
+
+export interface BusinessReferralInfo {
+  code: string;
+  referralCount: number;
+  qualifiedCount: number;
+}
+
+export interface AdminReferralRecord extends ReferralRecord {
+  referrerName: string;
+  inviteeName: string;
+}
+
+export interface AdminReferralFilters {
+  status?: ReferralStatus | "all";
+  referrerKind?: ReferralOwnerKind | "all";
+  query?: string;
+}
+
+export interface AdminReferralCount {
+  kind: ReferralOwnerKind;
+  id: string;
+  name: string;
+  code: string;
+  total: number;
+  qualified: number;
+}
+
+export interface ReferralService {
+  /** Format + existence check for inline hints; never throws for a bad code and never blocks login. */
+  previewCode(code: string): MaybePromise<ReferralPreview>;
+  /** Enter a code for the signed-in user (once, before their first booking, never their own). */
+  applyCode(code: string): MaybePromise<ReferralApplyResult>;
+  getMine(): MaybePromise<MyReferralInvite>;
+  /** Owner/admin projection for the business panel: the business code and how many customers it brought. */
+  getForBusiness(businessId: string): MaybePromise<BusinessReferralInfo>;
+  listAdmin(filters?: AdminReferralFilters): MaybePromise<AdminReferralRecord[]>;
+  /** Per-referrer totals for the admin counts table (users and businesses). */
+  listAdminCounts(): MaybePromise<AdminReferralCount[]>;
 }
 
 export interface CreateReviewInput {

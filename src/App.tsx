@@ -50,6 +50,8 @@ import { NotificationsScreen } from "@/screens/profile/NotificationsScreen";
 import { CitySelectionGate } from "@/components/profile/CitySelectionGate";
 import { ReviewsScreen } from "@/screens/profile/ReviewsScreen";
 import { OffersScreen } from "@/screens/profile/OffersScreen";
+import { InviteScreen } from "@/screens/profile/InviteScreen";
+import { savePendingReferralCode } from "@/lib/referral";
 import { SettingsScreen } from "@/screens/profile/SettingsScreen";
 import { StaffInvitationScreen } from "@/screens/StaffInvitationScreen";
 import type { Screen } from "@/screens/types";
@@ -169,6 +171,13 @@ function AppShell() {
     );
   };
 
+  // REF-1: a ?ref= on any route (invite link, PWA load, installed-app deep
+  // link) becomes the pending referral code the login flow will apply once.
+  useEffect(() => {
+    const ref = new URLSearchParams(location.search).get("ref");
+    if (ref) savePendingReferralCode(ref);
+  }, [location.search]);
+
   // Browser back/forward (popstate) never passes through runTransition: restore the
   // Home scroll when coming back from the detail page, otherwise start at the top.
   useEffect(() => {
@@ -244,6 +253,7 @@ function AppShell() {
                 <Route path="/profile/favorites" element={<FavoritesScreen />} />
                 <Route path="/profile/reviews" element={<ReviewsScreen />} />
                 <Route path="/profile/offers" element={<OffersScreen />} />
+                <Route path="/profile/invite" element={<InviteScreen />} />
                 <Route path="/profile/location" element={<LocationScreen />} />
                 <Route path="/profile/whats-new" element={<WhatsNewScreen />} />
                 <Route path="/profile/feedback" element={<FeedbackScreen />} />

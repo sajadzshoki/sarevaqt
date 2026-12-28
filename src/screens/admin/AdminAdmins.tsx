@@ -37,6 +37,7 @@ export const sectionMessages: Record<AdminSection, MessageKey> = {
   users: "admin.sections.users",
   bookings: "admin.sections.bookings",
   finance: "admin.sections.finance",
+  referrals: "admin.sections.referrals",
   packages: "admin.sections.packages",
   campaigns: "admin.sections.campaigns",
   locations: "admin.sections.locations",

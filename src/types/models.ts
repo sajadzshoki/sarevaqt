@@ -462,6 +462,8 @@ export interface CancellationResult {
 
 export interface BusinessDetail {
   id: string;
+  /** The business's own immutable referral code (REF-1). */
+  referralCode?: string;
   name: string;
   /** Public logo; null is the persisted cleared value for seeded overrides. */
   logoUrl?: string | null;
@@ -636,9 +638,30 @@ export interface ProfileReview {
 
 export type Role = "guest" | "customer" | "business" | "staff" | "admin";
 
+export type ReferralOwnerKind = "user" | "business";
+export type ReferralStatus = "registered" | "qualified";
+
+/**
+ * One invitee attributed to one referrer (REF-1, D137). `qualified` is set in
+ * Part B when the invitee completes their first online booking (D138).
+ */
+export interface ReferralRecord {
+  id: string;
+  code: string;
+  referrerKind: ReferralOwnerKind;
+  referrerId: string;
+  inviteeUserId: string;
+  status: ReferralStatus;
+  createdAt: string;
+  qualifiedAt?: string;
+  qualifyingBookingId?: string;
+}
+
 export interface Session {
   role: Role;
   userId: string | null;
+  /** The account's own immutable referral code (REF-1); absent for guests. */
+  referralCode?: string;
   /** Set only by the dedicated OTP + password admin login flow. */
   adminAuthenticated?: boolean;
   cityId: string;

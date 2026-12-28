@@ -18,3 +18,4 @@ export { mockStaffInvitationService as staffInvitationService } from "../staff-i
 export { mockAdminService as adminService } from "../admin/mock";
 export { mockCampaignService as campaignService } from "../campaigns/mock";
 export { mockPackageService as packageService } from "../packages/mock";
+export { mockReferralService as referralService } from "../referrals/mock";
