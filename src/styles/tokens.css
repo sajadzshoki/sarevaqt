@@ -28,6 +28,13 @@
   /* derived */
   --color-surface-top: #ffffff;
   --color-glass: rgba(247, 244, 254, 0.88);
+  /* Home category glass tiles: translucent sheen, no backdrop-filter (cheap on mid-range phones). */
+  --glass-tile-top: rgba(255, 255, 255, 0.62);
+  --glass-tile-bottom: rgba(255, 255, 255, 0.26);
+  --glass-tile-highlight: rgba(255, 255, 255, 0.7);
+  --glass-tile-shadow: 0 12px 26px -12px rgba(91, 52, 230, 0.3), 0 2px 6px rgba(91, 52, 230, 0.1);
+  --glass-glow-violet: rgba(139, 108, 255, 0.34);
+  --glass-glow-orange: rgba(255, 163, 82, 0.3);
   --color-scrim: rgba(21, 17, 58, 0.45);
   --color-on-primary: #ffffff;
   --color-accent-bright: #ffa352;
@@ -198,6 +205,12 @@
 
   --color-surface-top: #24242a;
   --color-glass: rgba(27, 27, 32, 0.86);
+  --glass-tile-top: rgba(255, 255, 255, 0.1);
+  --glass-tile-bottom: rgba(255, 255, 255, 0.04);
+  --glass-tile-highlight: rgba(255, 255, 255, 0.16);
+  --glass-tile-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.55), 0 8px 22px rgba(91, 52, 230, 0.22);
+  --glass-glow-violet: rgba(124, 92, 255, 0.34);
+  --glass-glow-orange: rgba(255, 146, 48, 0.24);
   --color-nav-active: #ff9230;
   --color-promo-action: #ff9230;
   --color-on-promo-action: #ffffff;
@@ -411,6 +424,26 @@
   background: color-mix(in srgb, var(--color-primary) 38%, transparent);
   filter: blur(var(--blur-glass));
   opacity: 0.55;
+}
+/* Frosted category tile: translucent top-to-bottom sheen (borderless) +
+   bright top highlight + violet-tinted shadow. Deliberately no backdrop-filter
+   here: the translucent gradient alone shows the glows behind the grid, and
+   ten blurred tiles would tax mid-range phones. */
+@utility glass-tile {
+  background-image: linear-gradient(180deg, var(--glass-tile-top), var(--glass-tile-bottom));
+  box-shadow: inset 0 1px 0 var(--glass-tile-highlight), var(--glass-tile-shadow);
+}
+/* Static colour glows behind the category grid (plain radial gradients: painted
+   once, never animated, no filter cost). */
+@utility category-glow {
+  border-radius: 9999px;
+  pointer-events: none;
+}
+@utility category-glow-violet {
+  background: radial-gradient(closest-side, var(--glass-glow-violet), transparent);
+}
+@utility category-glow-orange {
+  background: radial-gradient(closest-side, var(--glass-glow-orange), transparent);
 }
 @utility nav-bar-shadow {
   filter: var(--nav-bar-shadow);

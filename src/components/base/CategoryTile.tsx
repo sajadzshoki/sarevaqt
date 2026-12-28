@@ -37,11 +37,11 @@ export function CategoryTile({ icon: TileIcon, imageUrl, label, tone = "violet",
         type="button"
         onClick={onClick}
         aria-pressed={selected}
-        className="pressable flex w-full flex-col items-center gap-1.5"
+        className="pressable relative flex w-full flex-col items-center gap-1.5"
       >
         <span
           className={cn(
-            "flex aspect-square w-full items-center justify-center overflow-hidden rounded-md border border-border bg-surface-top shadow-card",
+            "glass-tile flex aspect-square w-full items-center justify-center overflow-hidden rounded-md",
             selected && "border-primary ring-2 ring-primary/20",
           )}
         >

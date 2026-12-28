@@ -316,7 +316,9 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
         </div>
 
         {categories.length > 0 ? (
-          <section aria-label={t("home.categories")} className="enter enter-3 grid grid-cols-5 gap-x-2 gap-y-3">
+          <section aria-label={t("home.categories")} className="enter enter-3 relative grid grid-cols-5 gap-x-2 gap-y-3">
+            <span aria-hidden="true" className="category-glow category-glow-violet absolute -top-8 start-0 size-52" />
+            <span aria-hidden="true" className="category-glow category-glow-orange absolute -bottom-10 end-0 size-60" />
             {categoriesForHomeGrid(categories).map((category) => {
               const TileIcon = categoryIcons[category.icon];
               return (
