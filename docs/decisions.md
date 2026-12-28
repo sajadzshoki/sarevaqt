@@ -667,6 +667,10 @@ status; historical decisions are not proof that a release gate passed.
 
 - **D131 — Retry art is ErrorState's default; offline swaps art+message; pending and favorites empties get their art.** Four more supplied transparent illustrations were processed to the 720×480 empty-state canvas and placed by meaning: warning+retry → `ErrorState` default image (replacing the info icon at every call site; callers may still pass `image`); phone/no-internet → `ErrorState` offline variant; clipboard+shield → owner approval screen while pending (`BusinessApprovalStatus`, pending only — rejected/suspended keep their alert/badge treatment); storefront+briefcase → Favorites empty (user-chosen placement). `ErrorState` now listens to browser `online`/`offline`: while offline it shows the offline artwork and the `common.offline` message instead of the caller's message (retry button unchanged), and preloads the offline artwork on mount so the swap never renders a broken image. Verified at 390 px (`error-retry`, `error-offline`, `business-pending`, `favorites-empty` screenshots; harness `shots/shoot-states.mjs`).
 
+## 2026-12-28 — Favorites filter is tabs, like Appointments
+
+- **D132 — One filter pattern per list screen: tabs.** The Favorites mode filter (all / online booking / showcase-only) changed from a `Select` dropdown to the shared `Tabs` component with the sliding underline, matching the Appointments date filter. Same values, same filtering and the same filtered-empty reset action; only the control changed (`FavoritesScreen`).
+
 ## Earlier (Stage 1–2, before this document existed)
 
 - **Historical reference wording, superseded by D107:** the current Home hero has the headline on the
