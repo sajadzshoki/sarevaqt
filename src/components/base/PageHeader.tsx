@@ -1,7 +1,7 @@
 import { IconArrowRight } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { IconButton } from "@/components/base/IconButton";
-import { NotificationsButton, RoleSwitch, ThemeToggleButton } from "@/components/base/HeaderControls";
+import { NotificationsButton, ProfileMenuButton, RoleSwitch } from "@/components/base/HeaderControls";
 import { t } from "@/i18n";
 import { useScrolledPast } from "@/lib/useScrolledPast";
 import { cn } from "@/utils/cn";
@@ -34,8 +34,9 @@ function accessoryContent(accessory: Accessory | undefined, scrolled: boolean): 
 /**
  * One mobile header for customer, business and staff screens. The glass layer
  * appears after the page sentinel leaves the viewport; the cover can supply
- * its own sentinel through `scrolled`. Notifications and the owner/staff
- * workspace switch are shared rather than recreated by every screen.
+ * its own sentinel through `scrolled`. Notifications and the owner/staff role
+ * switch keep their own header controls; profile and theme live in the single
+ * avatar menu at the far left.
  */
 export function PageHeader({
   title,
@@ -68,12 +69,14 @@ export function PageHeader({
   ) : null;
   const leadingContent = back ?? accessoryContent(leading, glass);
   const trailingContent = accessoryContent(trailing, glass);
+  // RTL flex runs right-to-left: notifications and the role switch stay at
+  // the cluster's right side and the avatar menu renders at the far left.
   const controls = (
     <span className="flex shrink-0 items-center gap-1">
       {showNotifications ? <NotificationsButton dot={notificationDot} overPhoto={overlay} onSurface={glass} /> : null}
-      <ThemeToggleButton overPhoto={overlay} onSurface={glass} />
       <RoleSwitch overPhoto={overlay} onSurface={glass} />
       {trailingContent ? <span className="flex items-center">{trailingContent}</span> : null}
+      <ProfileMenuButton />
     </span>
   );
   const sentinel = scrolled === undefined ? (

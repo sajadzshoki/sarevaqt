@@ -5,6 +5,7 @@ import { Card } from "@/components/base/Card";
 import { DatePicker } from "@/components/base/DatePicker";
 import { Dialog } from "@/components/base/Dialog";
 import { EmptyState } from "@/components/base/EmptyState";
+import manageAppointmentsEmptyImage from "@/assets/media/empty-state/manage-appointments.png";
 import { Input } from "@/components/base/Input";
 import { Select } from "@/components/base/Select";
 import { StatTile } from "@/components/base/StatTile";
@@ -186,7 +187,7 @@ function AppointmentsContent({ business, reload }: { business: BusinessDetail; r
       </Card>
       {message ? <p role="status" className="text-small text-success">{message}</p> : null}
       {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
-      {visible.length === 0 ? <EmptyState message={t("manage.panel.emptyAppointments")} /> : (
+      {visible.length === 0 ? <EmptyState image={manageAppointmentsEmptyImage} message={t("manage.panel.emptyAppointments")} /> : (
         <ul className="flex flex-col gap-2" aria-label={t("manage.panel.appointmentsTitle")}>
           {visible.map((booking) => {
             const allowed = canActOnBooking(business, session, booking, actor);

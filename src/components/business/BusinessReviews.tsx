@@ -1,6 +1,7 @@
 import { Avatar } from "@/components/base/Avatar";
 import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
+import reviewsEmptyImage from "@/assets/media/empty-state/reviews.png";
 import { Rating } from "@/components/base/Rating";
 import { StatusBadge } from "@/components/base/StatusBadge";
 import { t } from "@/i18n";
@@ -9,7 +10,7 @@ import type { BusinessReview } from "@/types/models";
 
 /** Public business reviews; no private customer fields are rendered. */
 export function BusinessReviews({ reviews }: { reviews: BusinessReview[] }) {
-  if (reviews.length === 0) return <EmptyState message={t("business.emptyReviews")} />;
+  if (reviews.length === 0) return <EmptyState image={reviewsEmptyImage} message={t("business.emptyReviews")} />;
   return (
     <ul className="flex flex-col gap-2">
       {reviews.map((review) => (
@@ -21,7 +22,6 @@ export function BusinessReviews({ reviews }: { reviews: BusinessReview[] }) {
                 userId={review.customerId}
                 name={review.customerName}
                 size="sm"
-                className="rounded-sm"
               />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-bold text-text">{review.customerName}</p>

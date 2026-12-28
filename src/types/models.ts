@@ -158,7 +158,8 @@ export interface HomeData {
   city: { id: string; name: string };
   hasUnreadNotifications: boolean;
   categories: Category[];
-  promotion: { id: string; discountPercent: number; subtitle: string; imageUrl: string };
+  /** Null when the admin has deactivated the Home promo banner. */
+  promotion: { id: string; discountPercent: number; subtitle: string; imageUrl: string } | null;
   nearbyBusinesses: BusinessSummary[];
 }
 
@@ -225,6 +226,9 @@ export interface BusinessReview {
   rating: number;
   text: string;
   createdAt: string;
+  /** Moderation state set by an administrator; hidden reviews leave public lists. */
+  hidden?: boolean;
+  hiddenReason?: string;
 }
 
 export interface ScheduleRule {
@@ -626,6 +630,8 @@ export interface ProfileReview {
   createdAt: string;
   bookingId?: string;
   source: "booking" | "manual_customer";
+  /** True when an administrator hid this review from public pages. */
+  hidden?: boolean;
 }
 
 export type Role = "guest" | "customer" | "business" | "staff" | "admin";
@@ -728,6 +734,11 @@ export interface Entitlements {
   limits: PackageLimits;
   assignments: BusinessPackage[];
 }
+
+export type AdminAccess = "none" | "view" | "edit";
+
+/** Admin role presets; each expands to a per-section access map in the admin service. */
+export type AdminRolePreset = "super_admin" | "operations" | "finance" | "content" | "viewer";
 
 export interface AdminUser {
   id: string;

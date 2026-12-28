@@ -1,5 +1,6 @@
 import homeJson from "@/mocks/home.json";
 import { readAdminCategories, readAdminLocations } from "@/mocks/adminStore";
+import { readHomeBanner } from "@/mocks/homeBannerStore";
 import { listBusinessDetails } from "@/mocks/businessDirectory";
 import { readBusinessMode } from "@/mocks/modeStore";
 import { readScenario, scenarioDelay } from "@/mocks/scenario";
@@ -54,8 +55,12 @@ function payload(cityId: string, origin?: HomeOrigin | null): HomeData {
   const sortedBusinesses = origin ? sortByDistance(nearbyBusinesses, origin) : nearbyBusinesses;
   const projectedBusinesses = sortedBusinesses.map(projectBusinessSummaryPrivacy);
   const allCategory = base.categories.find((item) => item.id === "all");
+  const banner = readHomeBanner();
   const data: HomeData = {
     ...base,
+    promotion: banner.active
+      ? { id: "promo-admin", discountPercent: banner.discountPercent, subtitle: banner.subtitle, imageUrl: banner.imageUrl }
+      : null,
     city,
     categories: categoriesForHome([
       ...(allCategory ? [normalizeCategory(allCategory, 0)] : []),

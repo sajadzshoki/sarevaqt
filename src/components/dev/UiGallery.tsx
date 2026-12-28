@@ -32,7 +32,7 @@ import {
 import { useState, type ReactNode } from "react";
 import ariaCover from "@/assets/media/businesses/aria-cover.jpg";
 import maryamAvatar from "@/assets/media/customers/maryam.jpg";
-import calendarIllustration from "@/assets/media/illustrations/calendar.webp";
+import calendarIllustration from "@/assets/media/illustrations/calendar.png";
 import hairService from "@/assets/media/services/hair.jpg";
 import beautyPromo from "@/assets/media/promotions/beauty.webp";
 import { AmenityTile } from "@/components/base/AmenityTile";

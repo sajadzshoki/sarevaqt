@@ -231,9 +231,9 @@ export function BookingSheet({
   const confirmed = step === "confirmed" && booking?.status === "confirmed";
   const checkout = step === "payment" && booking?.status === "checkout";
   const footer = confirmed && booking ? (
-    <Button onClick={() => navigate("/appointments")}>{t("booking.viewAppointments")}</Button>
+    <Button size="lg" block onClick={() => navigate("/appointments")}>{t("booking.viewAppointments")}</Button>
   ) : checkout && booking ? (
-    <Button onClick={payDeposit} disabled={submitting}>
+    <Button size="lg" block onClick={payDeposit} disabled={submitting}>
       {submitting ? t("common.loading") : t("booking.payDeposit")}
     </Button>
   ) : !session.userId ? (

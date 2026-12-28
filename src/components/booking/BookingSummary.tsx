@@ -27,6 +27,7 @@ export function BookingSummary({ services = [], date, slot, staff, booking }: Bo
       ? dateFromTehranDayKey(date)
       : new Date(date)
     : null;
+  const timeStartsAt = slot?.startsAt ?? booking?.startsAt;
   return (
     <Card className="flex flex-col gap-3 p-4">
       <h2 className="text-section text-text">{t("booking.summary")}</h2>
@@ -42,15 +43,32 @@ export function BookingSummary({ services = [], date, slot, staff, booking }: Bo
           </li>
         ))}
       </ul>
+      {(displayDate || timeStartsAt) ? (
+        <dl className="flex flex-col gap-2 rounded-md bg-surface-2 p-3 text-body">
+          {displayDate && (
+            <div className="flex items-center justify-between gap-3">
+              <dt className="font-bold text-text">{t("booking.dateLabel")}</dt>
+              <dd className="text-end text-section font-extrabold text-text">{formatJalaliFullDate(displayDate)}</dd>
+            </div>
+          )}
+          {timeStartsAt && (
+            <div className="flex items-center justify-between gap-3">
+              <dt className="font-bold text-text">{t("booking.timeLabel")}</dt>
+              <dd className="text-end text-section font-extrabold text-text">{formatTime(timeStartsAt)}</dd>
+            </div>
+          )}
+        </dl>
+      ) : null}
       <dl className="flex flex-col gap-2 border-t border-border pt-3 text-small">
-        {displayDate && <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.dateLabel")}</dt><dd className="text-end text-text">{formatJalaliFullDate(displayDate)}</dd></div>}
-        {slot && <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.timeLabel")}</dt><dd className="text-end text-text">{formatTime(slot.startsAt)}</dd></div>}
         {staff && <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.staffLabel")}</dt><dd className="text-end text-text">{staff.name}</dd></div>}
         <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.totalDuration")}</dt><dd className="text-end text-text">{t("common.minutes", { count: formatNumber(duration) })}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.totalPrice")}</dt><dd className="text-end font-bold text-text">{t("common.price", { amount: formatNumber(price) })}</dd></div>
-        <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.deposit")}</dt><dd className="text-end text-text">{t("common.price", { amount: formatNumber(deposit) })}</dd></div>
         {!booking || showVenueBalance(booking) ? <div className="flex justify-between gap-3"><dt className="text-text-muted">{t("booking.balance")}</dt><dd className="text-end text-text">{t("common.price", { amount: formatNumber(balance) })}</dd></div> : null}
       </dl>
+      <div className="flex items-center justify-between gap-3 rounded-md border-t-2 border-primary bg-surface-2 px-3 py-2.5">
+        <span className="text-body font-extrabold text-text">{t("booking.deposit")}</span>
+        <span className="text-end text-section font-extrabold text-primary-strong">{t("common.price", { amount: formatNumber(deposit) })}</span>
+      </div>
     </Card>
   );
 }

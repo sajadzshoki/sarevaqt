@@ -24,6 +24,7 @@ import { ShowcaseActions } from "@/components/business/ShowcaseActions";
 import { BookingSheet, type BookingSheetStep } from "@/components/booking/BookingSheet";
 import { ReviewForm } from "@/components/reviews/ReviewForm";
 import { AmenityTile } from "@/components/base/AmenityTile";
+import { Dialog } from "@/components/base/Dialog";
 import { BrandMark } from "@/components/base/BrandMark";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
@@ -36,13 +37,15 @@ import { Rating } from "@/components/base/Rating";
 import { Tabs, type TabItem } from "@/components/base/Tabs";
 import { useFavorites } from "@/composables/favorites";
 import { useSession } from "@/composables/session";
+import { useAppointments } from "@/composables/useAppointments";
 import { useBusinessDetail } from "@/composables/useBusinessDetail";
 import { useBusinessReviews } from "@/composables/useBusinessReviews";
 import type { AmenityKey } from "@/types/models";
 import { t } from "@/i18n";
 import { bookingReturnTarget, emptyBookingDraft, readBookingDraft, writeBookingDraft, type BookingDraft } from "@/lib/bookingDraft";
-import { recordBusinessView } from "@/lib/homeActivity";
-import { formatDecimal, formatNumber } from "@/lib/format";
+import { nextActiveBooking, recordBusinessView } from "@/lib/homeActivity";
+import { formatDecimal, formatJalaliDayMonth, formatNumber, formatTime } from "@/lib/format";
+import { addDays, isSameDay } from "@/lib/jalali";
 import { loginPath } from "@/lib/routes";
 import { businessSharePayload, shareBusiness } from "@/lib/share";
 import { useScrolledPast } from "@/lib/useScrolledPast";
@@ -82,9 +85,13 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
   // Once the panel reaches the header, the header turns to glass and shows the name.
   const [sentinelRef, scrolled] = useScrolledPast<HTMLSpanElement>();
   const initialReturnPending = useRef(searchParams.get("booking") === "1");
-  const [draft, setDraft] = useState<BookingDraft>(() =>
-    searchParams.get("booking") === "1" ? readBookingDraft(id) ?? emptyBookingDraft() : emptyBookingDraft(),
-  );
+  const { bookings: myBookings, reviews: myReviews, reload: reloadAppointments } = useAppointments();
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [draft, setDraft] = useState<BookingDraft>(() => {
+    const serviceId = searchParams.get("service");
+    if (serviceId) return { ...emptyBookingDraft(), serviceIds: [serviceId] };
+    return searchParams.get("booking") === "1" ? readBookingDraft(id) ?? emptyBookingDraft() : emptyBookingDraft();
+  });
   const [sheetOpen, setSheetOpen] = useState(searchParams.get("booking") === "1");
   const [step, setStep] = useState<BookingSheetStep>("select");
   const draftRef = useRef(draft);
@@ -231,6 +238,26 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
     setSharing(false);
   };
   const showcase = business.mode === "showcase";
+  // A booking review is tied to one of the customer's own completed bookings
+  // for this business that has not been reviewed yet (enforced again server-side).
+  const reviewedBookingIds = new Set(myReviews.map((review) => review.bookingId).filter(Boolean));
+  const completedBookings = myBookings.filter((booking) => booking.businessId === id && booking.status === "completed");
+  // The customer's earliest active upcoming booking with this business, if any.
+  const now = new Date();
+  const upcomingBookings = myBookings
+    .filter((booking) => booking.businessId === id && (booking.status === "confirmed" || booking.status === "in_progress") && Date.parse(booking.startsAt) >= now.getTime())
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const upcomingBooking = nextActiveBooking(myBookings.filter((booking) => booking.businessId === id), now);
+  const upcomingStartsAt = upcomingBooking ? new Date(upcomingBooking.startsAt) : null;
+  const upcomingDayLabel = upcomingStartsAt
+    ? isSameDay(upcomingStartsAt, now)
+      ? t("home.today")
+      : isSameDay(upcomingStartsAt, addDays(now, 1))
+        ? t("home.tomorrow")
+        : formatJalaliDayMonth(upcomingBooking!.startsAt)
+    : null;
+  const eligibleBooking = completedBookings.find((booking) => !reviewedBookingIds.has(booking.id));
+  const manualReviewed = myReviews.some((review) => review.businessId === id && review.source === "manual_customer");
   const amenities = showcase
     ? business.amenities.filter((key) => key !== "online_booking" && key !== "card_payment")
     : business.amenities;
@@ -281,6 +308,30 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
         </section>
         {shareMessage ? <p role="status" className="enter enter-1 text-small text-text-muted">{shareMessage}</p> : null}
 
+        {upcomingBooking ? (
+          <button
+            type="button"
+            onClick={() => routerNavigate("/appointments")}
+            className="enter enter-1 pressable flex items-center gap-3 rounded-lg border border-success/25 bg-success-bg p-3 text-start shadow-card"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-success text-on-primary">
+              <IconCalendarEvent className="icon-lg" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-body font-bold text-text">{t("business.upcomingAppointment")}</span>
+              <span className="block truncate text-small text-text-muted">
+                {[
+                  upcomingDayLabel,
+                  formatTime(upcomingBooking.startsAt),
+                  upcomingBooking.serviceName,
+                  upcomingBookings.length > 1 ? t("business.upcomingMore", { count: formatNumber(upcomingBookings.length - 1) }) : null,
+                ].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+            <IconChevronLeft className="icon-md shrink-0 text-text-muted" aria-hidden="true" />
+          </button>
+        ) : null}
+
         {/* Chips share the row; on very narrow screens the row scrolls instead of wrapping. */}
         <div className="enter enter-2 no-scrollbar -mx-4 -my-3 flex gap-1.5 overflow-x-auto px-4 py-3 xs:gap-2">
           <Chip className="grow" icon={<IconMapPin className="icon-sm text-primary" aria-hidden="true" />}>
@@ -317,14 +368,18 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
             )}
             {tab === "reviews" && <BusinessReviews reviews={reviews} />}
             {tab === "reviews" && showcase && (
-              <Card className="flex flex-col gap-3 p-4">
-                <h2 className="text-section text-text">{t("appointments.writeReview")}</h2>
-                <ReviewForm
-                  businessId={id}
-                  source="manual_customer"
-                  onCreated={() => setReviewsRevision((value) => value + 1)}
-                />
-              </Card>
+              manualReviewed ? (
+                <p className="text-small text-text-muted">{t("appointments.reviewed")}</p>
+              ) : (
+                <Button variant="soft" block onClick={() => setReviewOpen(true)}>{t("appointments.writeReview")}</Button>
+              )
+            )}
+            {tab === "reviews" && !showcase && (
+              eligibleBooking || completedBookings.length === 0 ? (
+                <Button variant="soft" block onClick={() => setReviewOpen(true)}>{t("appointments.writeReview")}</Button>
+              ) : (
+                <p className="text-small text-text-muted">{t("appointments.reviewed")}</p>
+              )
             )}
             {tab === "info" && <BusinessInfo business={business} />}
           </div>
@@ -378,6 +433,20 @@ export function BusinessScreen({ id, onBack }: BusinessScreenProps) {
           </Button>
         </div>
       )}
+
+      <Dialog
+        open={reviewOpen}
+        onOpenChange={setReviewOpen}
+        title={t("appointments.writeReview")}
+        description={business.name}
+      >
+        <ReviewForm
+          businessId={id}
+          bookingId={eligibleBooking?.id}
+          source={showcase ? "manual_customer" : "booking"}
+          onCreated={() => { setReviewsRevision((value) => value + 1); reloadAppointments(); }}
+        />
+      </Dialog>
 
       {sheetOpen && !showcase ? (
         <BookingSheet

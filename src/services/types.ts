@@ -50,6 +50,9 @@ import type {
   StaffInvitationDetails,
 } from "@/types/models";
 
+import type { NotificationItem } from "@/lib/notifications";
+import type { AdminRolePreset } from "@/types/models";
+
 /** Mock services may answer synchronously; API services return promises. */
 export type MaybePromise<T> = T | Promise<T>;
 
@@ -474,13 +477,84 @@ export interface ReverseSettlementInput {
   reason: string;
 }
 
+export interface AdminUserCreateInput {
+  name: string;
+  phone: string;
+  role: Role;
+  cityId: string;
+  businessId?: string | null;
+}
+
+/** One review row for the admin moderation list, with its moderation state applied. */
+export interface AdminReview {
+  id: string;
+  businessId: string;
+  businessName: string;
+  customerId?: string;
+  customerName: string;
+  rating: number;
+  text: string;
+  source: "booking" | "manual_customer";
+  bookingId?: string;
+  createdAt: string;
+  hidden: boolean;
+  hiddenReason?: string;
+}
+
+/** Admin account projection for the Admins & roles page. */
+export interface AdminAccount {
+  id: string;
+  name: string;
+  phone: string;
+  /** Stored role preset; undefined means the legacy full-access admin. */
+  adminRole?: AdminRolePreset;
+  active: boolean;
+  permissions: Record<string, "none" | "view" | "edit">;
+  createdAt?: string;
+}
+
+export interface AdminAccountInput {
+  id?: string;
+  name: string;
+  phone: string;
+  password?: string;
+  active: boolean;
+  permissions: Record<string, "none" | "view" | "edit">;
+  adminRole?: AdminRolePreset;
+}
+
+/** Editable Home promo banner record; the customer Home reads the same record. */
+export interface HomeBanner {
+  discountPercent: number;
+  subtitle: string;
+  imageUrl: string;
+  active: boolean;
+}
+
+export interface AnnouncementInput {
+  title: string;
+  body: string;
+  /** One recipient; omitted sends to every active customer. */
+  userId?: string;
+}
+
 export interface AdminService {
   getBusinesses(): MaybePromise<BusinessDetail[]>;
   createBusiness(input: AdminBusinessCreateInput): MaybePromise<BusinessDetail>;
   updateBusiness(businessId: string, input: AdminBusinessUpdate): MaybePromise<BusinessDetail>;
   getActivity(): MaybePromise<AdminActivityEntry[]>;
   getUsers(): MaybePromise<AdminUser[]>;
+  createUser(input: AdminUserCreateInput): MaybePromise<AdminUser>;
   updateUser(userId: string, input: AdminUserUpdate): MaybePromise<AdminUser>;
+  getUserFavorites(userId: string): MaybePromise<string[]>;
+  getReviews(): MaybePromise<AdminReview[]>;
+  setReviewHidden(reviewId: string, hidden: boolean, reason?: string): MaybePromise<AdminReview[]>;
+  getNotifications(): MaybePromise<NotificationItem[]>;
+  sendAnnouncement(input: AnnouncementInput): MaybePromise<NotificationItem[]>;
+  getHomeBanner(): MaybePromise<HomeBanner>;
+  saveHomeBanner(input: HomeBanner): MaybePromise<HomeBanner>;
+  getAdmins(): MaybePromise<AdminAccount[]>;
+  saveAdmin(input: AdminAccountInput): MaybePromise<AdminAccount[]>;
   getLocations(): MaybePromise<AdminLocationData>;
   saveLocation(input: AdminLocationInput): MaybePromise<AdminLocationData>;
   getCategories(): MaybePromise<Category[]>;

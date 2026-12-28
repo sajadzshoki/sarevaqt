@@ -1,9 +1,10 @@
-import { IconFile, IconPhoto, IconUpload } from "@tabler/icons-react";
+import { IconCheck, IconFile, IconPhoto, IconUpload } from "@tabler/icons-react";
 import type { ChangeEvent } from "react";
 import { Card } from "@/components/base/Card";
 import { BusinessLogoInput } from "@/components/management/BusinessLogoInput";
 import { t } from "@/i18n";
 import { mediaUrl } from "@/lib/media";
+import { cn } from "@/utils/cn";
 
 export interface BusinessDocumentDraft {
   id?: string;
@@ -17,6 +18,9 @@ interface BusinessMediaInputsProps {
   onLogoUrlChange: (value: string) => void;
   images: string[];
   onImagesChange: (images: string[]) => void;
+  /** Chosen main display (cover) photo; falls back to the first image. */
+  coverUrl?: string;
+  onCoverUrlChange?: (value: string) => void;
   documents: BusinessDocumentDraft[];
   onDocumentsChange: (documents: BusinessDocumentDraft[]) => void;
   onError: (message: string) => void;
@@ -32,7 +36,8 @@ function readFile(file: File): Promise<string> {
 }
 
 /** Local photo/document pickers shared by registration and rejected-business editing. */
-export function BusinessMediaInputs({ logoUrl, onLogoUrlChange, images, onImagesChange, documents, onDocumentsChange, onError }: BusinessMediaInputsProps) {
+export function BusinessMediaInputs({ logoUrl, onLogoUrlChange, images, onImagesChange, coverUrl, onCoverUrlChange, documents, onDocumentsChange, onError }: BusinessMediaInputsProps) {
+  const effectiveCover = coverUrl && images.includes(coverUrl) ? coverUrl : images[0] ?? "";
   const chooseImages = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
@@ -68,7 +73,39 @@ export function BusinessMediaInputs({ logoUrl, onLogoUrlChange, images, onImages
           <IconUpload className="icon-md" aria-hidden="true" />{t("frontend.business.uploadPhotos")}
           <input type="file" accept="image/*" multiple className="sr-only" aria-label={t("frontend.business.uploadPhotos")} onChange={(event) => void chooseImages(event)} />
         </label>
-        {images.length ? <ul className="grid grid-cols-3 gap-2">{images.map((src, index) => <li key={`${src.slice(0, 40)}-${index}`}><img src={mediaUrl(src)} alt="" className="aspect-square w-full rounded-md object-cover" /></li>)}</ul> : null}
+        {images.length ? (
+          <>
+            <p className="text-small text-text-muted">{t("frontend.business.coverPhoto")}</p>
+            <ul className="grid grid-cols-3 gap-2">
+              {images.map((src, index) => {
+                const isCover = src === effectiveCover;
+                return (
+                  <li key={`${src.slice(0, 40)}-${index}`}>
+                    <button
+                      type="button"
+                      aria-pressed={isCover}
+                      aria-label={isCover ? t("frontend.business.mainPhoto") : t("frontend.business.setAsCover")}
+                      onClick={() => onCoverUrlChange?.(src)}
+                      className={cn(
+                        "pressable relative block w-full overflow-hidden rounded-md ring-offset-2 ring-offset-surface focus-visible:outline-none",
+                        isCover ? "ring-2 ring-primary" : "ring-1 ring-border",
+                        onCoverUrlChange ? "cursor-pointer" : "cursor-default",
+                      )}
+                    >
+                      <img src={mediaUrl(src)} alt="" className="aspect-square w-full object-cover" />
+                      {isCover ? (
+                        <span className="absolute bottom-1 inset-x-1 inline-flex items-center justify-center gap-1 rounded-full bg-primary px-2 py-0.5 text-small font-bold text-on-primary">
+                          <IconCheck className="icon-sm" aria-hidden="true" />
+                          {t("frontend.business.mainPhoto")}
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : null}
       </Card>
       <Card className="flex flex-col gap-3 p-4">
         <div className="flex items-center gap-2"><IconFile className="icon-md text-primary" aria-hidden="true" /><h2 className="text-section text-text">{t("frontend.business.documents")}</h2></div>

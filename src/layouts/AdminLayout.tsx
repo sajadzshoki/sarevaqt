@@ -49,6 +49,9 @@ import type { Theme } from "@/lib/useTheme";
 import { adminService } from "@/services";
 import type { BusinessDetail, Booking, AdminUser } from "@/types/models";
 import { cn } from "@/utils/cn";
+import { listMockAccounts } from "@/mocks/authAccounts";
+import { presetForPermissions } from "@/services/admin/shared";
+import { presetLabel } from "@/screens/admin/AdminAdmins";
 
 interface AdminNavItem { to: string; label: string; icon: Icon; badge?: "businesses" | "notifications" | "feedback" }
 interface AdminNavGroup { label: string; items: AdminNavItem[] }
@@ -92,18 +95,46 @@ const groups: AdminNavGroup[] = [
 
 const navLabels: Record<string, string> = Object.fromEntries(groups.flatMap((group) => group.items.map((item) => [item.to, item.label])));
 
-function AdminNavigation({ collapsed, onNavigate, pending, unread, feedbackNew }: { collapsed: boolean; onNavigate?: () => void; pending: number; unread: number; feedbackNew: number }) {
+/** Nav path → permission section; the sidebar hides sections the admin cannot even view. */
+const navSections: Record<string, string> = {
+  "/admin": "overview",
+  "/admin/bookings": "bookings",
+  "/admin/businesses": "businesses",
+  "/admin/users": "users",
+  "/admin/finance": "finance",
+  "/admin/packages": "packages",
+  "/admin/campaigns": "campaigns",
+  "/admin/content": "content",
+  "/admin/support": "content",
+  "/admin/app-versions": "app-versions",
+  "/admin/feedback": "feedback",
+  "/admin/feedback-categories": "feedback",
+  "/admin/locations": "locations",
+  "/admin/categories": "categories",
+  "/admin/reviews": "reviews",
+  "/admin/notifications": "notifications",
+  "/admin/home-banner": "home-banner",
+  "/admin/settings": "settings",
+  "/admin/admins": "admins",
+  "/admin/activity": "activity",
+};
+
+function AdminNavigation({ collapsed, onNavigate, pending, unread, feedbackNew, isVisible }: { collapsed: boolean; onNavigate?: () => void; pending: number; unread: number; feedbackNew: number; isVisible: (path: string) => boolean }) {
   return <nav aria-label="منوی پنل ادمین" className="admin-scrollbar flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-4">
-    {groups.map((group) => <section key={group.label}>
+    {groups.map((group) => {
+      const visibleItems = group.items.filter((item) => isVisible(item.to));
+      if (!visibleItems.length) return null;
+      return <section key={group.label}>
       {!collapsed ? <p className="px-3 pb-2 pt-1 text-[0.625rem] font-medium text-[var(--admin-muted)]">{group.label}</p> : <hr className="mb-2 border-[var(--admin-line)]" />}
-      <div className="flex flex-col gap-1">{group.items.map((item) => {
+      <div className="flex flex-col gap-1">{visibleItems.map((item) => {
         const Glyph = item.icon;
         const count = item.badge === "businesses" ? pending : item.badge === "notifications" ? unread : item.badge === "feedback" ? feedbackNew : 0;
         return <NavLink key={item.to} to={item.to} end={item.to === "/admin"} title={collapsed ? item.label : undefined} onClick={onNavigate} className={({ isActive }) => cn("pressable flex min-h-10 items-center gap-3 rounded-lg px-3 text-xs font-medium transition-colors", collapsed && "justify-center px-0", isActive ? "bg-[var(--admin-primary)] font-bold text-white" : "text-[var(--admin-muted)] hover:bg-[var(--admin-soft)] hover:text-[var(--admin-primary)]")}>
           <Glyph className="icon-md shrink-0" />{!collapsed ? <span className="truncate">{item.label}</span> : null}{!collapsed && count > 0 ? <span className={cn("ms-auto grid min-w-5 place-items-center rounded-full px-1.5 py-0.5 text-[0.625rem] font-bold", "bg-[var(--admin-soft)] text-[var(--admin-primary)]")}>{formatNumber(count)}</span> : null}
         </NavLink>;
       })}</div>
-    </section>)}
+      </section>;
+    })}
   </nav>;
 }
 
@@ -171,6 +202,19 @@ export function AdminLayout({ theme, onToggleTheme }: { theme: Theme; onToggleTh
     sessionStorage.setItem("sarvaght:admin-rail", next ? "compact" : "wide");
   };
   const signOut = async () => { await logout(); navigate("/admin/login", { replace: true }); };
+  const currentAdminAccount = listMockAccounts().find((item) => item.id === session.userId);
+  const sectionVisible = (path: string) => {
+    const section = navSections[path] ?? Object.entries(navSections)
+      .filter(([prefix]) => path.startsWith(`${prefix}/`))
+      .sort((a, b) => b[0].length - a[0].length)[0]?.[1];
+    if (!section || !currentAdminAccount?.adminPermissions) return true;
+    return (currentAdminAccount.adminPermissions[section] ?? "edit") !== "none";
+  };
+  const roleLabel = presetLabel(
+    currentAdminAccount?.adminPermissions
+      ? presetForPermissions(currentAdminAccount.adminPermissions)
+      : "super_admin",
+  );
   const go = (path: string) => { setProfileOpen(false); setMobileOpen(false); navigate(path); };
 
   return <AdminToastProvider><div dir="rtl" className="admin-shell flex min-h-dvh">
@@ -179,7 +223,7 @@ export function AdminLayout({ theme, onToggleTheme }: { theme: Theme; onToggleTh
         {!collapsed ? <NavLink to="/admin" aria-label="داشبورد ادمین"><Logo /></NavLink> : <span className="text-lg font-extrabold text-[var(--admin-primary)]">س</span>}
         <AdminIconButton label={collapsed ? "باز کردن منو" : "جمع کردن منو"} onClick={toggleCollapsed}><IconLayoutSidebarRight className="icon-md" /></AdminIconButton>
       </div>
-      <AdminNavigation collapsed={collapsed} pending={pending} unread={unread} feedbackNew={feedbackNew} />
+      <AdminNavigation collapsed={collapsed} pending={pending} unread={unread} feedbackNew={feedbackNew} isVisible={sectionVisible} />
       <button type="button" onClick={() => go("/")} className="flex min-h-14 shrink-0 items-center gap-3 border-t border-[var(--admin-line)] px-6 text-xs font-bold text-[var(--admin-muted)] hover:text-[var(--admin-primary)]"><IconExternalLink className="icon-md" />{!collapsed ? "مشاهده اپلیکیشن" : null}</button>
     </aside>
     <div className="flex min-w-0 flex-1 flex-col">
@@ -191,7 +235,7 @@ export function AdminLayout({ theme, onToggleTheme }: { theme: Theme; onToggleTh
             <AdminIconButton label={theme === "dark" ? "حالت روشن" : "حالت تیره"} onClick={onToggleTheme}>{theme === "dark" ? <IconSun className="icon-md" /> : <IconMoon className="icon-md" />}</AdminIconButton>
             <div className="relative"><AdminIconButton label="اعلانی‌ها" onClick={() => go("/admin/notifications")}><IconBell className="icon-md" /></AdminIconButton>{unread > 0 ? <span className="pointer-events-none absolute end-2 top-2 size-2 rounded-full bg-[var(--admin-red)] ring-2 ring-[var(--admin-paper)]" /> : null}</div>
             <div className="relative ms-1 border-s border-[var(--admin-line)] ps-3">
-              <button type="button" aria-label="منوی حساب مدیر" aria-expanded={profileOpen} onClick={() => setProfileOpen(!profileOpen)} className="flex items-center gap-2 rounded-lg p-1 text-start hover:bg-[var(--admin-soft)]"><AdminAvatar name={session.name ?? "مدیر"} id={session.userId} /><span className="hidden sm:block"><span className="block text-xs font-bold">{session.name}</span><span className="block text-[0.625rem] text-[var(--admin-muted)]">مدیر ارشد</span></span><IconChevronDown className="icon-sm text-[var(--admin-muted)]" /></button>
+              <button type="button" aria-label="منوی حساب مدیر" aria-expanded={profileOpen} onClick={() => setProfileOpen(!profileOpen)} className="flex items-center gap-2 rounded-lg p-1 text-start hover:bg-[var(--admin-soft)]"><AdminAvatar name={session.name ?? "مدیر"} id={session.userId} /><span className="hidden sm:block"><span className="block text-xs font-bold">{session.name}</span><span className="block text-[0.625rem] text-[var(--admin-muted)]">{roleLabel}</span></span><IconChevronDown className="icon-sm text-[var(--admin-muted)]" /></button>
               {profileOpen ? <div className="absolute end-0 top-full z-50 mt-2 w-56 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-paper)] p-2 shadow-[var(--elevation-float)]"><div className="border-b border-[var(--admin-line)] p-2"><p className="text-xs font-bold">{session.name}</p><p className="mt-1 text-[0.625rem] text-[var(--admin-muted)]" dir="ltr">{session.phone}</p></div><button type="button" className="mt-1 flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-start text-xs hover:bg-[var(--admin-soft)]" onClick={() => go("/admin/admins")}><IconShieldCheck className="icon-sm" />حساب و دسترسی‌ها</button><button type="button" className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-start text-xs hover:bg-[var(--admin-soft)]" onClick={() => go("/")}><IconExternalLink className="icon-sm" />مشاهده اپلیکیشن</button><button type="button" className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-start text-xs text-[var(--admin-red)] hover:bg-[var(--color-danger-bg)]" onClick={() => void signOut()}><IconLogout className="icon-sm" />{t("admin.nav.logout")}</button></div> : null}
             </div>
           </div>
@@ -199,7 +243,7 @@ export function AdminLayout({ theme, onToggleTheme }: { theme: Theme; onToggleTh
       </header>
       <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6 xl:px-8"><Outlet /></main>
     </div>
-    <AdminDrawer open={mobileOpen} onOpenChange={setMobileOpen} title="منوی پنل ادمین"><AdminNavigation collapsed={false} pending={pending} unread={unread} feedbackNew={feedbackNew} onNavigate={() => setMobileOpen(false)} /><AdminButton tone="soft" className="mt-4 w-full" onClick={() => go("/")}><IconExternalLink className="icon-sm" />مشاهده اپلیکیشن</AdminButton></AdminDrawer>
+    <AdminDrawer open={mobileOpen} onOpenChange={setMobileOpen} title="منوی پنل ادمین"><AdminNavigation collapsed={false} pending={pending} unread={unread} feedbackNew={feedbackNew} isVisible={sectionVisible} onNavigate={() => setMobileOpen(false)} /><AdminButton tone="soft" className="mt-4 w-full" onClick={() => go("/")}><IconExternalLink className="icon-sm" />مشاهده اپلیکیشن</AdminButton></AdminDrawer>
     <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} onNavigate={go} />
   </div></AdminToastProvider>;
 }

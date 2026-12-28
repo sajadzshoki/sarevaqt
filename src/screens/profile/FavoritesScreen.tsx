@@ -3,8 +3,9 @@ import { useNavigate } from "react-router";
 import { BusinessCard } from "@/components/base/BusinessCard";
 import { Button } from "@/components/base/Button";
 import { EmptyState } from "@/components/base/EmptyState";
+import favoritesEmptyImage from "@/assets/media/empty-state/favorites.png";
 import { ErrorState } from "@/components/base/ErrorState";
-import { Select } from "@/components/base/Select";
+import { Tabs } from "@/components/base/Tabs";
 import { Skeleton } from "@/components/base/Skeleton";
 import { StatusBadge } from "@/components/base/StatusBadge";
 import { PageHeader } from "@/components/profile/PageHeader";
@@ -68,12 +69,12 @@ export function FavoritesScreen() {
     <>
     <main className="flex flex-col gap-4 px-4 pb-nav">
       <PageHeader title={t("profile.favorites.title")} onBack={() => navigate("/profile")} />
-      <Select
+      <Tabs
         label={t("profile.favorites.filterLabel")}
-        options={[
-          { value: "all", label: t("profile.favorites.all") },
-          { value: "booking", label: t("profile.favorites.booking") },
-          { value: "showcase", label: t("profile.favorites.showcase") },
+        items={[
+          { id: "all", label: t("profile.favorites.all") },
+          { id: "booking", label: t("profile.favorites.booking") },
+          { id: "showcase", label: t("profile.favorites.showcase") },
         ]}
         value={modeFilter}
         onChange={setModeFilter}
@@ -87,6 +88,7 @@ export function FavoritesScreen() {
         <ErrorState message={t("common.error")} retryLabel={t("common.retry")} onRetry={retry} />
       ) : filtered.length === 0 ? (
         <EmptyState
+          image={favoritesEmptyImage}
           message={t(modeFilter === "all" ? "profile.favorites.empty" : "profile.favorites.emptyFiltered")}
           action={
             modeFilter === "all" ? undefined : (

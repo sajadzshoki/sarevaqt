@@ -19,6 +19,7 @@ import { BrandMark } from "@/components/base/BrandMark";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
+import manageAppointmentsEmptyImage from "@/assets/media/empty-state/manage-appointments.png";
 import { QuickAccessCard } from "@/components/management/QuickAccessCard";
 import { ListRow } from "@/components/base/ListRow";
 import { Photo } from "@/components/base/Photo";
@@ -188,7 +189,6 @@ function ManageDashboard({ entering }: ManageScreenProps) {
                       userId={appointment.customer.id}
                       name={appointment.customer.name}
                       size="sm"
-                      className="rounded-sm"
                     />}
                     title={appointment.customer.name}
                     subtitle={appointment.serviceName}
@@ -211,7 +211,7 @@ function ManageDashboard({ entering }: ManageScreenProps) {
               ))}
             </ul>
           ) : (
-            <EmptyState message={t("manage.emptyAppointments")} />
+            <EmptyState image={manageAppointmentsEmptyImage} message={t("manage.emptyAppointments")} />
           )}
         </section>
       </main>

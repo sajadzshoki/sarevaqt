@@ -2,7 +2,7 @@ import { t, type MessageKey } from "@/i18n";
 import type { Booking, BookingStatus, BusinessDetail, BusinessStatus, Staff, StaffInvitationStatus } from "@/types/models";
 
 export type BookingNotificationKind = "booking.created" | "booking.status_changed";
-export type NotificationKind = BookingNotificationKind | "business.status_changed" | "staff.invitation";
+export type NotificationKind = BookingNotificationKind | "business.status_changed" | "staff.invitation" | "announcement";
 
 export interface NotificationItem {
   id: string;
@@ -20,6 +20,9 @@ export interface NotificationItem {
   reason?: string;
   titleKey: MessageKey;
   messageKey: MessageKey;
+  /** Admin announcement copy; overrides the i18n keys when present. */
+  title?: string;
+  body?: string;
   createdAt: string;
   read: boolean;
 }
@@ -105,7 +108,7 @@ function changed(): void {
 
 function writeAll(items: NotificationItem[]): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(-200)));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(-5000)));
   } catch {
     // The inbox remains usable for this session when storage is unavailable.
   }
@@ -117,6 +120,44 @@ export function listNotifications(userId: string | null): NotificationItem[] {
   return readAll()
     .filter((item) => item.recipientUserId === userId)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
+export function listAllNotifications(): NotificationItem[] {
+  return [...readAll()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
+export interface AnnouncementInput {
+  title: string;
+  body: string;
+  recipientUserIds: string[];
+  createdAt?: string;
+}
+
+/** Admin-sent in-app announcement; one unread copy per recipient. */
+export function publishAnnouncement(input: AnnouncementInput): NotificationItem[] {
+  const createdAt = input.createdAt ?? new Date().toISOString();
+  const items = readAll();
+  const created: NotificationItem[] = [];
+  for (const recipientUserId of input.recipientUserIds) {
+    sequence += 1;
+    const item: NotificationItem = {
+      id: `notification-${Date.now()}-${sequence}`,
+      kind: "announcement",
+      recipientUserId,
+      businessId: "",
+      businessName: "",
+      titleKey: "notifications.createdTitle",
+      messageKey: "notifications.createdMessage",
+      title: input.title,
+      body: input.body,
+      createdAt,
+      read: false,
+    };
+    items.push(item);
+    created.push(item);
+  }
+  if (created.length) writeAll(items);
+  return created;
 }
 
 export function publishBookingNotification(kind: BookingNotificationKind, input: BookingNotificationInput): void {
@@ -215,6 +256,9 @@ export function statusMessageKey(status: BookingStatus): MessageKey {
 }
 
 export function notificationText(item: NotificationItem): { title: string; description: string } {
+  if (item.title && item.body) {
+    return { title: item.title, description: item.body };
+  }
   if (item.kind === "staff.invitation") {
     return {
       title: t(item.titleKey),
