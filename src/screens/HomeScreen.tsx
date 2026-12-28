@@ -15,7 +15,7 @@ import {
 } from "@tabler/icons-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import calendarIllustration from "@/assets/media/illustrations/calendar.webp";
+import calendarIllustration from "@/assets/media/illustrations/calendar.png";
 import { NearestBusinessMap } from "@/components/home/NearestBusinessMap";
 import { BusinessCard } from "@/components/base/BusinessCard";
 import { Carousel } from "@/components/base/Carousel";
@@ -41,7 +41,8 @@ import { useSession } from "@/composables/session";
 import type { Booking, BusinessSummary, CategoryIcon, Neighborhood } from "@/types/models";
 import { t } from "@/i18n";
 import { bookingItems } from "@/lib/booking";
-import { categoryImageUrl } from "@/lib/categoryArtwork";
+import { categoryDefaultImageUrl } from "@/lib/categoryArtwork";
+import { categoriesForHomeGrid } from "@/lib/categoryPresentation";
 import { formatDecimal, formatNumber, formatPercent, formatTime } from "@/lib/format";
 import { addDays, formatJalaliMonthName, formatJalaliWeekday, isSameDay, toJalali } from "@/lib/jalali";
 import { topHomeCategoryIds } from "@/lib/homeActivity";
@@ -297,9 +298,9 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
             <img
               src={calendarIllustration}
               alt=""
-              width={340}
-              height={350}
-              className="animate-float relative h-auto w-36 xs:w-40"
+              width={720}
+              height={520}
+              className="animate-float relative h-auto w-40 xs:w-44"
             />
           </div>
         </section>
@@ -315,17 +316,16 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
         </div>
 
         {categories.length > 0 ? (
-          <section aria-label={t("home.categories")} className="enter enter-3 grid grid-cols-4 gap-2">
-            {categories.map((category) => {
+          <section aria-label={t("home.categories")} className="enter enter-3 grid grid-cols-5 gap-x-2 gap-y-3">
+            {categoriesForHomeGrid(categories).map((category) => {
               const TileIcon = categoryIcons[category.icon];
               return (
                 <CategoryTile
                   key={category.id}
                   icon={TileIcon}
-                  imageUrl={category.imageUrl ?? categoryImageUrl(category.icon)}
+                  imageUrl={category.imageUrl ?? categoryDefaultImageUrl(category.id, category.icon)}
                   label={category.name}
-                  tone={category.tone}
-                  compact
+                  neutral
                   onClick={() => openSearch(category.id)}
                 />
               );
@@ -379,7 +379,7 @@ export function HomeScreen({ onOpenBusiness }: HomeScreenProps) {
           <DiscoverySection
             key={group.category.id}
             title={t("home.bestInCategory", { category: group.category.name })}
-            imageUrl={group.category.imageUrl ?? categoryImageUrl(group.category.icon)}
+            imageUrl={group.category.imageUrl ?? categoryDefaultImageUrl(group.category.id, group.category.icon)}
             items={group.items}
             {...carouselProps}
           />

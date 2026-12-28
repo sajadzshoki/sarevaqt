@@ -7,11 +7,11 @@
     { "id": "barber", "name": "آرایشگاه", "icon": "scissors", "imageUrl": "/media/categories/barber.png", "sortOrder": 2, "showOnHome": true, "tone": "rose" },
     { "id": "health", "name": "سلامت", "icon": "heart", "imageUrl": "/media/categories/health.png", "sortOrder": 3, "showOnHome": true, "tone": "health" },
     { "id": "car", "name": "خودرو", "icon": "car", "imageUrl": "/media/categories/car.png", "sortOrder": 4, "showOnHome": true, "tone": "blue" },
-    { "id": "beauty", "name": "زیبایی و آرایش", "icon": "scissors", "imageUrl": "/media/categories/barber.png", "sortOrder": 5, "showOnHome": true, "tone": "rose" },
-    { "id": "massage", "name": "ماساژ و اسپا", "icon": "heart", "imageUrl": "/media/categories/health.png", "sortOrder": 6, "showOnHome": true, "tone": "teal" },
-    { "id": "fitness", "name": "تناسب‌اندام", "icon": "barbell", "imageUrl": "/media/categories/sport.png", "sortOrder": 7, "showOnHome": true, "tone": "amber" },
-    { "id": "auto-care", "name": "خدمات خودرو", "icon": "car", "imageUrl": "/media/categories/car.png", "sortOrder": 8, "showOnHome": false, "tone": "blue" },
-    { "id": "home-services", "name": "خدمات منزل", "icon": "grid", "imageUrl": "/media/categories/grid.png", "sortOrder": 9, "showOnHome": true, "tone": "violet" }
+    { "id": "beauty", "name": "زیبایی و آرایش", "icon": "scissors", "imageUrl": "/media/categories/beauty.png", "sortOrder": 5, "showOnHome": true, "tone": "rose" },
+    { "id": "massage", "name": "ماساژ و اسپا", "icon": "heart", "imageUrl": "/media/categories/massage.png", "sortOrder": 6, "showOnHome": true, "tone": "teal" },
+    { "id": "fitness", "name": "تناسب‌اندام", "icon": "barbell", "imageUrl": "/media/categories/fitness.png", "sortOrder": 7, "showOnHome": true, "tone": "amber" },
+    { "id": "auto-care", "name": "خدمات خودرو", "icon": "car", "imageUrl": "/media/categories/auto-care.png", "sortOrder": 8, "showOnHome": false, "tone": "blue" },
+    { "id": "home-services", "name": "خدمات منزل", "icon": "grid", "imageUrl": "/media/categories/home-services.png", "sortOrder": 9, "showOnHome": true, "tone": "violet" }
   ],
   "promotion": {
     "id": "promo-beauty-health",
