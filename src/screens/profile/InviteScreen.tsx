@@ -2,7 +2,6 @@ import { IconCopy, IconGift, IconShare } from "@tabler/icons-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/base/Button";
-import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
 import { ErrorState } from "@/components/base/ErrorState";
 import { Input } from "@/components/base/Input";
@@ -15,6 +14,7 @@ import { formatJalaliDayMonth, formatNumber } from "@/lib/format";
 import { normalizeReferralCode, referralSharePayload } from "@/lib/referral";
 import { copyText, shareBusiness } from "@/lib/share";
 import { referralService, type MyReferralInvite } from "@/services";
+import inviteGiftImage from "@/assets/media/illustrations/invite-gift.webp";
 
 const applyErrorKeys: Record<string, MessageKey> = {
   invalid_code: "referral.errInvalid",
@@ -102,24 +102,24 @@ export function InviteScreen() {
   };
 
   return (
-    <main className="flex flex-col gap-5 px-4 pb-nav">
+    <main className="flex flex-col px-4 pb-nav">
       <PageHeader title={t("referral.title")} onBack={() => navigate("/profile")} />
-      <p className="text-body text-text-muted">{t("referral.subtitle")}</p>
+      <img src={inviteGiftImage} alt="" aria-hidden="true" className="mx-auto mt-2 w-full max-w-80" />
+      <p className="pt-3 text-center text-body font-bold text-text">{t("referral.subtitle")}</p>
 
       {loading ? (
-        <>
+        <div className="flex flex-col gap-5 pt-5">
           <Skeleton className="h-36 w-full rounded-lg" />
           <Skeleton className="h-24 w-full rounded-lg" />
           <Skeleton className="h-24 w-full rounded-lg" />
-        </>
+        </div>
       ) : failed || !invite ? (
-        <ErrorState message={t("common.error")} retryLabel={t("common.retry")} onRetry={() => void load()} />
+        <div className="pt-5">
+          <ErrorState message={t("common.error")} retryLabel={t("common.retry")} onRetry={() => void load()} />
+        </div>
       ) : (
         <>
-          <Card className="flex flex-col items-center gap-3 p-5 text-center">
-            <span className="grid size-12 place-items-center rounded-full bg-surface-2">
-              <IconGift className="icon-lg text-primary" aria-hidden="true" />
-            </span>
+          <section className="flex flex-col items-center gap-3 border-b border-border py-5 text-center">
             <h2 className="text-section text-text">{t("referral.myCode")}</h2>
             <p dir="ltr" className="text-figure tracking-widest text-text">{invite.code}</p>
             {notice ? <p role="status" className="text-small font-bold text-success">{notice}</p> : null}
@@ -131,9 +131,9 @@ export function InviteScreen() {
                 {t("common.share")}
               </Button>
             </div>
-          </Card>
+          </section>
 
-          <Card className="flex flex-col gap-3 p-4">
+          <section className="flex flex-col gap-3 border-b border-border py-5">
             <h2 className="text-section text-text">{t("referral.progressLabel")}</h2>
             {!invite.rewardsEnabled ? (
               <p className="text-small text-text-muted">{t("referral.rewardsOff")}</p>
@@ -184,14 +184,16 @@ export function InviteScreen() {
                 ))}
               </ul>
             ) : null}
-          </Card>
+          </section>
 
           {invite.referrer ? (
-            <p className="rounded-md bg-success-bg p-3 text-center text-small font-bold text-success">
-              {t("referral.referredBy", { name: invite.referrer.name || invite.referrer.code })}
-            </p>
+            <div className="border-b border-border py-5">
+              <p className="rounded-md bg-success-bg p-3 text-center text-small font-bold text-success">
+                {t("referral.referredBy", { name: invite.referrer.name || invite.referrer.code })}
+              </p>
+            </div>
           ) : invite.canEnterCode ? (
-            <Card className="flex flex-col gap-3 p-4">
+            <section className="flex flex-col gap-3 border-b border-border py-5">
               <h2 className="text-section text-text">{t("referral.enterCodeTitle")}</h2>
               <p className="text-small text-text-muted">{t("referral.enterCodeHint")}</p>
               <form className="flex flex-col gap-3" onSubmit={(event) => void applyCode(event)}>
@@ -211,14 +213,16 @@ export function InviteScreen() {
                   {applyBusy ? t("common.loading") : t("referral.apply")}
                 </Button>
               </form>
-            </Card>
+            </section>
           ) : (
-            <p className="rounded-md bg-surface-2 p-3 text-center text-small text-text-muted">
-              {t("referral.errTooLate")}
-            </p>
+            <div className="border-b border-border py-5">
+              <p className="rounded-md bg-surface-2 p-3 text-center text-small text-text-muted">
+                {t("referral.errTooLate")}
+              </p>
+            </div>
           )}
 
-          <section className="flex flex-col gap-2" aria-label={t("referral.invitedTitle")}>
+          <section className="flex flex-col gap-2 pt-5" aria-label={t("referral.invitedTitle")}>
             <h2 className="px-1 text-section text-text">{t("referral.invitedTitle")}</h2>
             {invite.invited.length > 0 ? (
               <ul className="flex flex-col gap-2">
