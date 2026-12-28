@@ -221,20 +221,9 @@ Review both light and dark themes and the admin logout.
   and mock-only graphs are absent from API/production output and present intentionally only in mock output.
   Check manifest/icons in the API build. Only the mock preview build was rerun for this handoff.
 
-## Current handoff verification (2026-12-24)
+## Verification history
 
-- `npx tsc --noEmit`: **PASS**.
-- `npx vitest run`: **PASS — 43 test files / 168 tests**.
-- `npm run build:preview`: **PASS**; `git diff --check`: **PASS**.
-- `npx eslint .`: **FAIL — 536 problems (533 errors, 3 warnings)**. Changed TS/TSX files alone have
-  **177 problems (176 errors, 1 warning)**; this is not a clean-lint claim.
-- Fresh mock browser checks: corrected current UI script **44 captures** at 390px in both themes;
-  BottomNav **26 records**, nav blur **2 themes**, static header **2 themes**, and roles **3 scenarios**.
-  Fixed 112px card photos were measured on Home/Search at 360/390/470px; equivalent Favorites
-  height coverage is still open.
-- Historical markers `AUTH_FINAL_OK`, `HOME_FINAL_OK`, `HOME_CONTROLS_OK`, `NOTIFICATIONS_FINAL_OK`, and
-  `API_PRIVACY_BROWSER_OK` belong to earlier passes. The API check used intercepted responses, not a real
-  API server, and was not rerun for this handoff.
+The dated 2026-12-24 verification snapshot was moved to [docs/archive/review-verification-2026-12-24.md](archive/review-verification-2026-12-24.md) on 2026-12-28. Current gate numbers live in `docs/handoff.md` and `docs/progress.md`.
 
 ## Still unverified / deliberately deferred
 
@@ -246,8 +235,8 @@ Review both light and dark themes and the admin logout.
   or published.
 - [ ] **Push/FCM/service worker/store release** — not implemented in Phase 7; no push infrastructure or
   paid map provider/API key was added.
-- [ ] **OQ-17 package contents and price/duration matrix; OQ-23 server enforcement; OQ-24 category
-  presentation; OQ-25 literal black header color** — product decisions remain open; see
+- [ ] **OQ-17 package contents and price/duration matrix; OQ-23 server enforcement; OQ-25 literal black header color** — product decisions remain open
+  (OQ-24 closed 2026-12-28); see
   `docs/open-questions.md` and `docs/backlog.md`.
 - [ ] **Real API response review** — API client projection was browser-tested with mocked responses; actual
   API server payloads and authorization were not available or tested.

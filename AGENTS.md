@@ -2,13 +2,15 @@
 
 Read first, before code or docs: [handoff.md](docs/handoff.md), [progress.md](docs/progress.md), [backlog.md](docs/backlog.md).
 Current branch/revision and real gate results are in handoff.md; older reports/artifacts are historical, not proof.
+Do not read [decisions.md](docs/decisions.md) or [features.md](docs/features.md) in full; search for the relevant ID or section. Agents do not read `docs/archive/` unless asked.
 App: Persian RTL appointment booking; React 19 + TypeScript + Vite 7 + Tailwind 4; mock/API services.
 Scope: [features.md](docs/features.md); hard rules: [rules.md](docs/rules.md); architecture/data/booking: [architecture.md](docs/architecture.md), [data-model.md](docs/data-model.md), [booking-rules.md](docs/booking-rules.md).
 Run: npm ci; npm run dev (mock), npm run dev:api (API); checks: npx tsc --noEmit, npx eslint ., npx vitest run, npm run build:preview.
 Build/deploy: npm run build (API), npm run build:myket, npm run build:bazaar; Vercel uses build:preview; see handoff.
 Mock credentials are test-only; mock writes are localStorage. Never claim real API, payments, push, store, legal deployment or device verification.
 UI: typed t()/fa.json, tokens in src/styles/tokens.css, logical RTL classes, no direct JSON/fetch in screens, no animation library.
-Product rules: money, cancellation/refunds, permissions and privacy must follow booking-rules.md/data-model.md; never invent them.
+Product rules: money, cancellation/refunds, permissions and privacy must follow booking-rules.md/data-model.md; never invent them. Policies/rates are admin-editable data, never constants; bookings snapshot their policy + commission; notifications are central and event-driven.
+Docs: keep docs short — update the existing section instead of appending; move finished history to `docs/archive/` instead of deleting; keep decision IDs stable when moving text.
 When changing features update features, roadmap, progress, decisions and relevant checklists (including launch-checklist.md); record open choices in open-questions.md.
 Ask only about money, refunds, permissions, user data/privacy or costly changes; otherwise choose a sensible default and record it.
 Ask all questions once at phase start; reply in Persian and keep replies short.

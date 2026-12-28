@@ -9,41 +9,38 @@ acceptance criteria; no unchecked item is silently closed.
 1. **Make ESLint clean or explicitly baseline the debt.**
    Acceptance: `npx eslint .` exits 0, or every remaining error is documented with an approved baseline
    and no new errors. Include the changed admin files and `OtpScreen.tsx` ref/hook issues; do not hide
-   the current 536-problem result.
+   the current 639-problem result (636 errors, 3 warnings; full `eslint .` rerun 2026-12-28).
 2. **Keep browser acceptance current after code changes.**
    Acceptance: a fresh 390px light/dark run covers all 19 UI items, BottomNav roles/geometry, card heights
    at 360/390/470px on Home/Search **and Favorites**, and nav blur. Replace stale selectors such as the old
    hero selector; the current local `capture-current.cjs` run passed 44 captures, but it is not a permanent
    CI gate and does not establish equal Favorites photo heights.
-3. **Resolve the category-presentation conflict (OQ-24).**
-   Acceptance: one product decision chooses the neutral four-column grid or image-backed/carousel tiles;
-   update `features.md`, `design-system.md`, and code together, then verify both themes and Search/Home navigation.
-4. **Decide the literal black header color (OQ-25).**
+3. **Decide the literal black header color (OQ-25).**
    Acceptance: the requested color is implemented deliberately in the light theme, the static header remains
    motionless, and computed styles are checked in both themes. Current `#15113A` is not pure black.
 
 ## P1 — product decisions, legal/account lifecycle, and external systems
 
-5. **OQ-17 package contents.**
+4. **OQ-17 package contents.**
    Acceptance: user-approved feature/limit, price, and duration matrix; seed only after approval; entitlement,
    assignment, ledger, and expiry tests pass.
-6. **OQ-23 real API contract and server enforcement.**
+5. **OQ-23 real API contract and server enforcement.**
    Acceptance: real API payloads, ownership/staff/admin authorization, public privacy projections,
    booking/finance persistence, and atomic slot/payment checks are implemented and tested server-side.
    Client-only projection is insufficient.
-7. **Real payment, refund, and settlement flow.**
+6. **Real payment, refund, and settlement flow.**
    Acceptance: approved gateway/provider, server-side transaction/reconciliation, deposit-only refunds,
    proportional commission reversal, official receipt/history requirements, and financial-owner review are
    complete. Mock simulations do not satisfy this.
-8. **Push/FCM and notification permissions.**
+7. **Push/FCM and notification permissions.**
    Acceptance: approved push provider, device token/permission flow, recipient scoping, delivery/retry tests,
    and privacy disclosure; local inbox alone is insufficient.
-9. **Physical Android/PWA and store readiness.**
+8. **Physical Android/PWA and store readiness.**
    Acceptance: real installation, deep links/back, safe areas, SMS/share/geolocation prompts, performance,
    signed package/versioning, reviewer account, store listings, and Myket/Bazaar review are verified. No
    publication is claimed now.
-10. **Legal/public deployment and account-data lifecycle.**
-    Acceptance: approved privacy/terms/cancellation/refund text and versioned acceptance, real support channel,
+9. **Legal/public deployment and account-data lifecycle.**
+   Acceptance: approved privacy/terms/cancellation/refund text and versioned acceptance, real support channel,
     public HTTPS URLs, account deletion/retention policy, complete profile/phone/session controls, and required
     legal/financial review. See the itemized criteria below.
 
@@ -181,84 +178,3 @@ and instead of the current "best in <category>" rows, show only two, chosen by t
    Guests: the same button opens a menu with only "Log in" and the theme switch.
 
 ---
-
-## Stage 2 — Admin panel completion (page checklist)
-
-Every admin page must run on the stage-1 shared system (DataTable, Drawer,
-form system, dialogs, toasts) — old-style inline-edit screens are rebuilt,
-not kept. No placeholders. Records with history are deactivated, never
-deleted; the ledger is append-only. Work proceeds in groups; each group is
-committed and pushed before the next starts. Final report: pass/fail per
-page with a screenshot of every page.
-
-### G1 — Users & Bookings
-- [x] **Users** (`/admin/users`): searchable/filterable table (role, status,
-  city); add user (name, phone, role, city, business link); edit from a
-  drawer form; block/unblock (deactivate, never delete); detail drawer with
-  the user's bookings, reviews, favorites and linked business.
-- [x] **Bookings** (`/admin/bookings`): all columns (code, business,
-  customer, service, staff, date/time, deposit, paid, balance, status);
-  filters (status, business, date range); detail drawer; edit time/staff/
-  customer under the existing slot-availability rules; status changes only
-  via the existing transition rules; **no admin-created bookings**.
-
-### G2 — Finance & Settings
-- [x] **Finance** (`/admin/finance`): summary cards (online payments,
-  package sales, commission, refunds, business share); payments ledger;
-  commission ledger; per-business shares; refunds list; settlements
-  (record + reverse with reason, ledger rows never mutated); monthly
-  report grouped from the same ledger entries. Period filter (this month /
-  all / custom range via URL params).
-- [x] **Settings** (`/admin/settings`): cancellation window + refund
-  percents, deposit min/max (percent and fixed), default commission rate,
-  slot-hold minutes, business-document requirement switch — on the shared
-  form system with validation.
-
-### G3 — Packages, Campaigns, Locations
-- [x] **Packages** (`/admin/packages`): definitions table (name, price,
-  duration, limits, features, active) with create/edit drawer; business
-  subscriptions/assignments table (business, package, status, expiry);
-  assign flow with idempotency key kept.
-- [x] **Campaigns** (`/admin/campaigns`): capacity limit, used/remaining
-  counts, active switch, redemption recording for eligible customers;
-  limit-below-used rejected.
-- [x] **Locations** (`/admin/locations`): provinces / cities /
-  neighborhoods with parents, add + edit (name, parent, active) on the
-  shared system; deactivation instead of deletion.
-
-### G4 — Reviews, Notifications, Home banner
-- [ ] **Reviews** (`/admin/reviews`): all reviews (customer, business,
-  rating, text, date); hide with a required reason / restore; hidden
-  reviews disappear from public business pages.
-- [ ] **Notifications** (`/admin/notifications`): event/template list with
-  recipients per event; full history table (recipient, title, kind, date,
-  read state); send an in-app announcement (title + body, to all customers
-  or one user).
-- [ ] **Home banner** (`/admin/home-banner`): discount percent, subtitle,
-  image, active flag; the customer Home promo banner reads the same record
-  and hides when inactive.
-
-### G5 — Admins, roles & activity
-- [x] **Admins & roles** (`/admin/admins`): admin accounts with role preset
-  (super admin / operations / finance / content / viewer) or a custom
-  per-section none/view/edit matrix; permissions enforced in services
-  (reads need view, writes need edit); the last active super admin cannot
-  be disabled or demoted; nav hides `none` sections.
-- [x] **Activity log** (`/admin/activity`): read-only table (actor,
-  timestamp, section, action, subject) from the same activity records the
-  write paths append; filters by section/actor; no edit affordances.
-
-### G6 — Verify already-built pages & routing cleanup
-- [x] Content pages, Support & FAQ, Feedback + categories, App versions,
-  Categories, Businesses, Overview: confirmed on the shared system, no
-  old-style leftovers; placeholder routing removed from `AdminScreen`;
-  every nav item lands on a real page. Verified with the 1440×900
-  screenshot pass (`screenshots/admin/`, harness `shots/shoot-admin.mjs`);
-  see D127.
-
-### Done previously (stage 1, merged into these groups' builds)
-- Businesses (`/admin/businesses`), Overview (`/admin`), Categories
-  (`/admin/categories`), Content (`/admin/content/:slug`), Support
-  (`/admin/support`), Feedback (`/admin/feedback`,
-  `/admin/feedback-categories`), App versions (`/admin/app-versions`) —
-  already on the shared system; G6 re-verifies them with screenshots.

@@ -1,6 +1,13 @@
+# Archived: 19-point UI polish (acceptance checklist, 2026-12-24)
+
+> Moved here on 2026-12-28 during the Phase 2 documentation cleanup; the pass is finished and
+> recorded in decisions/progress history. Agents do not read `docs/archive/` unless asked.
+
+---
+
 # 19-point UI polish
 
-**Date:** 2026-12-24  
+**Date:** 2026-12-24
 **Scope:** Front-end presentation and interaction changes only. Existing backend, payment,
 publication, legal-deployment, store-account, and physical-device boundaries remain unchanged.
 

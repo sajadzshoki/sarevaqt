@@ -29,9 +29,8 @@ status; historical decisions are not proof that a release gate passed.
 - **D8 — Location hierarchy is Province → City → Neighborhood**, managed by admin, required for
   every business, separate from free-text address and map pin; users see businesses of their
   selected city. (Product prompt.)
-- **D9 — Historical revenue-model requirement:** commission or package behavior must remain configurable,
-  never hardcoded. The current code implements this through booking/showcase mode, commission policy,
-  packages and ledger types; there is no `revenueModel` field on `BusinessDetail`. (Product prompt.)
+- **D9 — Archived.** Full text moved to `docs/archive/decisions-superseded.md` (historical revenue-model requirement; current model is D23/D24/D48).
+
 - **D10 — Notifications are central and event-driven:** event definition → message template →
   recipients; adding a notification is a definition, not a rewrite. (Product prompt.)
 - **D11 — In mock mode OTP is the fixed test code `1234`.** Mock auth returns it as `demoCode`;
@@ -551,12 +550,7 @@ status; historical decisions are not proof that a release gate passed.
 
 ## 2026-12-24 — Home scroll logo correction
 
-- **D105 — Historical Home logo scroll animation (superseded by D106; do not restore).**
-  At the top of Home, the orange «سر وقت» wordmark remains in the hero and the header shows controls only.
-  As the page scrolls down, the matching logo and text fade into the sticky header and ease to their previous
-  right-aligned header position; returning to the top fades the header copy out and restores the hero state.
-  The reveal uses the existing 220ms opacity/transform motion tokens and becomes instant with reduced motion.
-  This preserves D104’s hero-branding correction while restoring the requested scroll destination.
+- **D105 — Archived.** Full text moved to `docs/archive/decisions-superseded.md` (superseded by D106). **Do not restore** the scroll-animated Home logo.
 
 ## 2026-12-24 — Home hero and static header correction
 
@@ -590,7 +584,8 @@ status; historical decisions are not proof that a release gate passed.
 
 ## 2026-12-27 — Backlog 1–13 defaults
 
-- **D110 — Header profile and Search nav motion.** Profile is removed from the customer bottom nav (four items remain; the profile page intentionally has no active tab, rendered as a plain pill) and added to the shared header as the far physical-left control, followed by theme and notifications. The Search page only passes `hideOnScroll` to `BottomNav`, which slides the whole bar (halo included) away on scroll down past a small threshold and back on scroll up; a tokenized blur halo sits behind the bar.
+- **D110 — Header profile and Search nav motion.** Profile is removed from the customer bottom nav (four items remain; the profile page intentionally has no active tab, rendered as a plain pill) and added to the shared header as the far physical-left control, followed by theme and notifications. The Search page only passes `hideOnScroll` to `BottomNav`, which slides the whole bar (halo included) away on scroll down past a small threshold and back on scroll up; a tokenized blur halo sits behind the bar. Superseded in part by D139: the bottom bar no longer renders on `/profile` (see D139).
+
 - **D111 — Appointments filtering/pagination and dialog centering.** My appointments offers date-preset (all/today/upcoming/past) and exact Jalali-day filters plus a category filter resolved through the discovery summary mapping, paginated five per page with the shared `Pagination` component. The dialog token now uses a definite width inside both insets with auto margins and a viewport height cap with internal scroll, fixing overflow/off-center modals.
 - **D112 — Home personalization.** "Next appointment" shows the earliest future confirmed/in-progress own booking judged by the availability engine's server time (name, Jalali date/time, status, details to My appointments, directions through the authorized detail projection). "Free today" checks up to 12 booking-mode candidates through their detail + the availability engine and shows the first free slot today, leading straight into booking for that service. "Rebook" lists previously used businesses (completed/confirmed/in-progress only). Only two best-in-category rows remain: categories scored by the user's bookings (3) and views (2), falling back to the first two categories in admin order.
 - **D113 — Cover photo and review entry.** Owners/admins choose the main display photo among uploaded business photos (persisted as `gallery.coverUrl`; the public gallery leads with it and cards already use it). Business-page reviews open a dialog with five tappable filling stars and a textarea; booking-mode reviews bind to one own, not-yet-reviewed completed booking for that business, with the review service remaining the eligibility authority.
@@ -609,7 +604,7 @@ status; historical decisions are not proof that a release gate passed.
 
 ## 2026-12-27 — Role switch returns to the main header
 
-- **D117 — Role switch returns to the main header.** The customer ↔ business/staff segmented switch leaves the avatar menu and returns to its original header seat beside the notifications button — the same `RoleSwitch` component unchanged, including the `overPhoto`/`onSurface` cover behavior, visible only to owners/staff. The avatar menu (still built from the `HeaderMenuItem` config) now holds only profile + theme for signed-in users and login + theme for guests. This supersedes the menu-placement parts of D114–D116; the labels stay («اپ مشتری» / «اپ کسب‌وکار», group aria-label «اپ مشتری یا اپ کسب‌وکار»). Verified with light+dark screenshots of the header and the open menu (`screenshots/header-{light,dark}.png`, `screenshots/menu-{light,dark}.png`) before committing.
+- **D117 — Role switch returns to the main header.** The customer ↔ business/staff segmented switch leaves the avatar menu and returns to its original header seat beside the notifications button — the same `RoleSwitch` component unchanged, including the `overPhoto`/`onSurface` cover behavior, visible only to owners/staff. The avatar menu (still built from the `HeaderMenuItem` config) now holds only profile + theme for signed-in users and login + theme for guests. This supersedes the menu-placement parts of D114–D116; the labels stay («اپ مشتری» / «اپ کسب‌وکار», group aria-label «اپ مشتری یا اپ کسب‌وکار»). Verified with light+dark screenshots of the header and the open menu (`screenshots/header-{light,dark}.png`, `screenshots/menu-{light,dark}.png`) before committing. Superseded in part by D140: avatar-menu contents updated (see D140).
 
 ## 2026-12-27 — Bare (cardless) illustration empty states
 
@@ -695,12 +690,18 @@ status; historical decisions are not proof that a release gate passed.
 
 - **D138 — One coupon per threshold crossed; the platform funds the discount; refunds follow the money actually paid.** Settings live on `PlatformPolicy` (all admin-editable, defaults: enabled, 20% off, 2 qualified invites required, max 1 coupon per user, optional max-discount cap in Toman, `limitToCommission` off) and are validated in the admin policy path. A referral becomes `qualified` when the invitee's online booking first reaches `completed` (hooked in the mock management/admin status transitions; the API contract makes it server-side); business referrers only count/report, and a referrer who owns a business never earns. At qualification time, `floor(qualifiedCount / required)` (capped by max-coupons) determines earned coupons; issuing stamps a settings snapshot onto the coupon, and each coupon booking stamps its own snapshot (`referralCouponId`, `referralDiscountAmount`, `referralSettingsSnapshot`) — later setting changes never rewrite either. Money rules (explicit, scoped override of D42's "refunds/commission on the aggregate deposit" **for coupon bookings only**; non-coupon bookings are unchanged because paid == deposit there): discount = percent of the full deposit, capped by the coupon's max-discount and, when `limitToCommission` is on, by that booking's commission, and never above the deposit; the customer pays deposit − discount (`Payment.amount` / `paidTotal`), the venue balance stays price − full deposit, and the business share is still computed on the **full** deposit — e.g. deposit 100k, commission 10%, 20% coupon: customer pays 80k, business share 90k, platform net −10k. The subsidy is an append-only `referral_subsidy` ledger entry (−discount at payment); `FinanceData` gains `referralSubsidy` (positive net cost, can be 0 after reversals) and `platformNet` (= net commission − subsidy, may be negative), shown in admin finance; settlements still settle only `business_share`, with the per-business subsidy total reported separately. Refunds are computed on the amount actually paid (`paidTotal` base in `refundForBooking` when a coupon discount exists): a full refund (business cancellation or any 100% refund) reverses commission and share in full, reverses the subsidy entry, and **restores** the coupon to available; any retained amount (late cancel / no-show, including a 0% refund) keeps the coupon used, reverses the subsidy in full (no platform subsidy), and recomputes commission/business-share on the retained amount only. Coupons are reserved at booking creation (deposit bookings only, one per booking), consumed on successful payment, stay reserved across a failed payment attempt, and are restored if the booking is cancelled unpaid. Tests cover every money case: issuance thresholds/caps/eligibility/snapshots, discount caps incl. limit-to-commission, the 100k example, full vs partial vs zero refunds, no-show, coupon restore vs consume, settlement basis, and finance totals.
 
+## 2026-12-28 — Profile bottom nav removed; avatar menu contents
+
+- **D139 — No bottom navigation on the user profile page.** `/profile` is removed from the customer
+  tab-path set in `CustomerLayout`, so the customer bottom bar no longer renders on the user profile
+  page; this supersedes D110's "plain pill with no active tab" rendering on that page. `/profile/favorites`
+  keeps the bar as the Favorites tab destination. Profile remains a header destination (D110/D117).
+- **D140 — Avatar menu contents.** The signed-in avatar menu lists Profile, «موقعیت و آدرس من»
+  (`/profile/location`), «نظرات من» (`/profile/reviews`), «معرفی به دوستان» (`/profile/invite`), and
+  «پشتیبانی» (`/profile/support`), then a divider, then the theme switch; guests get login, the divider,
+  and the theme switch. Items reuse the Profile page routes (no duplicate pages) and close the menu on
+  selection. This supersedes the menu-content parts of D114-D117; the role switch stays in the header (D117).
+
 ## Earlier (Stage 1–2, before this document existed)
 
-- **Historical reference wording, superseded by D107:** the current Home hero has the headline on the
-  physical right and illustration on the physical left; the management
-  business card, income card and today's stats keep the reference's right-to-left order; the name is
-  «سر وقت» everywhere. Reason: reference wins where the brief and the images disagree; recorded in
-  rules.md §12.
-- Known trade-offs kept as-is for now (accent-button contrast, View Transitions/scroll-driven
-  fallbacks). See design-system.md §10 and open-questions.md.
+The two unnumbered Stage 1–2 notes that stood here were moved to `docs/archive/decisions-superseded.md` on 2026-12-28 (the first is superseded by D107; the trade-offs pointer to design-system.md §10 is preserved there).
