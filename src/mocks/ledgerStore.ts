@@ -3,10 +3,21 @@ import { relativeSeedBookings } from "./bookingFixtures";
 import { paymentLedgerEntries, refundLedgerEntries } from "@/lib/ledger";
 import type { Booking, LedgerEntry } from "@/types/models";
 
+function refundEntriesFor(booking: Booking): LedgerEntry[] {
+  const refund = booking.refundedAmount ?? 0;
+  if (refund > 0) return refundLedgerEntries(booking, refund, booking.createdAt);
+  // Terminal coupon bookings with a zero refund still need their adjustment
+  // entries (subsidy reversal + commission/share recomputed on retained).
+  if (booking.paidTotal > 0 && (booking.status === "cancelled" || booking.status === "no_show")) {
+    return refundLedgerEntries(booking, 0, booking.createdAt);
+  }
+  return [];
+}
+
 function ledgerForBookings(bookings: readonly Booking[]): LedgerEntry[] {
   return bookings.flatMap((booking) => [
     ...(booking.paidTotal > 0 ? paymentLedgerEntries(booking, booking.createdAt) : []),
-    ...(booking.refundedAmount ? refundLedgerEntries(booking, booking.refundedAmount, booking.createdAt) : []),
+    ...refundEntriesFor(booking),
   ]);
 }
 
@@ -42,7 +53,7 @@ export function ensureLedgerForBookings(bookings: readonly Booking[]): LedgerEnt
   for (const booking of bookings) {
     const candidates = [
       ...(booking.paidTotal > 0 ? paymentLedgerEntries(booking, booking.createdAt) : []),
-      ...(booking.refundedAmount ? refundLedgerEntries(booking, booking.refundedAmount, booking.createdAt) : []),
+      ...refundEntriesFor(booking),
     ];
     for (const item of candidates) {
       if (!ids.has(item.id)) {

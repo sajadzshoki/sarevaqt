@@ -690,6 +690,8 @@ export interface MyReferralCoupon {
   /** Actual Toman discount when this coupon is attached to a booking. */
   discountAmount?: number;
   usedBookingId?: string;
+  /** Set when a full-refund cancellation restored this coupon to available. */
+  restoredAt?: string;
 }
 
 export interface MyReferralInvite {
@@ -705,6 +707,8 @@ export interface MyReferralInvite {
   /** REF-2 progress: qualified invites toward the next coupon and my coupons. */
   rewardsEnabled: boolean;
   requiredInvites: number;
+  /** Coupon cap per user; the invite progress completes once this many coupons exist. */
+  maxCouponsPerUser: number;
   /** False for business-owning users, who never earn referral coupons (D138). */
   rewardsEligible: boolean;
   coupons: MyReferralCoupon[];

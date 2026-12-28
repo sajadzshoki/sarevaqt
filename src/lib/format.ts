@@ -30,7 +30,8 @@ const jalaliWeekdayFormat = new Intl.DateTimeFormat(`${LOCALE}-u-ca-persian`, {
 
 /** 1250000 → ۱٬۲۵۰٬۰۰۰ */
 export function formatNumber(value: number): string {
-  return integerFormat.format(value);
+  // Intl renders -0 as "−۰"; a zero amount must read plain "۰".
+  return integerFormat.format(value === 0 ? 0 : value);
 }
 
 /** Convert digits in an identifier or OTP without adding thousands separators. */

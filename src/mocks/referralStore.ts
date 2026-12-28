@@ -1,4 +1,5 @@
 import { readJson, writeJson } from "./store";
+import { shiftSeedIso } from "./bookingFixtures";
 import { scenarioNow } from "./scenario";
 import { listMockAccounts } from "./authAccounts";
 import { listBusinessDetails } from "./businessDirectory";
@@ -41,24 +42,24 @@ function seedRecords(directory: Map<string, ReferralOwner>): ReferralRecord[] {
     {
       id: "referral-seed-ali-1", code: codeFor("user", "customer-ali"),
       referrerKind: "user", referrerId: "customer-ali", inviteeUserId: "admin-customer-065",
-      status: "registered", createdAt: "2025-12-02T10:00:00+03:30",
+      status: "registered", createdAt: shiftSeedIso("2025-12-02T10:00:00+03:30"),
     },
     {
       id: "referral-seed-ali-2", code: codeFor("user", "customer-ali"),
       referrerKind: "user", referrerId: "customer-ali", inviteeUserId: "admin-customer-066",
-      status: "qualified", createdAt: "2025-12-04T10:00:00+03:30",
-      qualifiedAt: "2025-12-06T10:00:00+03:30", qualifyingBookingId: "booking-seed-ali-invitee",
+      status: "qualified", createdAt: shiftSeedIso("2025-12-04T10:00:00+03:30"),
+      qualifiedAt: shiftSeedIso("2025-12-06T10:00:00+03:30"), qualifyingBookingId: "booking-seed-ali-invitee",
     },
     {
       id: "referral-seed-aria-1", code: codeFor("business", "aria-beauty"),
       referrerKind: "business", referrerId: "aria-beauty", inviteeUserId: "admin-customer-067",
-      status: "registered", createdAt: "2025-12-03T10:00:00+03:30",
+      status: "registered", createdAt: shiftSeedIso("2025-12-03T10:00:00+03:30"),
     },
     {
       id: "referral-seed-aria-2", code: codeFor("business", "aria-beauty"),
       referrerKind: "business", referrerId: "aria-beauty", inviteeUserId: "admin-customer-068",
-      status: "qualified", createdAt: "2025-12-05T10:00:00+03:30",
-      qualifiedAt: "2025-12-07T10:00:00+03:30", qualifyingBookingId: "booking-seed-aria-invitee",
+      status: "qualified", createdAt: shiftSeedIso("2025-12-05T10:00:00+03:30"),
+      qualifiedAt: shiftSeedIso("2025-12-07T10:00:00+03:30"), qualifyingBookingId: "booking-seed-aria-invitee",
     },
   ];
 }
@@ -176,7 +177,7 @@ function seedCoupons(): ReferralCoupon[] {
     userId: "customer-ali",
     status: "available",
     terms: referralTermsFromSettings(referralSettingsFor(readPolicy())),
-    issuedAt: "2025-12-06T10:00:00+03:30",
+    issuedAt: shiftSeedIso("2025-12-06T10:00:00+03:30"),
   }];
 }
 

@@ -2,6 +2,7 @@ import usersJson from "./users.json";
 import { readJson, writeJson } from "./store";
 import { normalizePhone } from "@/lib/phone";
 import { scenarioNow } from "./scenario";
+import { shiftSeedIso } from "./bookingFixtures";
 import { deterministicReferralCode, isValidReferralCodeFormat, normalizeReferralCode } from "@/lib/referral";
 import { generatedUsers } from "./adminDataset";
 import type { AdminRolePreset, BusinessMode, Role, Session } from "@/types/models";
@@ -54,7 +55,9 @@ function withLegacyCreationTime(account: MockAccount, index: number): MockAccoun
 
 export function listMockAccounts(): MockAccount[] {
   const byId = new Map<string, MockAccount>();
-  for (const account of [...seedAccounts, ...generatedUsers(), ...savedAccounts()]) {
+  const shiftedSeeds = [...seedAccounts, ...generatedUsers()].map((account) =>
+    account.createdAt ? { ...account, createdAt: shiftSeedIso(account.createdAt) } : account);
+  for (const account of [...shiftedSeeds, ...savedAccounts()]) {
     const previous = byId.get(account.id);
     byId.set(account.id, account.createdAt || !previous?.createdAt
       ? account

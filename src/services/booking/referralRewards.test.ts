@@ -3,9 +3,9 @@ import { mockBookingService } from "./mock";
 import { mockReferralService } from "@/services/referrals/mock";
 import { mockBusinessManagementService } from "@/services/management/mock";
 import { readBookings, writeBookings, writePayments } from "@/mocks/bookingStore";
-import { appendLedgerEntries, readLedgerEntries } from "@/mocks/ledgerStore";
+import { appendLedgerEntries, ensureLedgerForBookings, readLedgerEntries } from "@/mocks/ledgerStore";
 import { readReferralCoupons, readReferralRecords, referralCodeForOwner } from "@/mocks/referralStore";
-import { readJson, writeJson } from "@/mocks/store";
+import { readJson, remove, writeJson } from "@/mocks/store";
 import { paymentLedgerEntries, refundLedgerEntries, summarizeLedger } from "@/lib/ledger";
 import { referralDiscountFor, referralSettingsFor } from "@/lib/referral";
 import type {
@@ -123,7 +123,7 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", storage);
   writeJson("session", ali);
   writeJson("now", "2025-12-10T09:41:00+03:30");
-  writeJson("ledger", []);
+  remove("ledger"); // no stored ledger → readLedgerEntries rebuilds from bookings
   writeJson("referrals", []);
   writeJson("referralCoupons", []);
   writeBookings([]);
@@ -526,5 +526,76 @@ describe("admin coupon projection (REF-2)", () => {
         discountAmount: 20000,
       }),
     ]);
+  });
+});
+
+describe("ledger rebuild for zero-refund coupon bookings", () => {
+  function seedTerminal(patch: Partial<Booking>): Booking {
+    const fixture = couponBooking({ refundedAmount: 0, ...patch });
+    writeBookings([fixture]);
+    remove("ledger"); // no stored ledger → readLedgerEntries rebuilds from bookings
+    return fixture;
+  }
+
+  it("ensureLedgerForBookings backfills adjustments for a cancelled coupon booking with refund 0", () => {
+    const fixture = seedTerminal({ status: "cancelled" });
+    const entries = ensureLedgerForBookings([fixture]);
+    const pairs = entries.map((entry) => [entry.type, entry.amount]);
+    expect(pairs).toContainEqual(["online_payment", 80000]);
+    expect(pairs).toContainEqual(["commission_reversal", 2000]);
+    expect(pairs).toContainEqual(["business_share", -18000]);
+    expect(pairs).toContainEqual(["referral_subsidy", 20000]);
+    expect(entries.some((entry) => entry.type === "refund")).toBe(false);
+    const summary = summarizeLedger(entries, "2025-12-13T09:00:00+03:30", "all");
+    expect(summary).toMatchObject({
+      commission: 8000,
+      referralSubsidy: 0,
+      netCommission: 8000,
+      businessShare: 72000,
+    });
+  });
+
+  it("readLedgerEntries rebuild (ledgerForBookings) does the same for a no-show coupon booking", () => {
+    seedTerminal({ status: "no_show" });
+    const entries = readLedgerEntries();
+    const pairs = entries.map((entry) => [entry.type, entry.amount]);
+    // Refund 0 on the paid 80000: commission recomputed on retained (8000),
+    // so 2000 is reversed and the 20000 subsidy is fully clawed back.
+    expect(pairs).toContainEqual(["commission_reversal", 2000]);
+    expect(pairs).toContainEqual(["referral_subsidy", 20000]);
+    expect(pairs).toContainEqual(["business_share", -18000]);
+    expect(summarizeLedger(entries, "2025-12-13T11:00:00+03:30", "all")).toMatchObject({
+      commission: 8000,
+      referralSubsidy: 0,
+      netCommission: 8000,
+      businessShare: 72000,
+    });
+  });
+
+  it("a non-coupon terminal booking with refund 0 gets payment entries only", () => {
+    const fixture = booking({ status: "cancelled", refundedAmount: 0 });
+    writeBookings([fixture]);
+    remove("ledger"); // no stored ledger → readLedgerEntries rebuilds from bookings
+    const entries = ensureLedgerForBookings([fixture]);
+    expect(entries.map((entry) => entry.type)).toEqual(["online_payment", "commission", "business_share"]);
+  });
+});
+
+describe("invite page coupon data (Part 1)", () => {
+  it("getMine exposes the coupon cap and restoredAt after a full-refund restore", async () => {
+    const fixture = couponBooking();
+    writeBookings([fixture]);
+    writeJson("referralCoupons", [coupon({ status: "used", usedBookingId: fixture.id, discountAmount: 20000 })]);
+    appendLedgerEntries(paymentLedgerEntries(fixture, "2025-12-01T12:00:00+03:30"));
+
+    writeJson("session", ali);
+    writeJson("now", "2025-12-13T09:00:00+03:30");
+    await mockBookingService.cancel(fixture.id, "customer");
+
+    const mine = await mockReferralService.getMine();
+    expect(mine.maxCouponsPerUser).toBe(1);
+    expect(mine.coupons).toHaveLength(1);
+    expect(mine.coupons[0]).toMatchObject({ status: "available" });
+    expect(Date.parse(mine.coupons[0].restoredAt ?? "")).toBe(Date.parse("2025-12-13T09:00:00+03:30"));
   });
 });

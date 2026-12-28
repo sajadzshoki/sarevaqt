@@ -1044,6 +1044,9 @@
     "couponTitle": "کوپن تخفیف بیعانه",
     "couponAvailable": "{percent}٪ تخفیف بیعانه",
     "couponUsed": "استفاده‌شده",
+    "couponReady": "آماده استفاده",
+    "couponRestored": "بازگردانده‌شده",
+    "progressComplete": "سقف دریافت کوپن تکمیل شد",
     "couponCap": "تا سقف {amount}",
     "rewardsOff": "پاداش معرفی در حال حاضر غیرفعال است.",
     "ownerNoReward": "کاربران دارای کسب‌وکار، پاداش معرفی دریافت نمی‌کنند."

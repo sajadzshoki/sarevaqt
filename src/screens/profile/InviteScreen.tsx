@@ -1,4 +1,4 @@
-import { IconCopy, IconGift, IconShare } from "@tabler/icons-react";
+import { IconCircleCheck, IconCopy, IconGift, IconShare } from "@tabler/icons-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/base/Button";
@@ -101,6 +101,10 @@ export function InviteScreen() {
     }
   };
 
+  const reachedMax = invite !== null
+    && invite.maxCouponsPerUser > 0
+    && invite.coupons.length >= invite.maxCouponsPerUser;
+
   return (
     <main className="flex flex-col px-4 pb-nav">
       <PageHeader title={t("referral.title")} onBack={() => navigate("/profile")} />
@@ -139,6 +143,11 @@ export function InviteScreen() {
               <p className="text-small text-text-muted">{t("referral.rewardsOff")}</p>
             ) : !invite.rewardsEligible ? (
               <p className="text-small text-text-muted">{t("referral.ownerNoReward")}</p>
+            ) : reachedMax ? (
+              <p role="status" className="flex items-center gap-2 text-body font-bold text-success">
+                <IconCircleCheck className="icon-md shrink-0" aria-hidden="true" />
+                {t("referral.progressComplete")}
+              </p>
             ) : (
               <>
                 <div
@@ -177,8 +186,10 @@ export function InviteScreen() {
                     </span>
                     {coupon.status === "used" ? (
                       <StatusBadge tone="info">{t("referral.couponUsed")}</StatusBadge>
+                    ) : coupon.restoredAt ? (
+                      <StatusBadge tone="warning">{t("referral.couponRestored")}</StatusBadge>
                     ) : (
-                      <StatusBadge tone="success">{t("referral.couponTitle")}</StatusBadge>
+                      <StatusBadge tone="success">{t("referral.couponReady")}</StatusBadge>
                     )}
                   </li>
                 ))}

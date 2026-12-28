@@ -94,6 +94,7 @@ export const mockReferralService: ReferralService = {
         issuedAt: coupon.issuedAt,
         discountAmount: coupon.discountAmount,
         usedBookingId: coupon.usedBookingId,
+        restoredAt: coupon.restoredAt,
       });
       const coupons = listCouponsForUser(userId).map(toCouponDto);
       return {
@@ -118,6 +119,7 @@ export const mockReferralService: ReferralService = {
         qualifiedCount: invitedRecords.filter((record) => record.status === "qualified").length,
         rewardsEnabled: settings.enabled,
         requiredInvites: settings.requiredInvites,
+        maxCouponsPerUser: settings.maxCouponsPerUser,
         rewardsEligible: !userOwnsAnyBusiness(userId),
         coupons,
         availableCoupon: coupons.find((coupon) => coupon.status === "available") ?? null,
