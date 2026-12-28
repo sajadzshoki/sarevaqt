@@ -16,6 +16,7 @@ import {
   type AdminDateRange,
 } from "@/components/admin/AdminPrimitives";
 import { DataTable, type AdminColumn } from "@/components/admin/DataTable";
+import { scenarioNow } from "@/mocks/scenario";
 import { AdminState } from "@/components/admin/AdminState";
 import { useAdminData } from "@/composables/useAdminData";
 import { t, type MessageKey } from "@/i18n";
@@ -131,7 +132,7 @@ export function AdminFinance() {
         <span className="hidden sm:inline">
           <AdminDateRangePicker
             value={{
-              from: from ? new Date(`${from}T12:00:00`) : new Date(Date.now() - 29 * 86_400_000),
+              from: from ? new Date(`${from}T12:00:00`) : new Date(scenarioNow().getTime() - 29 * 86_400_000),
               to: to ? new Date(`${to}T12:00:00`) : new Date(),
             }}
             onChange={(range: AdminDateRange) => setParam({ from: dayKey(range.from), to: dayKey(range.to) })}
@@ -140,8 +141,8 @@ export function AdminFinance() {
         {hasRange ? <AdminButton tone="ghost" size="sm" onClick={() => setParam({ from: null, to: null })}>{t("admin.finance.clearRange")}</AdminButton> : null}
       </div>}
     />
-    {hasRange ? <p className="text-xs text-[var(--admin-muted)]">
-      {t("admin.finance.rangeActive")}: {from ? formatJalaliDate(`${from}T12:00:00Z`) : "…"} تا {to ? formatJalaliDate(`${to}T12:00:00Z`) : "…"}
+    {hasRange ? <p className="text-xs text-admin-muted">
+      {t("admin.finance.rangeActive")}: {from ? formatJalaliDate(`${from}T12:00:00Z`) : "…"} {t("admin.finance.rangeTo")} {to ? formatJalaliDate(`${to}T12:00:00Z`) : "…"}
     </p> : null}
     <AdminTabs
       label={t("admin.finance.title")}
@@ -189,7 +190,7 @@ export function AdminFinance() {
             label: t("admin.common.date"),
             value: (row) => formatJalaliDate(row.createdAt),
             sortValue: (row) => row.createdAt,
-            render: (row) => <span>{formatJalaliDate(row.createdAt)}<span className="block text-[0.6875rem] text-[var(--admin-muted)]">{formatTime(row.createdAt)}</span></span>,
+            render: (row) => <span>{formatJalaliDate(row.createdAt)}<span className="block text-caption text-admin-muted">{formatTime(row.createdAt)}</span></span>,
           },
           { key: "business", label: t("admin.common.business"), value: (row) => row.businessName, render: (row) => <span className="font-bold">{row.businessName}</span> },
           {
@@ -202,7 +203,7 @@ export function AdminFinance() {
             key: "amount",
             label: t("admin.common.amount"),
             value: (row) => row.amount,
-            render: (row) => <span className={row.amount < 0 ? "font-bold text-[var(--admin-red)]" : "font-bold text-[var(--admin-green)]"} dir="ltr">
+            render: (row) => <span className={row.amount < 0 ? "font-bold text-admin-red" : "font-bold text-admin-green"} dir="ltr">
               {row.amount > 0 ? "+" : "−"}{formatNumber(Math.abs(row.amount))}
             </span>,
           },
@@ -219,7 +220,7 @@ export function AdminFinance() {
             key: "reference",
             label: t("admin.finance.reference"),
             value: (row) => row.bookingId ?? row.packageId ?? row.id,
-            render: (row) => <span className="font-mono text-[0.6875rem]" dir="ltr">{(row.bookingId ?? row.packageId ?? row.id).slice(-12)}</span>,
+            render: (row) => <span className="font-mono text-caption" dir="ltr">{(row.bookingId ?? row.packageId ?? row.id).slice(-12)}</span>,
             hideBelowXl: true,
           },
         ];
@@ -266,12 +267,12 @@ export function AdminFinance() {
               },
             ]}
             detail={(row) => <div className="flex flex-col gap-3 text-sm">
-              <p className="flex items-center justify-between"><span className="text-[var(--admin-muted)]">{t("admin.common.business")}</span><strong>{row.businessName}</strong></p>
-              <p className="flex items-center justify-between"><span className="text-[var(--admin-muted)]">{t("admin.finance.tabLedger")}</span><AdminBadge tone={ledgerTypeTones[row.type]}>{t(ledgerTypeMessages[row.type])}</AdminBadge></p>
-              <p className="flex items-center justify-between"><span className="text-[var(--admin-muted)]">{t("admin.common.amount")}</span><strong dir="ltr">{row.amount > 0 ? "+" : "−"}{formatNumber(Math.abs(row.amount))} تومان</strong></p>
-              <p className="flex items-center justify-between"><span className="text-[var(--admin-muted)]">{t("admin.common.status")}</span><AdminBadge tone={row.status === "settled" ? "success" : "warning"}>{t(row.status === "settled" ? "admin.finance.ledgerSettled" : "admin.finance.ledgerPending")}</AdminBadge></p>
-              <p className="flex items-center justify-between"><span className="text-[var(--admin-muted)]">{t("admin.common.date")}</span><span>{formatJalaliDate(row.createdAt)} · {formatTime(row.createdAt)}</span></p>
-              <p className="text-[0.6875rem] text-[var(--admin-muted)]" dir="ltr">{row.id}</p>
+              <p className="flex items-center justify-between"><span className="text-admin-muted">{t("admin.common.business")}</span><strong>{row.businessName}</strong></p>
+              <p className="flex items-center justify-between"><span className="text-admin-muted">{t("admin.finance.tabLedger")}</span><AdminBadge tone={ledgerTypeTones[row.type]}>{t(ledgerTypeMessages[row.type])}</AdminBadge></p>
+              <p className="flex items-center justify-between"><span className="text-admin-muted">{t("admin.common.amount")}</span><strong dir="ltr">{row.amount > 0 ? "+" : "−"}{formatNumber(Math.abs(row.amount))} {t("common.currency")}</strong></p>
+              <p className="flex items-center justify-between"><span className="text-admin-muted">{t("admin.common.status")}</span><AdminBadge tone={row.status === "settled" ? "success" : "warning"}>{t(row.status === "settled" ? "admin.finance.ledgerSettled" : "admin.finance.ledgerPending")}</AdminBadge></p>
+              <p className="flex items-center justify-between"><span className="text-admin-muted">{t("admin.common.date")}</span><span>{formatJalaliDate(row.createdAt)} · {formatTime(row.createdAt)}</span></p>
+              <p className="text-caption text-admin-muted" dir="ltr">{row.id}</p>
             </div>}
             detailTitle={(row) => `${t(ledgerTypeMessages[row.type])} · ${row.businessName}`}
           />;
@@ -291,12 +292,12 @@ export function AdminFinance() {
 
         return <div className="flex flex-col gap-5">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <AdminStatCard icon={IconWallet} label={t("admin.finance.onlinePayments")} value={total.onlinePayments} unit="تومان" tone="success" series={series((row) => row.onlinePayments)} onClick={() => setParam({ tab: "ledger" })} />
-            <AdminStatCard icon={IconPackage} label={t("admin.finance.packageSales")} value={total.packageSales} unit="تومان" tone="info" series={series((row) => row.packageSales)} onClick={() => setParam({ tab: "ledger" })} />
-            <AdminStatCard icon={IconPercentage} label={t("admin.finance.commission")} value={total.commission} unit="تومان" tone="warning" series={series((row) => row.commission)} onClick={() => setParam({ tab: "ledger" })} />
+            <AdminStatCard icon={IconWallet} label={t("admin.finance.onlinePayments")} value={total.onlinePayments} unit={t("common.currency")} tone="success" series={series((row) => row.onlinePayments)} onClick={() => setParam({ tab: "ledger" })} />
+            <AdminStatCard icon={IconPackage} label={t("admin.finance.packageSales")} value={total.packageSales} unit={t("common.currency")} tone="info" series={series((row) => row.packageSales)} onClick={() => setParam({ tab: "ledger" })} />
+            <AdminStatCard icon={IconPercentage} label={t("admin.finance.commission")} value={total.commission} unit={t("common.currency")} tone="warning" series={series((row) => row.commission)} onClick={() => setParam({ tab: "ledger" })} />
             <AdminStatCard icon={IconPercentage} label={t("admin.finance.netCommission")} value={total.netCommission} unit={t("common.currency")} tone="danger" series={series((row) => row.netCommission)} onClick={() => setParam({ tab: "ledger" })} />
-            <AdminStatCard icon={IconArrowBackUp} label={t("admin.finance.refunds")} value={total.refunds} unit="تومان" tone="danger" series={series((row) => row.refunds)} onClick={() => setParam({ tab: "ledger" })} />
-            <AdminStatCard icon={IconBuildingStore} label={t("admin.finance.businessShare")} value={total.businessShare} unit="تومان" tone="primary" series={series((row) => row.businessShare)} onClick={() => setParam({ tab: "ledger" })} />
+            <AdminStatCard icon={IconArrowBackUp} label={t("admin.finance.refunds")} value={total.refunds} unit={t("common.currency")} tone="danger" series={series((row) => row.refunds)} onClick={() => setParam({ tab: "ledger" })} />
+            <AdminStatCard icon={IconBuildingStore} label={t("admin.finance.businessShare")} value={total.businessShare} unit={t("common.currency")} tone="primary" series={series((row) => row.businessShare)} onClick={() => setParam({ tab: "ledger" })} />
           </div>
           <DataTable<BusinessRow>
             title={t("admin.finance.total")}
@@ -319,8 +320,8 @@ export function AdminFinance() {
                 [t("admin.finance.refunds"), row.finance.refunds],
                 [t("admin.finance.businessShare"), row.finance.businessShare],
               ].map(([label, value]) => <p key={String(label)} className="flex items-center justify-between text-xs">
-                <span className="text-[var(--admin-muted)]">{label}</span>
-                <strong>{formatNumber(Number(value))} تومان</strong>
+                <span className="text-admin-muted">{label}</span>
+                <strong>{formatNumber(Number(value))} {t("common.currency")}</strong>
               </p>)}
             </div>}
             detailTitle={(row) => row.businessName}

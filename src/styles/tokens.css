@@ -52,6 +52,21 @@
   --color-backdrop: #e4ddf9;
   --color-tool: rgba(22, 22, 30, 0.9);
   --color-tool-active: rgba(255, 255, 255, 0.2);
+
+  /* Admin palette: raw values live in admin.css (light/dark scopes). */
+  --color-admin-muted: var(--admin-muted);
+  --color-admin-line: var(--admin-line);
+  --color-admin-red: var(--admin-red);
+  --color-admin-soft: var(--admin-soft);
+  --color-admin-primary: var(--admin-primary);
+  --color-admin-primary-strong: var(--admin-primary-strong);
+  --color-admin-paper: var(--admin-paper);
+  --color-admin-green: var(--admin-green);
+  --color-admin-orange: var(--admin-orange);
+  --color-admin-blue: var(--admin-blue);
+  --color-admin-canvas: var(--admin-canvas);
+  --color-admin-orange-soft: color-mix(in srgb, var(--admin-orange) 14%, var(--admin-paper));
+  --color-admin-red-soft: color-mix(in srgb, var(--admin-red) 18%, var(--admin-paper));
   --color-on-tool: #ffffff;
 
   /* ---- Radius ---- */
@@ -544,6 +559,37 @@
   to {
     transform: translateY(var(--parallax-shift));
   }
+}
+
+/* Dense admin metrics: font-size only (line-height stays inherited, as with the previous arbitrary values). */
+@utility text-micro {
+  font-size: 0.625rem;
+}
+@utility text-caption {
+  font-size: 0.6875rem;
+}
+@utility text-compact {
+  font-size: 0.75rem;
+}
+@utility text-admin-title {
+  font-size: 1.35rem;
+}
+
+/* Admin layout widths and column templates (previously arbitrary values). */
+@utility admin-table-minw {
+  min-width: 44rem;
+}
+@utility dialog-width-gutter {
+  width: calc(100% - 2rem);
+}
+@utility admin-overview-grid {
+  grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+}
+@utility admin-form-grid {
+  grid-template-columns: 10rem 1fr;
+}
+@utility admin-side-grid {
+  grid-template-columns: 1fr 380px;
 }
 
 /* State changes: opacity and transforms, base duration. */

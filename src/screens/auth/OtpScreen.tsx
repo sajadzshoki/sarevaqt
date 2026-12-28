@@ -75,11 +75,12 @@ export function OtpScreen() {
     }
   }, [complete, requestId]);
 
+  const resendRunning = seconds > 0;
   useEffect(() => {
-    if (seconds <= 0) return;
+    if (!resendRunning) return;
     const timer = window.setInterval(() => setSeconds((current) => Math.max(0, current - 1)), 1000);
     return () => window.clearInterval(timer);
-  }, [seconds > 0]);
+  }, [resendRunning]);
 
   useEffect(() => {
     let active = true;

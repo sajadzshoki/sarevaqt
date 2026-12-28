@@ -78,7 +78,7 @@ function PolicyForm({ policy, onSaved }: { policy: PlatformPolicy; onSaved: () =
   };
 
   return <div className="flex flex-col gap-5">
-    <p className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-soft)] px-4 py-3 text-xs leading-6 text-[var(--admin-muted)]">
+    <p className="rounded-xl border border-admin-line bg-admin-soft px-4 py-3 text-xs leading-6 text-admin-muted">
       {t("admin.policy.newBookings")}
     </p>
     <Section title={t("admin.settings.cancellationSection")}>

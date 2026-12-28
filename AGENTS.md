@@ -6,6 +6,7 @@ Do not read [decisions.md](docs/decisions.md) or [features.md](docs/features.md)
 App: Persian RTL appointment booking; React 19 + TypeScript + Vite 7 + Tailwind 4; mock/API services.
 Scope: [features.md](docs/features.md); hard rules: [rules.md](docs/rules.md); architecture/data/booking: [architecture.md](docs/architecture.md), [data-model.md](docs/data-model.md), [booking-rules.md](docs/booking-rules.md).
 Run: npm ci; npm run dev (mock), npm run dev:api (API); checks: npx tsc --noEmit, npx eslint ., npx vitest run, npm run build:preview.
+Before every commit: full `eslint .` must pass with 0 errors; no rule disabling or `eslint-disable` comments without asking.
 Build/deploy: npm run build (API), npm run build:myket, npm run build:bazaar; Vercel uses build:preview; see handoff.
 Mock credentials are test-only; mock writes are localStorage. Never claim real API, payments, push, store, legal deployment or device verification.
 UI: typed t()/fa.json, tokens in src/styles/tokens.css, logical RTL classes, no direct JSON/fetch in screens, no animation library.

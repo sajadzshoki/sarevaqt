@@ -62,7 +62,7 @@ function CampaignEditor({ campaign, open, onOpenChange, onSaved }: {
           active: values.active,
         });
       } catch (reason) {
-        throw new Error(adminErrorMessage(reason));
+        throw new Error(adminErrorMessage(reason), { cause: reason });
       }
       showToast({ title: t("admin.common.saved"), tone: "success" });
       onSaved();
@@ -70,7 +70,7 @@ function CampaignEditor({ campaign, open, onOpenChange, onSaved }: {
   >{(values, patch, errors) => <div className="grid gap-4">
     <AdminTextInput label={t("admin.campaigns.formTitle")} value={values.title} onChange={(title) => patch({ title })} error={errors.title} required />
     <AdminTextInput label={t("admin.campaigns.limit")} type="number" min={1} value={values.limit} onChange={(limit) => patch({ limit })} error={errors.limit} required dir="ltr" />
-    <p className="text-xs leading-6 text-[var(--admin-muted)]">
+    <p className="text-xs leading-6 text-admin-muted">
       {t("admin.campaigns.firstN")} {t("admin.campaigns.oneRedemption")}
     </p>
     <AdminSwitch label={t(values.active ? "admin.campaigns.active" : "admin.campaigns.inactive")} checked={values.active} onChange={(active) => patch({ active })} />
@@ -102,7 +102,7 @@ function RedeemEditor({ campaign, users, open, onOpenChange, onSaved }: {
       try {
         await campaignService.redeem(campaign.id, values.customerId);
       } catch (reason) {
-        throw new Error(adminErrorMessage(reason));
+        throw new Error(adminErrorMessage(reason), { cause: reason });
       }
       showToast({ title: t("admin.campaigns.recorded"), tone: "success" });
       onSaved();
@@ -115,7 +115,7 @@ function RedeemEditor({ campaign, users, open, onOpenChange, onSaved }: {
       onChange={(customerId) => patch({ customerId: customerId ?? "" })}
       error={errors.customerId}
     />
-    {customers.length === 0 ? <p className="text-xs leading-6 text-[var(--admin-muted)]">{t("admin.campaigns.noCustomers")}</p> : null}
+    {customers.length === 0 ? <p className="text-xs leading-6 text-admin-muted">{t("admin.campaigns.noCustomers")}</p> : null}
   </div>}
   </AdminFormDrawer>;
 }
@@ -144,8 +144,8 @@ export function AdminCampaigns() {
           const percent = row.limit > 0 ? Math.min(100, Math.round((row.usedCount / row.limit) * 100)) : 0;
           return <span className="flex min-w-36 flex-col gap-1.5">
             <span>{formatNumber(row.usedCount)} · {t("admin.campaigns.remaining")}: {formatNumber(remaining)}</span>
-            <span className="h-1.5 overflow-hidden rounded-full bg-[var(--admin-soft)]">
-              <span className="block h-full rounded-full bg-[var(--admin-primary)]" style={{ width: `${percent}%` }} />
+            <span className="h-1.5 overflow-hidden rounded-full bg-admin-soft">
+              <span className="block h-full rounded-full bg-admin-primary" style={{ width: `${percent}%` }} />
             </span>
           </span>;
         },
@@ -172,7 +172,7 @@ export function AdminCampaigns() {
         description={t("admin.campaigns.description")}
         actions={<AdminButton onClick={() => openEditor()}><IconPlus className="icon-sm" />{t("admin.campaigns.new")}</AdminButton>}
       />
-      <p className="text-xs leading-6 text-[var(--admin-muted)]">{t("admin.campaigns.firstN")} {t("admin.campaigns.oneRedemption")}</p>
+      <p className="text-xs leading-6 text-admin-muted">{t("admin.campaigns.firstN")} {t("admin.campaigns.oneRedemption")}</p>
       <DataTable<Campaign>
         title={t("admin.campaigns.title")}
         rows={items}
