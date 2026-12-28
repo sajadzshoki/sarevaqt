@@ -5,6 +5,7 @@ import { Card } from "@/components/base/Card";
 import { StatusBadge } from "@/components/base/StatusBadge";
 import { t } from "@/i18n";
 import type { BusinessDetail } from "@/types/models";
+import businessPendingImage from "@/assets/media/empty-state/business-pending.png";
 
 /** Owner-only approval state; never render operational panels for a locked business. */
 export function BusinessApprovalStatus({ business }: { business: Pick<BusinessDetail, "id" | "name" | "status" | "rejectionReason"> }) {
@@ -22,6 +23,17 @@ export function BusinessApprovalStatus({ business }: { business: Pick<BusinessDe
           <p className="text-small text-text-muted">{t("frontend.business.approvalHint")}</p>
         </div>
       </div>
+      {status === "pending" ? (
+        <img
+          src={businessPendingImage}
+          alt=""
+          width={720}
+          height={480}
+          loading="lazy"
+          decoding="async"
+          className="h-auto w-full max-w-64 self-center"
+        />
+      ) : null}
       <StatusBadge tone={rejected ? "danger" : status === "approved" ? "success" : "info"} dot>
         {t(`manage.status.${status}`)}
       </StatusBadge>

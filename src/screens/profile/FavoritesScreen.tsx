@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { BusinessCard } from "@/components/base/BusinessCard";
 import { Button } from "@/components/base/Button";
 import { EmptyState } from "@/components/base/EmptyState";
+import favoritesEmptyImage from "@/assets/media/empty-state/favorites.png";
 import { ErrorState } from "@/components/base/ErrorState";
 import { Select } from "@/components/base/Select";
 import { Skeleton } from "@/components/base/Skeleton";
@@ -87,6 +88,7 @@ export function FavoritesScreen() {
         <ErrorState message={t("common.error")} retryLabel={t("common.retry")} onRetry={retry} />
       ) : filtered.length === 0 ? (
         <EmptyState
+          image={favoritesEmptyImage}
           message={t(modeFilter === "all" ? "profile.favorites.empty" : "profile.favorites.emptyFiltered")}
           action={
             modeFilter === "all" ? undefined : (
