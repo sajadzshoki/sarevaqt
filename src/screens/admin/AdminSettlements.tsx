@@ -17,6 +17,7 @@ import { AdminState } from "@/components/admin/AdminState";
 import { useAdminData } from "@/composables/useAdminData";
 import { t } from "@/i18n";
 import { formatJalaliDate, formatNumber } from "@/lib/format";
+import { formatCardNumber, formatIban } from "@/lib/payoutAccount";
 import { adminService } from "@/services";
 import type { SettlementData, SettlementHistoryItem } from "@/types/models";
 import { adminErrorMessage } from "./adminErrors";
@@ -107,7 +108,7 @@ export function AdminSettlements({ onChanged }: { onChanged?: () => void }) {
         key: "amount",
         label: t("admin.common.amount"),
         value: (row) => row.settlement.amount,
-        render: (row) => `${formatNumber(row.settlement.amount)} تومان`,
+        render: (row) => `${formatNumber(row.settlement.amount)} ${t("common.currency")}`,
       },
       {
         key: "bankReference",
@@ -129,7 +130,7 @@ export function AdminSettlements({ onChanged }: { onChanged?: () => void }) {
           <AdminBadge tone={row.status === "settled" ? "success" : "danger"} dot>
             {t(row.status === "settled" ? "frontend.settlement.settled" : "frontend.settlement.reversed")}
           </AdminBadge>
-          {row.reversal ? <span className="text-[0.6875rem] text-[var(--admin-muted)]">{row.reversal.reason}</span> : null}
+          {row.reversal ? <span className="text-caption text-admin-muted">{row.reversal.reason}</span> : null}
         </span>,
       },
     ];
@@ -148,11 +149,21 @@ export function AdminSettlements({ onChanged }: { onChanged?: () => void }) {
       {panel(t("frontend.settlement.eligible"), business ? (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-[var(--admin-muted)]">{t("frontend.settlement.eligibleTotal")}</p>
-            <AdminBadge tone="success">{formatNumber(business.eligibleTotal)} تومان</AdminBadge>
+            <p className="text-xs text-admin-muted">{t("frontend.settlement.eligibleTotal")}</p>
+            <AdminBadge tone="success">{formatNumber(business.eligibleTotal)} {t("common.currency")}</AdminBadge>
           </div>
+          {business.pendingRequest ? (
+            <p className="rounded-md bg-admin-soft px-3 py-2 text-xs leading-6 text-admin-muted">
+              {t("frontend.settlement.adminRequestNotice", {
+                amount: `${formatNumber(business.pendingRequest.amount)} ${t("common.currency")}`,
+                destination: business.pendingRequest.method === "card"
+                  ? formatCardNumber(business.pendingRequest.destination)
+                  : formatIban(business.pendingRequest.destination),
+              })}
+            </p>
+          ) : null}
           {groups.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[var(--admin-muted)]">{t("frontend.settlement.noEligible")}</p>
+            <p className="py-6 text-center text-xs text-admin-muted">{t("frontend.settlement.noEligible")}</p>
           ) : <div className="flex flex-col gap-2">
             <div>
               <AdminButton tone="soft" size="sm" onClick={() => setSelection({
@@ -166,29 +177,29 @@ export function AdminSettlements({ onChanged }: { onChanged?: () => void }) {
               const rows = business.eligibleRows.filter((row) => row.bookingId === bookingId);
               const amount = rows.reduce((sum, row) => sum + row.amount, 0);
               const checked = bookingIds.includes(bookingId);
-              return <label key={bookingId} className="flex cursor-pointer items-center gap-3 rounded-lg border border-[var(--admin-line)] px-3 py-2.5 hover:bg-[var(--admin-soft)]">
+              return <label key={bookingId} className="flex cursor-pointer items-center gap-3 rounded-lg border border-admin-line px-3 py-2.5 hover:bg-admin-soft">
                 <input
                   type="checkbox"
                   checked={checked}
                   onChange={() => toggleGroup(bookingId)}
-                  className="size-4 shrink-0 accent-[var(--admin-primary)]"
+                  className="size-4 shrink-0 accent-admin-primary"
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-bold">{t("frontend.settlement.bookingGroup", { id: bookingId })}</span>
-                  <span className="block text-[0.6875rem] text-[var(--admin-muted)]">
+                  <span className="block text-caption text-admin-muted">
                     {rows.map((row) => `${row.ledgerEntryId}: ${row.amount > 0 ? "+" : "−"}${formatNumber(Math.abs(row.amount))}`).join(" · ")}
                   </span>
                 </span>
                 <span className="shrink-0 text-xs font-extrabold">{formatNumber(amount)}</span>
               </label>;
             })}
-            <p className="text-sm font-extrabold">{t("frontend.settlement.eligibleTotal")}: {formatNumber(total)} تومان</p>
+            <p className="text-sm font-extrabold">{t("frontend.settlement.eligibleTotal")}: {formatNumber(total)} {t("common.currency")}</p>
           </div>}
         </div>
-      ) : <p className="py-6 text-center text-xs text-[var(--admin-muted)]">{t("admin.common.empty")}</p>)}
+      ) : <p className="py-6 text-center text-xs text-admin-muted">{t("admin.common.empty")}</p>)}
 
       {panel(t("frontend.settlement.title"), <div className="grid gap-4">
-        <p className="text-xs leading-6 text-[var(--admin-muted)]">{t("frontend.settlement.externalPayment")}</p>
+        <p className="text-xs leading-6 text-admin-muted">{t("frontend.settlement.externalPayment")}</p>
         <div className="grid gap-4 md:grid-cols-2">
           <AdminTextInput label={t("frontend.settlement.date")} type="date" value={date} onChange={setDate} required dir="ltr" />
           <AdminTextInput label={t("frontend.settlement.bankReference")} value={bankReference} onChange={setBankReference} required />

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import { useBackOrHome } from "@/lib/useBackOrHome";
 import { BusinessCard } from "@/components/base/BusinessCard";
 import { Button } from "@/components/base/Button";
 import { EmptyState } from "@/components/base/EmptyState";
@@ -20,6 +21,7 @@ import type { HomeData } from "@/types/models";
 /** Existing favorite cards, plus the new showcase online-booking filter. */
 export function FavoritesScreen() {
   const navigate = useNavigate();
+  const goBack = useBackOrHome();
   const { session } = useSession();
   const { favorites, toggle } = useFavorites();
   const [data, setData] = useState<HomeData | null>(null);
@@ -68,7 +70,7 @@ export function FavoritesScreen() {
   return (
     <>
     <main className="flex flex-col gap-4 px-4 pb-nav">
-      <PageHeader title={t("profile.favorites.title")} onBack={() => navigate("/profile")} />
+      <PageHeader title={t("profile.favorites.title")} onBack={goBack} />
       <Tabs
         label={t("profile.favorites.filterLabel")}
         items={[

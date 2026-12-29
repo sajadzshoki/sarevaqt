@@ -1,6 +1,7 @@
 import seedReviews from "./reviews.json";
 import businessCustomersJson from "./business-customers.json";
 import { readJson, writeJson } from "./store";
+import { shiftSeedIso } from "./bookingFixtures";
 import type { BusinessCustomer, ProfileReview } from "@/types/models";
 
 export type StoredReview = ProfileReview & {
@@ -9,8 +10,14 @@ export type StoredReview = ProfileReview & {
   customerAvatarUrl?: string;
 };
 
+const seedReviewById = new Map((seedReviews as StoredReview[]).map((review) => [review.id, review]));
+
 export function readStoredReviews(): StoredReview[] {
-  return readJson<StoredReview[]>("reviews", seedReviews as StoredReview[]);
+  const reviews = readJson<StoredReview[]>("reviews", seedReviews as StoredReview[]);
+  return reviews.map((review) => {
+    const seed = seedReviewById.get(review.id);
+    return seed ? { ...review, createdAt: shiftSeedIso(seed.createdAt) } : review;
+  });
 }
 
 export function writeStoredReviews(reviews: StoredReview[]): void {
@@ -36,7 +43,11 @@ export function writeReviewModeration(map: Record<string, ReviewModeration>): vo
 export function readBusinessCustomers(): BusinessCustomer[] {
   const stored = readJson<BusinessCustomer[]>("businessCustomers", []);
   const byId = new Map<string, BusinessCustomer>();
-  for (const customer of [...(businessCustomersJson as BusinessCustomer[]), ...stored]) {
+  const shiftedSeeds = (businessCustomersJson as BusinessCustomer[]).map((customer) => ({
+    ...customer,
+    createdAt: shiftSeedIso(customer.createdAt),
+  }));
+  for (const customer of [...shiftedSeeds, ...stored]) {
     byId.set(customer.id, customer);
   }
   return [...byId.values()];

@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
-export type StatusTone = "success" | "info" | "danger";
+export type StatusTone = "success" | "info" | "warning" | "danger";
 
 const toneClass: Record<StatusTone, string> = {
   success: "bg-success-bg text-success",
   info: "bg-info-bg text-info",
+  warning: "bg-warning-bg text-warning",
   danger: "bg-danger-bg text-danger",
 };
 

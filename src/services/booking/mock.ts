@@ -18,9 +18,18 @@ import {
   capableStaffForServices,
   commissionRateForBusiness,
   isBookableService,
+  paidDepositAmount,
   staffCanProvideServices,
   validateDepositConfiguration,
 } from "@/lib/booking";
+import { referralDiscountFor, referralSettingsFor } from "@/lib/referral";
+import {
+  attachCoupon,
+  readReferralCoupons,
+  releaseExpiredCheckoutCoupons,
+  restoreCouponForBooking,
+} from "@/mocks/referralStore";
+import { applyReferralBookingEffects } from "@/mocks/referralEffects";
 import type { Booking, BusinessDetail, Payment, Session, Service } from "@/types/models";
 import type { BookingService, CreateBookingInput, SlotRequest } from "../types";
 import { guestSession } from "../session/defaults";
@@ -126,7 +135,7 @@ const mockBookingServiceImpl: BookingService = {
     }
     const bookings = [...readBookings()];
     const serverTime = scenarioNow();
-    const booking = createBookingRecord({
+    let booking = createBookingRecord({
       id: nextBookingId(),
       business,
       services,
@@ -140,13 +149,39 @@ const mockBookingServiceImpl: BookingService = {
       commissionRate: commissionRateForBusiness(business, readPolicy()),
       paymentHoldMinutes: readPolicy().paymentHoldMinutes,
     });
+    // REF-2 (D138): at most one coupon per booking, deposit bookings only.
+    // The discount is recomputed server-side from the coupon's frozen terms;
+    // the booking keeps the full deposit as its business-share basis and the
+    // snapshot below freezes the terms for refunds and reporting.
+    if (input.referralCouponId) {
+      releaseExpiredCheckoutCoupons(serverTime);
+      if (!referralSettingsFor(readPolicy()).enabled || booking.depositAmount <= 0) {
+        throw new Error("booking:coupon_unavailable");
+      }
+      const coupon = readReferralCoupons().find((item) => item.id === input.referralCouponId);
+      if (!coupon || coupon.userId !== session.userId || coupon.status !== "available") {
+        throw new Error("booking:coupon_unavailable");
+      }
+      const discount = referralDiscountFor(booking.depositAmount, booking.commissionRate, coupon.terms);
+      try {
+        attachCoupon(coupon.id, session.userId, booking.id, discount, serverTime.toISOString());
+      } catch {
+        throw new Error("booking:coupon_unavailable");
+      }
+      booking = {
+        ...booking,
+        referralCouponId: coupon.id,
+        referralDiscountAmount: discount,
+        referralSnapshot: { ...coupon.terms },
+      };
+    }
     writeBookings([...bookings, booking]);
     invalidateBusinessCache();
     if (booking.depositAmount > 0) {
       const payment: Payment = {
         id: `payment-${booking.id}`,
         bookingId: booking.id,
-        amount: booking.depositAmount,
+        amount: paidDepositAmount(booking),
         kind: "deposit",
         status: "pending",
       };
@@ -175,7 +210,7 @@ const mockBookingServiceImpl: BookingService = {
     let updatedBooking: Booking = {
       ...booking,
       status: succeeded ? "confirmed" : "checkout",
-      paidTotal: succeeded ? booking.depositAmount : 0,
+      paidTotal: succeeded ? paidDepositAmount(booking) : 0,
       paymentExpiresAt: succeeded ? undefined : serverTime.toISOString(),
     };
     if (succeeded) {
@@ -202,7 +237,12 @@ const mockBookingServiceImpl: BookingService = {
     writePayments(payments.map((item) => item.id === payment.id ? updatedPayment : item));
     writeBookings(bookings.map((item) => item.id === booking.id ? updatedBooking : item));
     invalidateBusinessCache();
-    if (succeeded) appendLedgerEntries(paymentLedgerEntries(updatedBooking, paidAt ?? serverTime.toISOString()));
+    if (succeeded) {
+      appendLedgerEntries(paymentLedgerEntries(updatedBooking, paidAt ?? serverTime.toISOString()));
+    } else if (booking.referralCouponId) {
+      // REF-2: a failed payment never consumed the coupon.
+      restoreCouponForBooking(booking.id, serverTime.toISOString());
+    }
     return { payment: updatedPayment, booking: updatedBooking };
   },
 
@@ -232,6 +272,7 @@ const mockBookingServiceImpl: BookingService = {
     writeBookings(bookings.map((item) => item.id === booking.id ? updated : item));
     const ledger = refundLedgerEntries(updated, refundedAmount, serverTime.toISOString());
     appendLedgerEntries(ledger);
+    applyReferralBookingEffects(booking, updated, serverTime.toISOString());
     invalidateBusinessCache();
     return { booking: updated, refundedAmount, ledger };
   },

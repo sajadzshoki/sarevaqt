@@ -23,7 +23,11 @@ import type {
   FinancePeriod,
   AdminSettlementOverview,
   AdminActivityEntry,
+  FoundingInfo,
+  FoundingOverview,
+  PayoutMethod,
   SettlementData,
+  SettlementRequest,
   BookingAvailability,
   BookingSlot,
   CancellationResult,
@@ -44,6 +48,10 @@ import type {
   PlatformPolicy,
   ProfileReview,
   Province,
+  ReferralCouponStatus,
+  ReferralOwnerKind,
+  ReferralRecord,
+  ReferralStatus,
   Role,
   Session,
   StaffInvitation,
@@ -240,6 +248,10 @@ export interface BusinessManagementService {
   getFinance(businessId: string, period?: FinancePeriod): MaybePromise<FinanceData>;
   /** Owner/admin read-only settlement status and history; staff are forbidden. */
   getSettlements(businessId: string): MaybePromise<SettlementData>;
+  /** D143: owner submits a payout request (card or IBAN) for the eligible total. */
+  requestSettlement(businessId: string, input: SettlementRequestInput): MaybePromise<SettlementRequest>;
+  /** D144: the owner's founding state (rank/limit) or null when not a founder. */
+  getFoundingInfo(businessId: string): MaybePromise<FoundingInfo | null>;
 }
 
 export interface StaffInvitationService {
@@ -276,6 +288,8 @@ export interface CreateBookingInput {
   serviceId?: string;
   startsAt: string;
   staffId?: string;
+  /** REF-2: attach one available referral coupon to this deposit booking. */
+  referralCouponId?: string;
 }
 
 export interface BookingService {
@@ -463,6 +477,12 @@ export interface AdminFinanceOverview {
   rows: AdminFinanceRow[];
 }
 
+export interface SettlementRequestInput {
+  method: PayoutMethod;
+  /** Card digits or IBAN; normalized and validated by the service. */
+  destination: string;
+}
+
 export interface RecordSettlementInput {
   businessId: string;
   /** Selected complete booking groups; every eligible row in each group is required. */
@@ -576,6 +596,8 @@ export interface AdminService {
   getSettlements(): MaybePromise<AdminSettlementOverview>;
   recordSettlement(input: RecordSettlementInput): MaybePromise<AdminSettlementOverview>;
   reverseSettlement(input: ReverseSettlementInput): MaybePromise<AdminSettlementOverview>;
+  /** D144: founding usage per category for the settings screen. */
+  getFoundingStats(): MaybePromise<FoundingOverview>;
   getPolicy(): MaybePromise<PlatformPolicy>;
   updatePolicy(patch: Partial<PlatformPolicy>): MaybePromise<PlatformPolicy>;
 }
@@ -643,10 +665,132 @@ export interface AuthService {
     phone: string,
     role: OnboardingRole,
     businessMode?: BusinessMode,
+    /** Optional referral code from the login flow (?ref=); applied best-effort, never blocks onboarding (D137). */
+    referralCode?: string,
   ): MaybePromise<AuthResult>;
   requestPasswordOtp(phone: string): MaybePromise<OtpRequest>;
   setPassword(input: PasswordChangeInput): MaybePromise<void>;
   logout(): MaybePromise<void>;
+}
+
+export interface ReferralPreview {
+  valid: boolean;
+  referrerKind?: ReferralOwnerKind;
+  referrerName?: string;
+}
+
+export type ReferralApplyFailure = "invalid_code" | "self_referral" | "already_referred" | "too_late";
+
+export interface ReferralApplyResult {
+  ok: boolean;
+  reason?: ReferralApplyFailure;
+}
+
+export interface ReferralInvitee {
+  userId: string;
+  /** Display name only; phone numbers are never exposed here (D137). */
+  name: string;
+  status: ReferralStatus;
+  createdAt: string;
+  qualifiedAt?: string;
+}
+
+export interface MyReferralCoupon {
+  id: string;
+  status: ReferralCouponStatus;
+  /** Frozen discount terms from issuance (percent of deposit, optional Toman cap). */
+  discountPercent: number;
+  maxDiscountAmount: number | null;
+  limitToCommission: boolean;
+  issuedAt: string;
+  /** Actual Toman discount when this coupon is attached to a booking. */
+  discountAmount?: number;
+  usedBookingId?: string;
+  /** Set when a full-refund cancellation restored this coupon to available. */
+  restoredAt?: string;
+}
+
+export interface MyReferralInvite {
+  /** My own immutable code; empty only for guests without an account. */
+  code: string;
+  invited: ReferralInvitee[];
+  /** Who referred me (the record where I am the invitee), when a code was entered. */
+  referrer: { kind: ReferralOwnerKind; name: string; code: string } | null;
+  /** True while the signed-in user may still enter a code: never entered one and has no bookings yet. */
+  canEnterCode: boolean;
+  referralCount: number;
+  qualifiedCount: number;
+  /** REF-2 progress: qualified invites toward the next coupon and my coupons. */
+  rewardsEnabled: boolean;
+  requiredInvites: number;
+  /** Coupon cap per user; the invite progress completes once this many coupons exist. */
+  maxCouponsPerUser: number;
+  /** False for business-owning users, who never earn referral coupons (D138). */
+  rewardsEligible: boolean;
+  coupons: MyReferralCoupon[];
+  /** First available coupon for the checkout shortcut, if any. */
+  availableCoupon: MyReferralCoupon | null;
+}
+
+export interface AdminReferralCoupon {
+  id: string;
+  userId: string;
+  userName: string;
+  status: ReferralCouponStatus;
+  discountPercent: number;
+  maxDiscountAmount: number | null;
+  limitToCommission: boolean;
+  issuedAt: string;
+  usedBookingId?: string;
+  discountAmount?: number;
+  restoredAt?: string;
+}
+
+export interface AdminReferralCoupons {
+  coupons: AdminReferralCoupon[];
+  /** Positive total platform subsidy cost derived from append-only ledger entries. */
+  subsidyTotal: number;
+}
+
+export interface BusinessReferralInfo {
+  code: string;
+  referralCount: number;
+  qualifiedCount: number;
+}
+
+export interface AdminReferralRecord extends ReferralRecord {
+  referrerName: string;
+  inviteeName: string;
+}
+
+export interface AdminReferralFilters {
+  status?: ReferralStatus | "all";
+  referrerKind?: ReferralOwnerKind | "all";
+  query?: string;
+}
+
+export interface AdminReferralCount {
+  kind: ReferralOwnerKind;
+  id: string;
+  name: string;
+  code: string;
+  total: number;
+  qualified: number;
+}
+
+export interface ReferralService {
+  /** Format + existence check for inline hints; never throws for a bad code and never blocks login. */
+  previewCode(code: string): MaybePromise<ReferralPreview>;
+  /** Enter a code for the signed-in user (once, before their first booking, never their own). */
+  applyCode(code: string): MaybePromise<ReferralApplyResult>;
+  getMine(): MaybePromise<MyReferralInvite>;
+  /** Owner/admin projection for the business panel: the business code and how many customers it brought. */
+  getForBusiness(businessId: string): MaybePromise<BusinessReferralInfo>;
+  listAdmin(filters?: AdminReferralFilters): MaybePromise<AdminReferralRecord[]>;
+  /** Per-referrer totals for the admin counts table (users and businesses). */
+  listAdminCounts(): MaybePromise<AdminReferralCount[]>;
+  /** Admin coupon ledger projection (REF-2): every issued coupon plus the total subsidy cost. */
+  getAdminCoupons(): MaybePromise<AdminReferralCoupons>;
 }
 
 export interface CreateReviewInput {

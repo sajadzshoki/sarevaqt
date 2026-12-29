@@ -10,18 +10,31 @@ interface PhotoProps {
   imageClassName?: string;
   /** Above the fold or part of a shared transition: load at once and skip the fade-in. */
   eager?: boolean;
+  /**
+   * Bundled illustration shown contained (never cropped) when src is empty —
+   * e.g. the storefront placeholder for a business without any photo.
+   */
+  emptyImage?: string;
 }
 
 /**
  * A photo in a box that never changes size: the box holds a soft placeholder,
  * the image fades in over it when it has loaded. No layout shift.
  */
-export function Photo({ src, alt = "", className, imageClassName, eager = false }: PhotoProps) {
+export function Photo({ src, alt = "", className, imageClassName, eager = false, emptyImage }: PhotoProps) {
   const [loaded, setLoaded] = useState(eager);
   // Cached images are complete before React can attach onLoad.
   const checkComplete = useCallback((node: HTMLImageElement | null) => {
     if (node?.complete) setLoaded(true);
   }, []);
+
+  if (!src && emptyImage) {
+    return (
+      <span className={cn("grid place-items-center overflow-hidden bg-gradient-placeholder p-3", className)}>
+        <img src={emptyImage} alt={alt} loading="lazy" decoding="async" className="max-h-full w-auto max-w-full" />
+      </span>
+    );
+  }
 
   return (
     <span className={cn("block overflow-hidden bg-gradient-placeholder", className)}>

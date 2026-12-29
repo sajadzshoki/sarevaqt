@@ -14,11 +14,12 @@ import {
   IconMessageCircle,
   IconMoon,
   IconStar,
+  IconUsers,
   IconShieldCheck,
   IconX,
   type Icon,
 } from "@tabler/icons-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Avatar } from "@/components/base/Avatar";
 import { Button } from "@/components/base/Button";
@@ -36,6 +37,8 @@ import { useNotifications } from "@/composables/useNotifications";
 import { t, type MessageKey } from "@/i18n";
 import { formatNumber } from "@/lib/format";
 import { loginPath } from "@/lib/routes";
+import { useBackOrHome } from "@/lib/useBackOrHome";
+import { referralService } from "@/services";
 import type { Theme } from "@/lib/useTheme";
 
 const roleMessage: Record<string, MessageKey> = {
@@ -64,13 +67,29 @@ interface ProfileScreenProps {
 
 export function ProfileScreen({ theme, onToggleTheme }: ProfileScreenProps) {
   const navigate = useNavigate();
+  const goBack = useBackOrHome();
   const { session, update, logout } = useSession();
   const { favorites } = useFavorites();
   const { bookings, reviews, loading } = useAppointments();
   const { hasUnread } = useNotifications();
   const [error, setError] = useState("");
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [inviteCount, setInviteCount] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve(referralService.getMine())
+      .then((invite) => {
+        if (active) setInviteCount(invite.referralCount);
+      })
+      .catch(() => {
+        if (active) setInviteCount(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [name, setName] = useState(session.name ?? "");
   const [avatarUrl, setAvatarUrl] = useState(session.avatarUrl ?? null);
 
@@ -155,8 +174,8 @@ export function ProfileScreen({ theme, onToggleTheme }: ProfileScreenProps) {
 
   return (
     <>
-      <main className="flex flex-col gap-5 px-4 pb-nav">
-        <PageHeader title={t("profile.title")} />
+      <main className="flex flex-col gap-5 px-4 pb-6">
+        <PageHeader title={t("profile.title")} onBack={goBack} />
         <Card className="flex items-center gap-3 p-4">
           <Avatar
             src={session.avatarUrl}
@@ -203,6 +222,7 @@ export function ProfileScreen({ theme, onToggleTheme }: ProfileScreenProps) {
           {linkRow("/profile/reviews", IconStar, t("profile.activity.reviews"), reviewCount)}
           {linkRow("/profile/feedback", IconMessageCircle, t("feedback.title"), t("feedback.description"))}
           {session.role === "customer" ? linkRow("/profile/offers", IconGift, t("offers.title"), t("offers.description")) : null}
+          {linkRow("/profile/invite", IconUsers, t("profile.activity.invite"), inviteCount === null ? t("referral.subtitle") : t("profile.activity.inviteCount", { count: formatNumber(inviteCount) }))}
         </ProfileSection>
 
         <ProfileSection title={t("profile.account.title")}>

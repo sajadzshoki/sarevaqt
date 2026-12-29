@@ -2,6 +2,8 @@ import usersJson from "./users.json";
 import { readJson, writeJson } from "./store";
 import { normalizePhone } from "@/lib/phone";
 import { scenarioNow } from "./scenario";
+import { shiftSeedIso } from "./bookingFixtures";
+import { deterministicReferralCode, isValidReferralCodeFormat, normalizeReferralCode } from "@/lib/referral";
 import { generatedUsers } from "./adminDataset";
 import type { AdminRolePreset, BusinessMode, Role, Session } from "@/types/models";
 
@@ -23,6 +25,8 @@ export interface MockAccount {
   active?: boolean;
   /** Account creation time used by first-N campaign eligibility. */
   createdAt?: string;
+  /** Immutable 5-char referral code (REF-1); backfilled deterministically for seeds. */
+  referralCode?: string;
   /** Optional section permissions for restricted admins; legacy admins are full-access. */
   adminPermissions?: Record<string, "none" | "view" | "edit">;
   /** Role preset the permission map was saved from; undefined for legacy admins. */
@@ -51,13 +55,27 @@ function withLegacyCreationTime(account: MockAccount, index: number): MockAccoun
 
 export function listMockAccounts(): MockAccount[] {
   const byId = new Map<string, MockAccount>();
-  for (const account of [...seedAccounts, ...generatedUsers(), ...savedAccounts()]) {
+  const shiftedSeeds = [...seedAccounts, ...generatedUsers()].map((account) =>
+    account.createdAt ? { ...account, createdAt: shiftSeedIso(account.createdAt) } : account);
+  for (const account of [...shiftedSeeds, ...savedAccounts()]) {
     const previous = byId.get(account.id);
     byId.set(account.id, account.createdAt || !previous?.createdAt
       ? account
       : { ...account, createdAt: previous.createdAt });
   }
-  return [...byId.values()].map(withLegacyCreationTime);
+  const accounts = [...byId.values()].map(withLegacyCreationTime);
+  // REF-1 backfill: every account owns one stable code. Assignment runs in
+  // list order with a taken-set, so existing codes never move and a collision
+  // only salts the later deterministic candidate.
+  const taken = new Set<string>();
+  return accounts.map((account) => {
+    const existing = account.referralCode ? normalizeReferralCode(account.referralCode) : "";
+    const code = isValidReferralCodeFormat(existing) && !taken.has(existing)
+      ? existing
+      : deterministicReferralCode(`user:${account.id}`, taken);
+    taken.add(code);
+    return code === account.referralCode ? account : { ...account, referralCode: code };
+  });
 }
 
 export function findMockAccountByPhone(phone: string): MockAccount | undefined {

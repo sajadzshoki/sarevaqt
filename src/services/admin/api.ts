@@ -22,7 +22,7 @@ import type {
   RecordSettlementInput,
   ReverseSettlementInput,
 } from "../types";
-import type { AdminActivityEntry, AdminSettlementOverview, AdminUser, Category } from "@/types/models";
+import type { AdminActivityEntry, AdminSettlementOverview, AdminUser, Category, FoundingOverview } from "@/types/models";
 import type { NotificationItem } from "@/lib/notifications";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -176,6 +176,9 @@ export const apiAdminService: AdminService = {
       method: "POST",
       body: JSON.stringify({ reason: input.reason }),
     });
+  },
+  getFoundingStats(): Promise<FoundingOverview> {
+    return request("/admin/founding");
   },
   getPolicy(): Promise<PlatformPolicy> {
     return request("/admin/policy");

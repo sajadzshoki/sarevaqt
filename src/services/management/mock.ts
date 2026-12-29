@@ -1,10 +1,24 @@
 import { readPolicy } from "@/mocks/policyStore";
+import { foundingSettingsFor } from "@/lib/founding";
+import { foundingRecordFor } from "@/mocks/foundingStore";
 import { findBusinessDetail, listBusinessDetails } from "@/mocks/businessDirectory";
-import { readBookings, readPayments, withBookingMutationLock, writeBookings, writePayments } from "@/mocks/bookingStore";
+import { readBookings, withBookingMutationLock, writeBookings } from "@/mocks/bookingStore";
 import { readBusinessCustomers, writeBusinessCustomers } from "@/mocks/reviewStore";
 import { appendLedgerEntries, ensureLedgerForBookings } from "@/mocks/ledgerStore";
 import { refundLedgerEntries, summarizeLedger } from "@/lib/ledger";
+import { applyReferralBookingEffects } from "@/mocks/referralEffects";
 import { settlementDataForBusiness } from "../settlement/shared";
+import {
+  isValidCardNumber,
+  isValidIban,
+  normalizeCardNumber,
+  normalizeIban,
+} from "@/lib/payoutAccount";
+import {
+  pendingSettlementRequest,
+  readSettlementRequests,
+  writeSettlementRequests,
+} from "@/mocks/settlementStore";
 import { applyBookingTransition, createBookingRecord, nextBookingId } from "@/lib/bookingOperations";
 import { listMockAccounts, updateMockAccountProfile } from "@/mocks/authAccounts";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
@@ -33,9 +47,19 @@ import {
   validateDepositConfiguration,
 } from "@/lib/booking";
 import { invalidateBusinessCache } from "@/lib/businessCache";
+import { formatJalaliDayMonth, formatTime } from "@/lib/format";
+import { t } from "@/i18n";
+import { referralShareUrl } from "@/lib/referral";
+import { referralCodeForOwner } from "@/mocks/referralStore";
+import {
+  INVITE_SMS_RATE_LIMIT_MS,
+  appendSmsMessage,
+  lastManualBookingInviteAt,
+  manualBookingInviteSentTo,
+} from "@/mocks/smsStore";
 import { businessStatus, canBookBusiness } from "@/lib/businessStatus";
 import { invalidateHomeCache } from "@/lib/homeCache";
-import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, Payment, ScheduleBreak, ScheduleRule, Service, Session, Staff } from "@/types/models";
+import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, ScheduleBreak, ScheduleRule, Service, Session, Staff, SettlementRequest, FoundingInfo } from "@/types/models";
 import type {
   AddBusinessCustomerInput,
   BusinessManagementService,
@@ -471,6 +495,34 @@ function upsertCustomer(input: {
   return customer;
 }
 
+/**
+ * MANUAL-5 (D141): invite SMS for walk-in phones with no app account.
+ * Account holders are covered by the in-app booking notification instead.
+ * Sent at most once per phone per business and rate-limited to one invite
+ * per phone per 24h across businesses.
+ */
+function maybeSendManualBookingInvite(input: { business: BusinessDetail; phone: string; booking: Booking }): void {
+  if (accountForPhone(input.phone)) return;
+  if (manualBookingInviteSentTo(input.business.id, input.phone)) return;
+  const now = scenarioNow();
+  const last = lastManualBookingInviteAt(input.phone);
+  if (last && now.getTime() - Date.parse(last) < INVITE_SMS_RATE_LIMIT_MS) return;
+  const code = referralCodeForOwner("business", input.business.id);
+  appendSmsMessage({
+    id: `sms-${now.getTime()}-${input.booking.id}`,
+    kind: "manual_booking_invite",
+    phone: input.phone,
+    businessId: input.business.id,
+    body: t("manage.manual.inviteSms", {
+      business: input.business.name,
+      date: formatJalaliDayMonth(input.booking.startsAt),
+      time: formatTime(input.booking.startsAt),
+      link: code ? referralShareUrl(code) : "",
+    }),
+    createdAt: now.toISOString(),
+  });
+}
+
 function assertBookingMode(detail: BusinessDetail): void {
   if ((detail.mode ?? "booking") === "showcase") throw new Error("business:showcase_hidden");
 }
@@ -675,6 +727,7 @@ const mockBusinessManagementServiceImpl: BusinessManagementService = {
     if (status === "cancelled" || status === "no_show") {
       appendLedgerEntries(refundLedgerEntries(updated, updated.refundedAmount ?? 0, serverTime.toISOString()));
     }
+    applyReferralBookingEffects(booking, updated, serverTime.toISOString());
     invalidateBusinessCache();
     return updated;
   },
@@ -732,28 +785,38 @@ const mockBusinessManagementServiceImpl: BusinessManagementService = {
       commissionRate: commissionRateForBusiness(business, readPolicy()),
       paymentHoldMinutes: readPolicy().paymentHoldMinutes,
     });
-    writeBookings([...stored, booking]);
+    // D141: manual bookings carry no online payment, deposit or commission —
+    // they start confirmed with the full price due at the business. The slot
+    // check inside createBookingRecord is the save-time availability recheck.
+    const manualBooking: Booking = {
+      ...booking,
+      status: "confirmed",
+      depositAmount: 0,
+      paidTotal: 0,
+      balanceDueAtBusiness: booking.totalPrice,
+      commissionRate: 0,
+      paymentExpiresAt: undefined,
+      items: booking.items.map((item) => ({
+        ...item,
+        depositAmount: 0,
+        balanceDueAtBusiness: item.servicePrice,
+      })),
+    };
+    writeBookings([...stored, manualBooking]);
     invalidateBusinessCache();
-    if (booking.depositAmount > 0) {
-      const payment: Payment = {
-        id: `payment-${booking.id}`,
-        bookingId: booking.id,
-        amount: booking.depositAmount,
-        kind: "deposit",
-        status: "pending",
-      };
-      writePayments([...readPayments(), payment]);
-    }
     if (phone) {
       upsertCustomer({
         businessId,
         phone,
         name: customerName,
         customerId,
-        avatarUrl: booking.customerAvatarUrl,
+        avatarUrl: manualBooking.customerAvatarUrl,
       });
+      // MANUAL-5 (D141): the invite SMS is not optional — it always goes
+      // out when the phone has no app account (once/rate-limit rules inside).
+      maybeSendManualBookingInvite({ business, phone, booking: manualBooking });
     }
-    return booking;
+    return manualBooking;
   },
 
   async listCustomers(businessId: string): Promise<BusinessCustomer[]> {
@@ -808,6 +871,47 @@ const mockBusinessManagementServiceImpl: BusinessManagementService = {
     const bookings = readBookings().filter((booking) => booking.businessId === businessId);
     const entries = readScenario() === "empty" ? [] : ensureLedgerForBookings(bookings);
     return settlementDataForBusiness(detail, entries, bookings);
+  },
+
+  async getFoundingInfo(businessId: string): Promise<FoundingInfo | null> {
+    await ready();
+    const detail = ownedBusiness(businessId);
+    assertBookingMode(detail);
+    // D144: records are permanent — suspension/category edits never clear this.
+    const record = foundingRecordFor(detail.id);
+    if (!record) return null;
+    return {
+      rank: record.rank,
+      category: record.category,
+      limit: foundingSettingsFor(readPolicy()).limitPerCategory,
+    };
+  },
+
+  async requestSettlement(businessId: string, input: { method: "card" | "iban"; destination: string }): Promise<SettlementRequest> {
+    await ready();
+    const detail = ownedBusiness(businessId);
+    assertBookingMode(detail);
+    const destination = input.method === "card"
+      ? normalizeCardNumber(input.destination)
+      : normalizeIban(input.destination);
+    const valid = input.method === "card" ? isValidCardNumber(destination) : isValidIban(destination);
+    if (!valid) throw new Error("settlement:invalid_destination");
+    if (pendingSettlementRequest(businessId)) throw new Error("settlement:request_pending");
+    const bookings = readBookings().filter((booking) => booking.businessId === businessId);
+    const entries = readScenario() === "empty" ? [] : ensureLedgerForBookings(bookings);
+    const data = settlementDataForBusiness(detail, entries, bookings);
+    if (data.eligibleTotal <= 0) throw new Error("settlement:nothing_to_settle");
+    const request: SettlementRequest = {
+      id: `settlement-request-${Date.now()}`,
+      businessId,
+      method: input.method,
+      destination,
+      amount: data.eligibleTotal,
+      status: "pending",
+      createdAt: scenarioNow().toISOString(),
+    };
+    writeSettlementRequests([...readSettlementRequests(), request]);
+    return request;
   },
 };
 

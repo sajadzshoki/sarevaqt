@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useBackOrHome } from "@/lib/useBackOrHome";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
@@ -62,7 +62,7 @@ function OfferCard({
 }
 
 export function OffersScreen() {
-  const navigate = useNavigate();
+  const goBack = useBackOrHome();
   const [offers, setOffers] = useState<CampaignOffer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -104,7 +104,7 @@ export function OffersScreen() {
 
   return (
     <main className="flex flex-col gap-4 px-4 pb-nav">
-      <PageHeader title={t("offers.title")} onBack={() => navigate("/profile")} />
+      <PageHeader title={t("offers.title")} onBack={goBack} />
       {message ? <p role="status" className="text-small text-success">{message}</p> : null}
       {actionError ? <p role="alert" className="text-small text-danger">{actionError}</p> : null}
       {loading ? (

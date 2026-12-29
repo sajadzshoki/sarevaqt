@@ -1,15 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IconCheck, IconClock, IconUsers, IconX } from "@tabler/icons-react";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { DatePicker } from "@/components/base/DatePicker";
-import { Dialog } from "@/components/base/Dialog";
 import { EmptyState } from "@/components/base/EmptyState";
 import manageAppointmentsEmptyImage from "@/assets/media/empty-state/manage-appointments.png";
-import { Input } from "@/components/base/Input";
-import { Select } from "@/components/base/Select";
 import { StatTile } from "@/components/base/StatTile";
 import { StatusBadge } from "@/components/base/StatusBadge";
+import { MANUAL_BOOKING_CREATED_EVENT } from "@/components/management/ManualBookingSheet";
 import { ManagementPanel } from "@/components/management/ManagementPanel";
 import {
   bookingCustomerName,
@@ -18,9 +16,9 @@ import {
 } from "@/components/management/bookingPresentation";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
-import { canMarkNoShow, tehranDateTimeToIso } from "@/lib/bookingOperations";
+import { canMarkNoShow } from "@/lib/bookingOperations";
 import { canActOnBooking } from "@/lib/businessAccess";
-import { capableStaffForServices, dateFromTehranDayKey, isBookableService, tehranDayKey } from "@/lib/booking";
+import { dateFromTehranDayKey, tehranDayKey } from "@/lib/booking";
 import { formatJalaliDayMonth, formatNumber, formatTime } from "@/lib/format";
 import { businessManagementService } from "@/services";
 import type { Booking, BookingStatus, BusinessDetail } from "@/types/models";
@@ -34,116 +32,19 @@ function pickerKey(value: Date | null): string {
   return value ? tehranDayKey(value) : "";
 }
 
-function ManualBookingForm({
-  business,
-  open,
-  onOpenChange,
-  onCreated,
-}: {
-  business: BusinessDetail;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onCreated: () => void;
-}) {
-  const { session } = useSession();
-  const staffOnly = session.role === "staff";
-  const initialService = business.services.find(isBookableService);
-  const initialStaff = staffOnly && initialService
-    ? capableStaffForServices(business, [initialService])[0]
-    : undefined;
-  const [serviceId, setServiceId] = useState(initialService?.id ?? "");
-  const [staffId, setStaffId] = useState(staffOnly ? initialStaff?.id ?? "" : "any");
-  const [date, setDate] = useState(tehranDayKey(business.serverTime ?? new Date()));
-  const [time, setTime] = useState("10:00");
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const service = business.services.find((item) => item.id === serviceId);
-  const staff = capableStaffForServices(business, service ? [service] : []);
-
-  const changeService = (value: string) => {
-    setServiceId(value);
-    const nextService = business.services.find((item) => item.id === value);
-    const capable = capableStaffForServices(business, nextService ? [nextService] : []);
-    setStaffId(staffOnly ? capable[0]?.id ?? "" : "any");
-  };
-
-  const save = async () => {
-    setSaving(true);
-    setError("");
-    try {
-      const startsAt = tehranDateTimeToIso(date, time);
-      await businessManagementService.createManualBooking(business.id, {
-        customerName,
-        customerPhone: customerPhone.trim() || undefined,
-        serviceIds: serviceId ? [serviceId] : [],
-        startsAt,
-        staffId: staffId && staffId !== "any" ? staffId : undefined,
-      });
-      setCustomerName("");
-      setCustomerPhone("");
-      onCreated();
-    } catch (reason) {
-      const code = reason instanceof Error ? reason.message : "";
-      setError(code === "booking:slot_unavailable"
-        ? t("manage.panel.slotUnavailable")
-        : code === "booking:entitlement_limit"
-          ? t("manage.panel.entitlementLimit")
-          : t("appointments.actionError"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={t("manage.panel.manualBooking")} description={t("manage.panel.manualBookingDescription")}>
-      <div className="flex flex-col gap-3">
-        <Input label={t("manage.panel.customerName")} value={customerName} onChange={(event) => setCustomerName(event.target.value)} />
-        <Input
-          label={t("manage.panel.phoneOptional")}
-          value={customerPhone}
-          onChange={(event) => setCustomerPhone(event.target.value)}
-          dir="ltr"
-          helperText={t("manage.panel.manualBookingPhoneHint")}
-        />
-        <Select
-          label={t("manage.panel.service")}
-          value={serviceId || null}
-          options={business.services.filter(isBookableService).map((item) => ({ value: item.id, label: item.name }))}
-          onChange={changeService}
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <DatePicker label={t("manage.panel.date")} value={pickerDate(date)} onChange={(value) => setDate(pickerKey(value))} />
-          <Input label={t("manage.panel.startTime")} type="time" value={time} onChange={(event) => setTime(event.target.value)} />
-        </div>
-        <Select
-          label={t("manage.panel.staff")}
-          value={staffId || null}
-          options={[
-            ...(!staffOnly ? [{ value: "any", label: t("manage.panel.anyStaff") }] : []),
-            ...staff.map((item) => ({ value: item.id, label: item.name })),
-          ]}
-          onChange={setStaffId}
-        />
-        {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
-        <div className="flex gap-2">
-          <Button onClick={save} disabled={saving || !serviceId || !customerName.trim()}>
-            {saving ? t("common.loading") : t("manage.panel.manualBooking")}
-          </Button>
-          <Button variant="soft" onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
-        </div>
-      </div>
-    </Dialog>
-  );
-}
-
 function AppointmentsContent({ business, reload }: { business: BusinessDetail; reload: () => void }) {
   const { session } = useSession();
   const serverTime = business.serverTime ?? new Date().toISOString();
   const today = tehranDayKey(serverTime);
   const [date, setDate] = useState(today);
-  const [manualOpen, setManualOpen] = useState(false);
+
+  // The layout-level manual booking FAB (D141) announces new bookings so
+  // this list refreshes without leaving the page.
+  useEffect(() => {
+    const handler = () => reload();
+    window.addEventListener(MANUAL_BOOKING_CREATED_EVENT, handler);
+    return () => window.removeEventListener(MANUAL_BOOKING_CREATED_EVENT, handler);
+  }, [reload]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -181,7 +82,6 @@ function AppointmentsContent({ business, reload }: { business: BusinessDetail; r
             <DatePicker label={t("manage.panel.date")} value={pickerDate(date)} onChange={(value) => setDate(pickerKey(value))} clearable />
           </div>
           <Button variant="soft" size="sm" onClick={() => setDate("")}>{t("manage.panel.allDates")}</Button>
-          <Button size="sm" onClick={() => setManualOpen(true)}>{t("manage.panel.manualBooking")}</Button>
         </div>
         <Button variant="soft" size="sm" onClick={() => setDate(today)}>{t("manage.panel.today")}</Button>
       </Card>
@@ -221,16 +121,6 @@ function AppointmentsContent({ business, reload }: { business: BusinessDetail; r
           })}
         </ul>
       )}
-      <ManualBookingForm
-        business={business}
-        open={manualOpen}
-        onOpenChange={setManualOpen}
-        onCreated={() => {
-          setManualOpen(false);
-          setMessage(t("manage.panel.bookingCreated"));
-          reload();
-        }}
-      />
     </div>
   );
 }

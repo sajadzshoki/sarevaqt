@@ -5,6 +5,7 @@ import { BrandMark } from "./BrandMark";
 import { Button } from "./Button";
 import { FavoriteButton } from "./FavoriteButton";
 import { Photo } from "./Photo";
+import noBusinessPhotoImage from "@/assets/media/illustrations/no-business-photo.webp";
 
 interface BusinessCardProps {
   name: string;
@@ -57,7 +58,7 @@ export function BusinessCard({
       className="business-card-3d flex h-full w-full flex-col cursor-pointer overflow-hidden rounded-lg bg-gradient-card"
     >
       <div className={cn("relative business-card-photo", sharedCover && "vt-cover")}>
-        <Photo src={imageUrl} eager={sharedCover} className="size-full" />
+        <Photo src={imageUrl} eager={sharedCover} className="size-full" emptyImage={noBusinessPhotoImage} />
         {/* Same shade on every photo, so the rating reads the same on a bright salon and a dark gym. */}
         <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-photo" />
         <span

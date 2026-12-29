@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { IconCreditCardFilled, IconPackage, IconTrendingUp, IconWallet, IconX } from "@tabler/icons-react";
+import { IconCreditCardFilled, IconTrendingUp, IconWallet, IconX } from "@tabler/icons-react";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
@@ -22,6 +22,7 @@ const ledgerLabels: Record<LedgerEntry["type"], MessageKey> = {
   business_share: "manage.panel.businessShare",
   refund: "manage.panel.refund",
   package_sale: "manage.panel.packageSale",
+  referral_subsidy: "manage.panel.referralSubsidy",
 };
 
 function FinanceContent({ businessId }: { businessId: string }) {
@@ -60,7 +61,6 @@ function FinanceContent({ businessId }: { businessId: string }) {
         <>
           <div className="grid grid-cols-2 gap-2">
             <StatTile icon={IconCreditCardFilled} value={formatNumber(data.onlinePayments)} label={t("manage.panel.onlinePayments")} />
-            <StatTile icon={IconPackage} tone="info" value={formatNumber(data.packageSales ?? 0)} label={t("manage.panel.packageSales")} />
             <StatTile icon={IconTrendingUp} tone="info" value={formatNumber(data.commission)} label={t("manage.panel.commission")} />
             <StatTile icon={IconX} tone="danger" value={formatNumber(data.refunds)} label={t("manage.panel.refunds")} />
             <StatTile icon={IconWallet} tone="success" value={formatNumber(data.businessShare)} label={t("manage.panel.businessShare")} />

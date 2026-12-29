@@ -21,20 +21,12 @@ file with props only; all motion is CSS.
 
 ## 3. Structure
 
-```
-src/
-  styles/tokens.css      all design tokens (light + dark), keyframes, custom utilities
-  i18n/fa.json           every UI string;  i18n/index.ts exports t(key, params)
-  assets/media/**        images, addressed by the API-style path in the data
-  lib/                   format.ts (digits, money, Jalali), media, chart, motion, hooks
-  components/base/       shared components and UI-kit primitives (design-system.md §9, §11–§12)
-  components/dev/        lazy dev panel and `/dev/ui` gallery (never in API production)
-  components/<feature>/  feature components
-  screens/               current route screens (old pages/ notes are historical)
-  App.tsx                shell
-Current additions: layouts/ (app, auth, admin), services/<domain>/ (+ mock|api), mocks/,
-composables/, router/service guards in ProtectedLayout and services, types/
-```
+See [architecture.md](architecture.md) for the current folder map (layouts, `services/<domain>/`
+mock|api, `mocks/`, `composables/`, `screens/`, `components/`). Binding constraints: design tokens
+live only in `src/styles/tokens.css` (plus `src/styles/fonts.css`); every UI string is in
+`src/i18n/fa.json` behind typed `t()`; services own data — no direct JSON/fetch in screens; one
+component per file with props only; all motion is CSS. `src/assets/media/**` holds images addressed
+by the API-style path in the data.
 
 ## 4. Language and direction
 

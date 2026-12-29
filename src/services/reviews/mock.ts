@@ -4,6 +4,7 @@ import { readBookings } from "@/mocks/bookingStore";
 import { readBusinessMode } from "@/mocks/modeStore";
 import { readBusinessCustomers, readReviewModeration, readStoredReviews, writeStoredReviews, type StoredReview } from "@/mocks/reviewStore";
 import { readJson } from "@/mocks/store";
+import { shiftSeedIso } from "@/mocks/bookingFixtures";
 import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import { invalidateReviewCache } from "@/lib/reviewCache";
 import { normalizePhone } from "@/lib/phone";
@@ -11,7 +12,12 @@ import type { BusinessReview, ProfileReview, Session } from "@/types/models";
 import type { CreateReviewInput, ReviewService } from "../types";
 import { guestSession } from "../session/defaults";
 
-const publicReviews = businessReviewsJson as BusinessReview[];
+function publicReviews(): BusinessReview[] {
+  return (businessReviewsJson as BusinessReview[]).map((review) => ({
+    ...review,
+    createdAt: shiftSeedIso(review.createdAt),
+  }));
+}
 
 function currentSession(): Session {
   return readJson<Session>("session", guestSession());
@@ -65,7 +71,7 @@ function mine(): ProfileReview[] {
 function forBusiness(businessId: string): BusinessReview[] {
   if (readScenario() === "empty") return [];
   const moderation = readReviewModeration();
-  const visible = publicReviews
+  const visible = publicReviews()
     .filter((review) => review.businessId === businessId && !moderation[review.id]?.hidden)
     .map((review) => ({ ...review, hidden: undefined }));
   const keys = new Set(visible.map(reviewKey));

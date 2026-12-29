@@ -47,7 +47,7 @@ function BannerForm({ banner, onSaved }: { banner: HomeBanner; onSaved: () => vo
     }
   };
 
-  return <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
+  return <div className="grid gap-5 xl:admin-side-grid">
     <AdminPanel className="flex flex-col gap-4 p-5">
       <AdminPercentInput
         label={t("admin.banner.discountPercent")}
@@ -70,7 +70,7 @@ function BannerForm({ banner, onSaved }: { banner: HomeBanner; onSaved: () => vo
       </div>
     </AdminPanel>
     <div className="flex flex-col gap-3">
-      <h2 className="text-xs font-extrabold text-[var(--admin-muted)]">{t("admin.banner.preview")}</h2>
+      <h2 className="text-xs font-extrabold text-admin-muted">{t("admin.banner.preview")}</h2>
       {value.active ? <PromoBanner
         layout="stack"
         accentTitle
@@ -78,7 +78,7 @@ function BannerForm({ banner, onSaved }: { banner: HomeBanner; onSaved: () => vo
         subtitle={value.subtitle}
         imageUrl={mediaUrl(value.imageUrl)}
         action={<Button variant="accent" size="sm" disabled>{t("home.promo.action")}</Button>}
-      /> : <p className="rounded-xl border border-dashed border-[var(--admin-line)] p-8 text-center text-xs leading-6 text-[var(--admin-muted)]">
+      /> : <p className="rounded-xl border border-dashed border-admin-line p-8 text-center text-xs leading-6 text-admin-muted">
         {t("admin.banner.description")}
       </p>}
     </div>

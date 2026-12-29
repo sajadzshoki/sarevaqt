@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useLocation } from "react-router";
 import { Button } from "@/components/base/Button";
 import { Dialog } from "@/components/base/Dialog";
@@ -17,9 +17,11 @@ export function CitySelectionGate() {
   const [cityId, setCityId] = useState(session.cityId || "tehran");
   const [dismissed, setDismissed] = useState(false);
 
-  useEffect(() => {
+  const [prevSessionCityId, setPrevSessionCityId] = useState(session.cityId);
+  if (session.cityId !== prevSessionCityId) {
+    setPrevSessionCityId(session.cityId);
     if (session.cityId) setCityId(session.cityId);
-  }, [session.cityId]);
+  }
 
   if (!session.phone || session.citySelected || dismissed
     || location.pathname.startsWith("/admin") || location.pathname.startsWith("/auth")) return null;

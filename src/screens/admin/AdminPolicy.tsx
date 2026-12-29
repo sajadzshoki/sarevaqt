@@ -1,5 +1,5 @@
 import { IconDeviceFloppy } from "@tabler/icons-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   AdminButton,
   AdminPageHeader,
@@ -16,7 +16,7 @@ import { AdminState } from "@/components/admin/AdminState";
 import { useAdminData } from "@/composables/useAdminData";
 import { t } from "@/i18n";
 import { adminService } from "@/services";
-import type { PlatformPolicy } from "@/types/models";
+import type { FoundingOverview, PlatformPolicy } from "@/types/models";
 import { adminErrorMessage } from "./adminErrors";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -24,6 +24,29 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     <h2 className="text-sm font-extrabold">{title}</h2>
     {children}
   </AdminPanel>;
+}
+
+/** Per-category founding usage (D144); saved settings drive the numbers. */
+function FoundingStats() {
+  const [overview, setOverview] = useState<FoundingOverview | null>(null);
+  useEffect(() => {
+    let active = true;
+    Promise.resolve(adminService.getFoundingStats())
+      .then((value) => { if (active) setOverview(value); })
+      .catch(() => { if (active) setOverview(null); });
+    return () => { active = false; };
+  }, []);
+  if (!overview || overview.categories.length === 0) return null;
+  return <div className="grid gap-2 md:grid-cols-2">
+    {overview.categories.map((row) => (
+      <div key={row.category} className="flex items-center justify-between gap-3 rounded-xl border border-admin-line bg-admin-soft px-4 py-3 text-xs">
+        <span className="font-bold">{row.category}</span>
+        <span className="text-admin-muted">
+          {t("admin.policy.foundingUsed")}: {row.used} · {t("admin.policy.foundingRemaining")}: {row.remaining}
+        </span>
+      </div>
+    ))}
+  </div>;
 }
 
 function PolicyForm({ policy, onSaved }: { policy: PlatformPolicy; onSaved: () => void }) {
@@ -49,6 +72,23 @@ function PolicyForm({ policy, onSaved }: { policy: PlatformPolicy; onSaved: () =
     if (value.depositMinFixed < 0 || value.depositMaxFixed < value.depositMinFixed) {
       nextErrors.depositMaxFixed = t("admin.policy.fixedMax");
     }
+    if (value.referralDiscountPercent !== undefined
+      && (!Number.isFinite(value.referralDiscountPercent) || value.referralDiscountPercent < 0 || value.referralDiscountPercent > 100)) {
+      nextErrors.referralDiscountPercent = t("admin.policy.title");
+    }
+    if (!Number.isInteger(value.referralRequiredInvites ?? 2) || (value.referralRequiredInvites ?? 2) < 1 || (value.referralRequiredInvites ?? 2) > 100) {
+      nextErrors.referralRequiredInvites = t("admin.policy.title");
+    }
+    if (!Number.isInteger(value.referralMaxCouponsPerUser ?? 1) || (value.referralMaxCouponsPerUser ?? 1) < 0 || (value.referralMaxCouponsPerUser ?? 1) > 100) {
+      nextErrors.referralMaxCouponsPerUser = t("admin.policy.title");
+    }
+    if (value.referralMaxDiscountAmount != null
+      && (!Number.isInteger(value.referralMaxDiscountAmount) || value.referralMaxDiscountAmount < 0)) {
+      nextErrors.referralMaxDiscountAmount = t("admin.policy.title");
+    }
+    if (!Number.isInteger(value.foundingLimitPerCategory ?? 100) || (value.foundingLimitPerCategory ?? 100) < 1 || (value.foundingLimitPerCategory ?? 100) > 10000) {
+      nextErrors.foundingLimitPerCategory = t("admin.policy.title");
+    }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
     setSaving(true);
@@ -64,7 +104,7 @@ function PolicyForm({ policy, onSaved }: { policy: PlatformPolicy; onSaved: () =
   };
 
   return <div className="flex flex-col gap-5">
-    <p className="rounded-xl border border-[var(--admin-line)] bg-[var(--admin-soft)] px-4 py-3 text-xs leading-6 text-[var(--admin-muted)]">
+    <p className="rounded-xl border border-admin-line bg-admin-soft px-4 py-3 text-xs leading-6 text-admin-muted">
       {t("admin.policy.newBookings")}
     </p>
     <Section title={t("admin.settings.cancellationSection")}>
@@ -111,6 +151,74 @@ function PolicyForm({ policy, onSaved }: { policy: PlatformPolicy; onSaved: () =
         checked={value.businessDocumentRequired}
         onChange={(next) => patch({ businessDocumentRequired: next })}
       />
+    </Section>
+    <Section title={t("admin.policy.referralSection")}>
+      <div className="grid gap-4 md:grid-cols-2">
+        <AdminSwitch
+          label={t("admin.policy.referralEnabled")}
+          checked={value.referralRewardsEnabled ?? true}
+          onChange={(next) => patch({ referralRewardsEnabled: next })}
+        />
+        <AdminSwitch
+          label={t("admin.policy.referralLimitToCommission")}
+          checked={value.referralLimitToCommission ?? false}
+          onChange={(next) => patch({ referralLimitToCommission: next })}
+        />
+        <AdminPercentInput
+          label={t("admin.policy.referralDiscountPercent")}
+          value={value.referralDiscountPercent ?? 20}
+          onChange={(next) => patch({ referralDiscountPercent: next })}
+          error={errors.referralDiscountPercent}
+        />
+        <AdminMoneyInput
+          label={t("admin.policy.referralMaxDiscount")}
+          hint={t("admin.policy.referralMaxDiscountHint")}
+          value={value.referralMaxDiscountAmount ?? 0}
+          onChange={(next) => patch({ referralMaxDiscountAmount: next > 0 ? next : null })}
+          error={errors.referralMaxDiscountAmount}
+        />
+        <AdminTextInput
+          label={t("admin.policy.referralRequiredInvites")}
+          type="number"
+          min={1}
+          max={100}
+          value={value.referralRequiredInvites ?? 2}
+          onChange={(next) => patch({ referralRequiredInvites: Number(next) })}
+          error={errors.referralRequiredInvites}
+          dir="ltr"
+        />
+        <AdminTextInput
+          label={t("admin.policy.referralMaxCoupons")}
+          type="number"
+          min={0}
+          max={100}
+          value={value.referralMaxCouponsPerUser ?? 1}
+          onChange={(next) => patch({ referralMaxCouponsPerUser: Number(next) })}
+          error={errors.referralMaxCouponsPerUser}
+          dir="ltr"
+        />
+      </div>
+    </Section>
+    <Section title={t("admin.policy.foundingSection")}>
+      <div className="grid gap-4 md:grid-cols-2">
+        <AdminSwitch
+          label={t("admin.policy.foundingEnabled")}
+          checked={value.foundingEnabled ?? true}
+          onChange={(next) => patch({ foundingEnabled: next })}
+        />
+        <AdminTextInput
+          label={t("admin.policy.foundingLimit")}
+          type="number"
+          min={1}
+          max={10000}
+          value={value.foundingLimitPerCategory ?? 100}
+          onChange={(next) => patch({ foundingLimitPerCategory: Number(next) })}
+          error={errors.foundingLimitPerCategory}
+          hint={t("admin.policy.foundingHint")}
+          dir="ltr"
+        />
+      </div>
+      <FoundingStats />
     </Section>
     <div>
       <AdminButton onClick={() => void save()} disabled={saving}>

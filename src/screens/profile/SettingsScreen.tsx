@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { useBackOrHome } from "@/lib/useBackOrHome";
 import { OtpCodeInput } from "@/components/auth/OtpCodeInput";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
@@ -14,7 +14,7 @@ import { formatDigits } from "@/lib/format";
 const emptyDigits = () => ["", "", "", ""];
 
 export function SettingsScreen() {
-  const navigate = useNavigate();
+  const goBack = useBackOrHome();
   const { session, update } = useSession();
   const [digits, setDigits] = useState<string[]>(emptyDigits);
   const [requestId, setRequestId] = useState("");
@@ -98,7 +98,7 @@ export function SettingsScreen() {
 
   return (
     <main className="flex flex-col gap-5 px-4 pb-nav">
-      <PageHeader title={t("profile.settings.title")} onBack={() => navigate("/profile")} />
+      <PageHeader title={t("profile.settings.title")} onBack={goBack} />
       <Card className="flex flex-col gap-4 p-4">
         <div>
           <h2 className="text-section text-text">{t("profile.settings.passwordTitle")}</h2>

@@ -22,7 +22,7 @@ import { DataTable, type AdminColumn, type AdminRowAction } from "@/components/a
 import { BrandMark } from "@/components/base/BrandMark";
 import { AdminState } from "@/components/admin/AdminState";
 import { useAdminData } from "@/composables/useAdminData";
-import { t } from "@/i18n";
+import { t, type MessageKey } from "@/i18n";
 import { adminDayKey, adminDayShift, adminRange } from "@/lib/adminReporting";
 import { formatJalaliDate, formatNumber } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
@@ -42,11 +42,11 @@ import type {
 import { BusinessDetailView } from "./BusinessDetail";
 import { BusinessFormDrawer } from "./BusinessForms";
 
-const statusNames: Record<BusinessStatus, string> = {
-  pending: "در انتظار تأیید",
-  approved: "تأیید شده",
-  rejected: "رد شده",
-  suspended: "تعلیق شده",
+const statusNames: Record<BusinessStatus, MessageKey> = {
+  pending: "admin.businesses.statusPending",
+  approved: "admin.businesses.statusApproved",
+  rejected: "admin.businesses.statusRejected",
+  suspended: "admin.businesses.statusSuspended",
 };
 const statusTones: Record<BusinessStatus, AdminTone> = {
   pending: "warning",
@@ -114,7 +114,7 @@ function BusinessesContent({ businesses, users, bookings, categories, locations,
   const runConfirm = async () => {
     if (!confirm) return;
     if (confirm.kind === "reject" && !reason.trim()) {
-      showToast({ title: "دلیل رد کسب‌وکار الزامی است.", tone: "danger" });
+      showToast({ title: t("admin.businesses.rejectionReasonRequired"), tone: "danger" });
       return;
     }
     setSubmitting(true);
@@ -125,9 +125,9 @@ function BusinessesContent({ businesses, users, bookings, categories, locations,
         ...(status === "rejected" ? { rejectionReason: reason.trim() } : {}),
       });
       setConfirm(undefined);
-      reloadWithToast("تغییر وضعیت ذخیره شد؛ اطلاع‌رسانی به صاحب کسب‌وکار ثبت شد.");
+      reloadWithToast(t("admin.businesses.statusSaved"));
     } catch (cause) {
-      showToast({ title: cause instanceof Error ? cause.message : "عملیات انجام نشد.", tone: "danger" });
+      showToast({ title: cause instanceof Error ? cause.message : t("admin.businesses.operationFailed"), tone: "danger" });
     } finally {
       setSubmitting(false);
     }
@@ -135,15 +135,15 @@ function BusinessesContent({ businesses, users, bookings, categories, locations,
   const bulkApprove = async (selectedRows: BusinessDetail[]) => {
     const pending = selectedRows.filter((business) => statusOf(business) === "pending");
     if (!pending.length) {
-      showToast({ title: "تنها کسب‌وکارهای در انتظار تأیید را می‌توان دسته‌ای تأیید کرد.", tone: "info" });
+      showToast({ title: t("admin.businesses.bulkApprovePendingOnly"), tone: "info" });
       return;
     }
     setSubmitting(true);
     try {
       for (const business of pending) await adminService.updateBusiness(business.id, { status: "approved" });
-      reloadWithToast(`${formatNumber(pending.length)} کسب‌وکار تأیید شد.`);
+      reloadWithToast(t("admin.businesses.bulkApproved", { count: formatNumber(pending.length) }));
     } catch (cause) {
-      showToast({ title: cause instanceof Error ? cause.message : "عملیات دسته‌ای انجام نشد.", tone: "danger" });
+      showToast({ title: cause instanceof Error ? cause.message : t("admin.businesses.bulkOperationFailed"), tone: "danger" });
     } finally {
       setSubmitting(false);
     }
@@ -151,17 +151,17 @@ function BusinessesContent({ businesses, users, bookings, categories, locations,
   const actionsFor = (business: BusinessDetail): AdminRowAction<BusinessDetail>[] => {
     const status = statusOf(business);
     const actions: AdminRowAction<BusinessDetail>[] = [
-      { label: "ویرایش کامل", icon: IconEdit, run: () => openEdit(business) },
+      { label: t("admin.businesses.editFull"), icon: IconEdit, run: () => openEdit(business) },
     ];
     if (status === "pending") {
       actions.push(
-        { label: "تأیید کسب‌وکار", icon: IconCircleCheck, run: () => openConfirm("approve", business) },
-        { label: "رد با دلیل", icon: IconShieldX, danger: true, run: () => openConfirm("reject", business) },
+        { label: t("admin.businesses.approveBusiness"), icon: IconCircleCheck, run: () => openConfirm("approve", business) },
+        { label: t("admin.businesses.rejectWithReason"), icon: IconShieldX, danger: true, run: () => openConfirm("reject", business) },
       );
     }
     if (status === "approved" || status === "suspended") {
       actions.push({
-        label: status === "approved" ? "تعلیق کسب‌وکار" : "لغو تعلیق و تأیید",
+        label: status === "approved" ? t("admin.businesses.suspendBusiness") : t("admin.businesses.unsuspendApprove"),
         icon: status === "approved" ? IconShieldX : IconCircleCheck,
         danger: status === "approved",
         run: () => openConfirm(status === "approved" ? "suspend" : "approve", business),
@@ -172,53 +172,54 @@ function BusinessesContent({ businesses, users, bookings, categories, locations,
   const columns: AdminColumn<BusinessDetail>[] = [
     {
       key: "name",
-      label: "کسب‌وکار",
+      label: t("admin.common.business"),
       value: (business) => business.name,
       render: (business) => {
         const owner = users.find((user) => user.id === business.ownerId);
         return <div className="flex min-w-44 items-center gap-2.5">
-          <img src={mediaUrl(business.gallery.coverUrl)} alt="" className="hidden size-10 shrink-0 rounded-lg border border-[var(--admin-line)] object-cover sm:block" />
+          <img src={mediaUrl(business.gallery.coverUrl)} alt="" className="hidden size-10 shrink-0 rounded-lg border border-admin-line object-cover sm:block" />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <p className="min-w-0 truncate text-xs font-bold">{business.name}</p>
               <BrandMark src={business.logoUrl} size="sm" className="size-6 shrink-0 border border-border shadow-none" />
+              {business.foundingRank != null ? <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-micro font-bold text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">{t("admin.common.foundingFilter")} #{business.foundingRank}</span> : null}
             </div>
-            <p className="mt-0.5 truncate text-[0.625rem] text-[var(--admin-muted)]">{business.category} · {owner?.name ?? business.ownerId ?? "صاحب نامشخص"}</p>
+            <p className="mt-0.5 truncate text-micro text-admin-muted">{business.category} · {owner?.name ?? business.ownerId ?? t("admin.businesses.unknownOwner")}</p>
           </div>
         </div>;
       },
     },
     {
       key: "city",
-      label: "موقعیت",
+      label: t("admin.businesses.locationShort"),
       value: (business) => locations.cities.find((city) => city.id === business.cityId)?.name ?? business.cityId ?? "",
       render: (business) => {
         const city = locations.cities.find((item) => item.id === business.cityId);
         const province = locations.provinces.find((item) => item.id === business.provinceId);
-        return <div><p>{city?.name ?? business.cityId ?? "—"}</p><p className="mt-0.5 text-[0.625rem] text-[var(--admin-muted)]">{province?.name ?? ""}</p></div>;
+        return <div><p>{city?.name ?? business.cityId ?? "—"}</p><p className="mt-0.5 text-micro text-admin-muted">{province?.name ?? ""}</p></div>;
       },
     },
     {
       key: "status",
-      label: "وضعیت",
+      label: t("admin.common.status"),
       value: (business) => statusOf(business),
-      render: (business) => <div className="space-y-1"><AdminBadge tone={statusTones[statusOf(business)]} dot>{statusNames[statusOf(business)]}</AdminBadge>{statusOf(business) === "rejected" && business.rejectionReason ? <p className="max-w-40 truncate text-[0.625rem] text-[var(--admin-red)]" title={business.rejectionReason}>{business.rejectionReason}</p> : null}</div>,
+      render: (business) => <div className="space-y-1"><AdminBadge tone={statusTones[statusOf(business)]} dot>{t(statusNames[statusOf(business)])}</AdminBadge>{statusOf(business) === "rejected" && business.rejectionReason ? <p className="max-w-40 truncate text-micro text-admin-red" title={business.rejectionReason}>{business.rejectionReason}</p> : null}</div>,
     },
     {
       key: "mode",
-      label: "نوع حضور",
+      label: t("admin.businesses.presenceType"),
       value: (business) => business.mode ?? "booking",
-      render: (business) => business.mode === "showcase" ? "ویترین" : "رزرو آنلاین",
+      render: (business) => business.mode === "showcase" ? t("admin.businesses.showcase") : t("admin.businesses.onlineBooking"),
     },
     {
       key: "stats",
-      label: "آمار",
+      label: t("admin.businesses.statsLabel"),
       value: (business) => (bookingCounts.get(business.id) ?? 0) + business.reviewCount,
-      render: (business) => <div className="flex gap-3 text-[0.625rem] text-[var(--admin-muted)]"><span>{formatNumber(bookingCounts.get(business.id) ?? 0)} نوبت</span><span>{formatNumber(business.reviewCount)} نظر</span></div>,
+      render: (business) => <div className="flex gap-3 text-micro text-admin-muted"><span>{t("admin.businesses.bookingsCount", { count: formatNumber(bookingCounts.get(business.id) ?? 0) })}</span><span>{t("admin.businesses.reviewsCount", { count: formatNumber(business.reviewCount) })}</span></div>,
     },
     {
       key: "created",
-      label: "تاریخ ثبت",
+      label: t("admin.businesses.registeredAt"),
       value: (business) => business.createdAt ?? "",
       render: (business) => business.createdAt ? formatJalaliDate(business.createdAt) : "—",
     },
@@ -228,32 +229,33 @@ function BusinessesContent({ businesses, users, bookings, categories, locations,
   const rejected = businesses.filter((business) => statusOf(business) === "rejected");
 
   const stats = [
-    { label: "کل کسب‌وکارها", value: businesses.length, icon: IconBuildingStore, tone: "primary" as const, series: activitySeries(businesses), path: "/admin/businesses" },
-    { label: "در انتظار تأیید", value: pending.length, icon: IconClock, tone: "warning" as const, series: activitySeries(pending), path: "/admin/businesses?status=pending" },
-    { label: "تأیید شده", value: approved.length, icon: IconCircleCheck, tone: "success" as const, series: activitySeries(approved), path: "/admin/businesses?status=approved" },
-    { label: "نیازمند توجه", value: pending.length + rejected.length, icon: IconShieldX, tone: "danger" as const, series: activitySeries([...pending, ...rejected]), path: "/admin/businesses?status=rejected" },
+    { label: t("admin.businesses.totalBusinesses"), value: businesses.length, icon: IconBuildingStore, tone: "primary" as const, series: activitySeries(businesses), path: "/admin/businesses" },
+    { label: t("admin.businesses.statusPending"), value: pending.length, icon: IconClock, tone: "warning" as const, series: activitySeries(pending), path: "/admin/businesses?status=pending" },
+    { label: t("admin.businesses.statusApproved"), value: approved.length, icon: IconCircleCheck, tone: "success" as const, series: activitySeries(approved), path: "/admin/businesses?status=approved" },
+    { label: t("admin.businesses.needsAttention"), value: pending.length + rejected.length, icon: IconShieldX, tone: "danger" as const, series: activitySeries([...pending, ...rejected]), path: "/admin/businesses?status=rejected" },
   ];
   return <div id="admin-businesses" className="flex flex-col gap-5">
     <AdminPageHeader
-      breadcrumb={["پنل مدیریت", "کسب‌وکارها"]}
-      title="مدیریت کسب‌وکارها"
-      description="تأیید، ویرایش، مشاهده جزئیات و مدیریت وضعیت کسب‌وکارها"
-      actions={<><AdminButton tone="ghost" size="sm" onClick={reload}><IconRefresh className="icon-sm" />به‌روزرسانی</AdminButton><AdminButton onClick={openCreate}><IconPlus className="icon-sm" />ایجاد کسب‌وکار</AdminButton></>}
+      breadcrumb={[t("admin.overview.panel"), t("admin.sections.businesses")]}
+      title={t("admin.businesses.businessesTitle")}
+      description={t("admin.businesses.businessesDescription")}
+      actions={<><AdminButton tone="ghost" size="sm" onClick={reload}><IconRefresh className="icon-sm" />{t("admin.businesses.refresh")}</AdminButton><AdminButton onClick={openCreate}><IconPlus className="icon-sm" />{t("admin.businesses.createBusiness")}</AdminButton></>}
     />
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{stats.map((stat) => <AdminStatCard key={stat.label} icon={stat.icon} label={stat.label} value={stat.value} series={stat.series} tone={stat.tone} onClick={() => navigate(stat.path)} />)}</div>
     <DataTable<BusinessDetail>
-      title="لیست کسب‌وکارها"
+      title={t("admin.businesses.businessesList")}
       rows={businesses}
       columns={columns}
       pageSize={10}
       mobileCards
       search={(business) => `${business.name} ${business.category} ${business.address} ${users.find((user) => user.id === business.ownerId)?.name ?? ""}`}
       filters={[
-        { key: "status", label: "وضعیت", value: (business) => statusOf(business), options: [{ value: "pending", label: statusNames.pending }, { value: "approved", label: statusNames.approved }, { value: "rejected", label: statusNames.rejected }, { value: "suspended", label: statusNames.suspended }] },
-        { key: "category", label: "دسته‌بندی", value: (business) => business.category, options: categoryNames.map((name) => ({ value: name, label: name })) },
+        { key: "status", label: t("admin.common.status"), value: (business) => statusOf(business), options: [{ value: "pending", label: t(statusNames.pending) }, { value: "approved", label: t(statusNames.approved) }, { value: "rejected", label: t(statusNames.rejected) }, { value: "suspended", label: t(statusNames.suspended) }] },
+        { key: "category", label: t("admin.businesses.category"), value: (business) => business.category, options: categoryNames.map((name) => ({ value: name, label: name })) },
+        { key: "founding", label: t("admin.common.foundingFilter"), value: (business) => business.foundingRank != null ? "yes" : "no", options: [{ value: "yes", label: t("admin.common.foundingFilter") }] },
       ]}
       actions={actionsFor}
-      bulkActions={() => [{ label: "تأیید انتخاب‌شده‌ها", icon: IconCircleCheck, run: (rows) => { void bulkApprove(rows); } }]}
+      bulkActions={() => [{ label: t("admin.businesses.approveSelected"), icon: IconCircleCheck, run: (rows) => { void bulkApprove(rows); } }]}
       detail={(business) => <BusinessDetailView
         business={business}
         users={users}
@@ -274,19 +276,19 @@ function BusinessesContent({ businesses, users, bookings, categories, locations,
       categoryNames={categoryNames}
       locations={locations}
       policy={policy}
-      onSaved={async () => { setFormOpen(false); reloadWithToast(editing ? "تغییرات کسب‌وکار ذخیره شد." : "کسب‌وکار جدید تأیید و ایجاد شد."); }}
+      onSaved={async () => { setFormOpen(false); reloadWithToast(editing ? t("admin.businesses.businessSaved") : t("admin.businesses.businessCreated")); }}
     />
     <AdminConfirmDialog
       open={Boolean(confirm)}
       onOpenChange={(open) => { if (!open) setConfirm(undefined); }}
-      title={confirm?.kind === "approve" ? "تأیید کسب‌وکار" : confirm?.kind === "reject" ? "رد کسب‌وکار" : "تعلیق کسب‌وکار"}
+      title={confirm?.kind === "approve" ? t("admin.businesses.approveBusiness") : confirm?.kind === "reject" ? t("admin.businesses.rejectBusiness") : t("admin.businesses.suspendBusiness")}
       description={confirm ? `«${confirm.business.name}»` : ""}
-      confirmLabel={confirm?.kind === "approve" ? "تأیید" : confirm?.kind === "reject" ? "رد با دلیل" : "تعلیق"}
+      confirmLabel={confirm?.kind === "approve" ? t("admin.common.confirm") : confirm?.kind === "reject" ? t("admin.businesses.rejectWithReason") : t("admin.businesses.suspendAction")}
       danger={confirm?.kind === "reject" || confirm?.kind === "suspend"}
       busy={submitting}
       onConfirm={() => { void runConfirm(); }}
     >
-      {confirm?.kind === "reject" ? <label className="mt-4 grid gap-2 text-xs font-bold">دلیل رد<textarea autoFocus value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className="admin-field font-normal" placeholder={t("admin.businesses.rejectionReasonPlaceholder")} /></label> : <p className="mt-3 text-xs leading-6 text-[var(--admin-muted)]">این تصمیم ثبت و به صاحب کسب‌وکار اطلاع‌رسانی می‌شود.</p>}
+      {confirm?.kind === "reject" ? <label className="mt-4 grid gap-2 text-xs font-bold">{t("admin.businesses.rejectionReasonLabel")}<textarea autoFocus value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className="admin-field font-normal" placeholder={t("admin.businesses.rejectionReasonPlaceholder")} /></label> : <p className="mt-3 text-xs leading-6 text-admin-muted">{t("admin.businesses.decisionRecorded")}</p>}
     </AdminConfirmDialog>
   </div>;
 }

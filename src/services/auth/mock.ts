@@ -11,6 +11,36 @@ import { invalidateHomeCache } from "@/lib/homeCache";
 import type { BusinessMode, OnboardingRole, Session } from "@/types/models";
 import type { AdminLoginInput, AuthResult, AuthService, MaybePromise, OtpRequest, PasswordChangeInput } from "../types";
 import { guestSession } from "../session/defaults";
+import { applyReferralCodeForUser, newUniqueReferralCode } from "@/mocks/referralStore";
+import { readBookings, writeBookings } from "@/mocks/bookingStore";
+import { readBusinessCustomers, writeBusinessCustomers } from "@/mocks/reviewStore";
+
+
+/**
+ * MANUAL-6 (D141): bookings a business recorded by phone before this person
+ * had an account link to the freshly verified account (and the business's
+ * customer record follows). Runs after any referral-code application; the
+ * referral `too_late` rule counts online bookings only, so linked manual
+ * bookings never block a code.
+ */
+function linkManualBookingsToAccount(phone: string, userId: string): void {
+  const normalized = normalizePhone(phone);
+  const bookings = readBookings();
+  const linked = bookings.map((booking) =>
+    booking.source === "manual"
+    && booking.customerPhone
+    && normalizePhone(booking.customerPhone) === normalized
+    && booking.customerId !== userId
+      ? { ...booking, customerId: userId }
+      : booking);
+  if (linked.some((booking, index) => booking !== bookings[index])) writeBookings(linked);
+  const customers = readBusinessCustomers();
+  const updated = customers.map((customer) =>
+    normalizePhone(customer.phone) === normalized && customer.customerId !== userId
+      ? { ...customer, customerId: userId }
+      : customer);
+  if (updated.some((customer, index) => customer !== customers[index])) writeBusinessCustomers(updated);
+}
 
 const OTP_CODE = "1234";
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -44,6 +74,7 @@ function sessionFor(account: MockAccount): Session {
     lat: account.lat ?? null,
     lng: account.lng ?? null,
     passwordSet: Boolean(account.password),
+    referralCode: account.referralCode,
     businessId: account.businessId ?? null,
     businessMode: account.businessId
       ? readBusinessMode(account.businessId, account.businessMode ?? "booking")
@@ -135,17 +166,26 @@ export const mockAuthService: AuthService = {
     phone: string,
     role: OnboardingRole,
     businessMode?: BusinessMode,
+    referralCode?: string,
   ): MaybePromise<AuthResult> {
     return withScenario(() => {
       const normalized = normalizePhone(phone);
       if (!isValidPhone(normalized)) throw new Error("auth: invalid_phone");
       const existing = findMockAccountByPhone(normalized);
-      if (existing) return result(existing);
+      if (existing) {
+        // Login-flow code for an existing account: apply best-effort under the
+        // same rules (once, before first booking); failure never blocks login.
+        if (referralCode) applyReferralCodeForUser(existing.id, referralCode);
+        linkManualBookingsToAccount(normalized, existing.id);
+        return result(existing);
+      }
       const account: MockAccount = {
         id: `user-${Date.now()}`,
         phone: normalized,
         role,
         name: "",
+        // REF-1: every new account gets its own immutable code at creation.
+        referralCode: newUniqueReferralCode(),
         cityId: "tehran",
         citySelected: false,
         // BIZ-1 creates a real owner business on the next step; never reuse a seeded business.
@@ -154,6 +194,8 @@ export const mockAuthService: AuthService = {
         createdAt: scenarioNow().toISOString(),
       };
       saveMockAccount(account);
+      if (referralCode) applyReferralCodeForUser(account.id, referralCode);
+      linkManualBookingsToAccount(normalized, account.id);
       if (role === "business" && account.businessId) {
         writeBusinessMode(account.businessId, account.businessMode ?? "booking");
         invalidateHomeCache();

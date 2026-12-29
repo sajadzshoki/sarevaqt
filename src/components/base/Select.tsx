@@ -1,6 +1,7 @@
 import * as Popover from "@radix-ui/react-popover";
 import { IconCheck, IconChevronDown, IconSearch } from "@tabler/icons-react";
 import {
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -53,6 +54,7 @@ export function Select({
 }: SelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [keyboard, setKeyboard] = useState({ inset: 0, height: 0 });
   const generatedId = useId();
   const triggerId = `${generatedId}-trigger`;
   const listboxId = `${generatedId}-listbox`;
@@ -78,8 +80,34 @@ export function Select({
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
-    if (!nextOpen) setQuery("");
+    if (!nextOpen) {
+      setQuery("");
+      setKeyboard({ inset: 0, height: 0 });
+    }
   };
+
+  useEffect(() => {
+    if (!open) return;
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const update = () => {
+      const inset = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
+      const height = Math.round(viewport.height);
+      setKeyboard((current) =>
+        current.inset === inset && current.height === height ? current : { inset, height },
+      );
+    };
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+    };
+  }, [open]);
+
+  // Browser chrome shifts the visual viewport by a few dozen px; a real
+  // on-screen keyboard is far taller, so smaller deltas are not a keyboard.
+  const keyboardInset = keyboard.inset >= 100 ? keyboard.inset : 0;
 
   const focusOption = (direction: 1 | -1 | "first" | "last") => {
     const buttons = Array.from(
@@ -100,6 +128,19 @@ export function Select({
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       focusOption(event.key === "ArrowDown" ? "first" : "last");
+    }
+  };
+
+  const handleListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Option buttons handle their own arrows; only react when the panel
+    // itself (not a child option) has focus.
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "ArrowDown" || event.key === "Home") {
+      event.preventDefault();
+      focusOption("first");
+    } else if (event.key === "ArrowUp" || event.key === "End") {
+      event.preventDefault();
+      focusOption("last");
     }
   };
 
@@ -149,9 +190,26 @@ export function Select({
             className={cn("ui-popover-content p-2", contentClassName)}
             align="start"
             sideOffset={4}
+            style={
+              keyboardInset > 0
+                ? {
+                    maxHeight: `${Math.max(keyboard.height - 96, 160)}px`,
+                    transform: `translateY(-${keyboardInset}px)`,
+                  }
+                : undefined
+            }
             onOpenAutoFocus={(event) => {
               event.preventDefault();
-              searchRef.current?.focus();
+              // Touch: focusing the search input would pop the keyboard over
+              // the list, so land on the listbox panel instead (screen
+              // readers and arrow keys still work from there). The keyboard
+              // opens only when the user taps the search field. Desktop
+              // keeps the immediate search focus.
+              if (window.matchMedia("(pointer: coarse)").matches) {
+                listRef.current?.focus({ preventScroll: true });
+              } else {
+                searchRef.current?.focus();
+              }
             }}
           >
             <div className="relative mb-2">
@@ -175,6 +233,8 @@ export function Select({
               id={listboxId}
               role="listbox"
               aria-label={label}
+              tabIndex={-1}
+              onKeyDown={handleListKeyDown}
               className="flex flex-col gap-1"
             >
               {filtered.length > 0 ? (

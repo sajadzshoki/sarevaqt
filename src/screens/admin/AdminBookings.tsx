@@ -36,7 +36,7 @@ function staffName(booking: Booking, businesses: BusinessDetail[]): string {
 }
 
 function money(value: number): string {
-  return `${formatNumber(value)} تومان`;
+  return `${formatNumber(value)} ${t("common.currency")}`;
 }
 
 interface BookingFormValues {
@@ -90,13 +90,13 @@ function BookingEditor({ booking, businesses, open, onOpenChange, onSaved }: {
           status: values.status,
         });
       } catch (reason) {
-        throw new Error(adminErrorMessage(reason));
+        throw new Error(adminErrorMessage(reason), { cause: reason });
       }
       showToast({ title: t("admin.common.saved"), tone: "success" });
       onSaved();
     }}
   >{(values, patch, errors) => <div className="grid gap-4">
-    <p className="rounded-lg bg-[var(--admin-soft)] p-3 text-xs leading-6 text-[var(--admin-muted)]">{t("admin.bookings.editHint")}</p>
+    <p className="rounded-lg bg-admin-soft p-3 text-xs leading-6 text-admin-muted">{t("admin.bookings.editHint")}</p>
     <AdminTextInput label={t("admin.bookings.startsAt")} type="datetime-local" value={values.startsAt} onChange={(startsAt) => patch({ startsAt })} error={errors.startsAt} required dir="ltr" />
     <AdminSearchableSelect
       label={t("admin.bookings.staff")}
@@ -118,7 +118,7 @@ function BookingEditor({ booking, businesses, open, onOpenChange, onSaved }: {
 
 function moneyRow(label: string, value: number, strong = false) {
   return <div className="flex items-center justify-between gap-3 py-1">
-    <span className={strong ? "text-sm font-extrabold" : "text-xs text-[var(--admin-muted)]"}>{label}</span>
+    <span className={strong ? "text-sm font-extrabold" : "text-xs text-admin-muted"}>{label}</span>
     <span className={strong ? "text-sm font-extrabold" : "text-xs font-bold"}>{money(value)}</span>
   </div>;
 }
@@ -141,48 +141,48 @@ function BookingDetail({ booking, businesses }: { booking: Booking; businesses: 
   return <div className="flex flex-col gap-5">
     <div className="flex flex-wrap items-center gap-2">
       <AdminBadge tone={statusTone(booking.status)} dot>{bookingStatusLabel(booking.status)}</AdminBadge>
-      <span className="text-[0.6875rem] text-[var(--admin-muted)]" dir="ltr">{booking.id}</span>
-      <span className="ms-auto text-xs text-[var(--admin-muted)]">
+      <span className="text-caption text-admin-muted" dir="ltr">{booking.id}</span>
+      <span className="ms-auto text-xs text-admin-muted">
         {formatJalaliDate(booking.startsAt)} · {formatTime(booking.startsAt)}
       </span>
     </div>
     <section className="flex flex-col gap-2">
-      <h3 className="text-xs font-extrabold text-[var(--admin-muted)]">{t("admin.common.business")}</h3>
+      <h3 className="text-xs font-extrabold text-admin-muted">{t("admin.common.business")}</h3>
       <p className="text-sm font-bold">{booking.businessName}</p>
-      <p className="text-xs text-[var(--admin-muted)]">{t("admin.bookings.staff")}: {staffName(booking, businesses)}</p>
+      <p className="text-xs text-admin-muted">{t("admin.bookings.staff")}: {staffName(booking, businesses)}</p>
     </section>
     <section className="flex flex-col gap-2">
-      <h3 className="text-xs font-extrabold text-[var(--admin-muted)]">{t("admin.bookings.customer")}</h3>
+      <h3 className="text-xs font-extrabold text-admin-muted">{t("admin.bookings.customer")}</h3>
       <div className="flex items-center gap-2.5">
         <AdminAvatar name={bookingCustomerName(booking)} id={booking.customerId || booking.id} />
         <span>
           <span className="block text-sm font-bold">{bookingCustomerName(booking)}</span>
-          {booking.customerPhone ? <span className="block text-xs text-[var(--admin-muted)]" dir="ltr">{booking.customerPhone}</span> : null}
+          {booking.customerPhone ? <span className="block text-xs text-admin-muted" dir="ltr">{booking.customerPhone}</span> : null}
         </span>
       </div>
     </section>
     <section className="flex flex-col gap-2">
-      <h3 className="text-xs font-extrabold text-[var(--admin-muted)]">{t("admin.bookings.service")}</h3>
-      <ul className="divide-y divide-[var(--admin-line)] rounded-lg border border-[var(--admin-line)]">
+      <h3 className="text-xs font-extrabold text-admin-muted">{t("admin.bookings.service")}</h3>
+      <ul className="divide-y divide-admin-line rounded-lg border border-admin-line">
         {items.map((item, index) => <li key={`${item.id}-${index}`} className="flex items-center gap-3 px-3 py-2.5">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-xs font-bold">{item.name}</span>
-            <span className="block text-[0.6875rem] text-[var(--admin-muted)]">{formatNumber(item.duration)} دقیقه</span>
+            <span className="block text-caption text-admin-muted">{t("admin.bookings.durationMinutes", { minutes: formatNumber(item.duration) })}</span>
           </span>
           <span className="text-xs font-bold">{money(item.price)}</span>
         </li>)}
       </ul>
     </section>
-    <section className="rounded-lg border border-[var(--admin-line)] p-3">
-      <h3 className="pb-1 text-xs font-extrabold text-[var(--admin-muted)]">{t("admin.bookings.total")}</h3>
+    <section className="rounded-lg border border-admin-line p-3">
+      <h3 className="pb-1 text-xs font-extrabold text-admin-muted">{t("admin.bookings.total")}</h3>
       {moneyRow(t("admin.bookings.total"), booking.totalPrice)}
       {moneyRow(t("admin.bookings.deposit"), booking.depositAmount)}
       {moneyRow(t("admin.bookings.paid"), booking.paidTotal)}
       {moneyRow(t("admin.bookings.balance"), booking.balanceDueAtBusiness, true)}
-      {booking.refundedAmount ? moneyRow("بازپرداخت‌شده", booking.refundedAmount) : null}
-      <p className="pt-2 text-[0.6875rem] text-[var(--admin-muted)]">
+      {booking.refundedAmount ? moneyRow(t("admin.bookings.refunded"), booking.refundedAmount) : null}
+      <p className="pt-2 text-caption text-admin-muted">
         {t("admin.bookings.createdAt")}: {formatJalaliDate(booking.createdAt)} · {formatTime(booking.createdAt)}
-        {booking.cancelledBy ? ` · لغوشده توسط: ${t(booking.cancelledBy === "customer" ? "admin.users.roleCustomer" : booking.cancelledBy === "business" ? "admin.common.business" : "admin.users.roleStaff")}` : ""}
+        {booking.cancelledBy ? t("admin.bookings.cancelledBy", { who: t(booking.cancelledBy === "customer" ? "admin.users.roleCustomer" : booking.cancelledBy === "business" ? "admin.common.business" : "admin.users.roleStaff") }) : ""}
       </p>
     </section>
   </div>;
@@ -201,7 +201,7 @@ export function AdminBookings() {
         key: "id",
         label: t("admin.common.booking"),
         value: (booking) => booking.id,
-        render: (booking) => <span className="font-mono text-[0.6875rem]" dir="ltr">{booking.id.slice(-12)}</span>,
+        render: (booking) => <span className="font-mono text-caption" dir="ltr">{booking.id.slice(-12)}</span>,
       },
       {
         key: "business",
@@ -215,14 +215,14 @@ export function AdminBookings() {
         value: (booking) => `${bookingCustomerName(booking)} ${booking.customerPhone ?? ""}`,
         render: (booking) => <span className="flex items-center gap-2.5">
           <AdminAvatar name={bookingCustomerName(booking)} id={booking.customerId || booking.id} />
-          <span><span className="block font-bold">{bookingCustomerName(booking)}</span>{booking.customerPhone ? <span className="block text-[0.6875rem] text-[var(--admin-muted)]" dir="ltr">{booking.customerPhone}</span> : null}</span>
+          <span><span className="block font-bold">{bookingCustomerName(booking)}</span>{booking.customerPhone ? <span className="block text-caption text-admin-muted" dir="ltr">{booking.customerPhone}</span> : null}</span>
         </span>,
       },
       {
         key: "service",
         label: t("admin.bookings.service"),
-        value: (booking) => booking.items.map((item) => item.serviceSnapshot.name).join("، ") || booking.serviceName,
-        render: (booking) => booking.items.map((item) => item.serviceSnapshot.name).join("، ") || booking.serviceName,
+        value: (booking) => booking.items.map((item) => item.serviceSnapshot.name).join(t("common.listSeparator")) || booking.serviceName,
+        render: (booking) => booking.items.map((item) => item.serviceSnapshot.name).join(t("common.listSeparator")) || booking.serviceName,
         hideBelowXl: true,
       },
       {
@@ -237,7 +237,7 @@ export function AdminBookings() {
         label: t("admin.bookings.startsAt"),
         value: (booking) => formatJalaliDate(booking.startsAt),
         sortValue: (booking) => booking.startsAt,
-        render: (booking) => <span>{formatJalaliDate(booking.startsAt)}<span className="block text-[0.6875rem] text-[var(--admin-muted)]">{formatTime(booking.startsAt)}</span></span>,
+        render: (booking) => <span>{formatJalaliDate(booking.startsAt)}<span className="block text-caption text-admin-muted">{formatTime(booking.startsAt)}</span></span>,
       },
       {
         key: "deposit",
@@ -265,7 +265,7 @@ export function AdminBookings() {
         title={t("admin.bookings.title")}
         description={t("admin.bookings.description")}
       />
-      <p className="text-xs leading-6 text-[var(--admin-muted)]">{t("admin.bookings.noCreateNote")}</p>
+      <p className="text-xs leading-6 text-admin-muted">{t("admin.bookings.noCreateNote")}</p>
       <DataTable<Booking>
         title={t("admin.bookings.title")}
         rows={bookings}

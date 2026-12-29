@@ -14,7 +14,15 @@ import { readAppVersions, writeAppVersions } from "@/mocks/releaseStore";
 import { readFeedbackCategories, readFeedbackItems, writeFeedbackCategories, writeFeedbackItem } from "@/mocks/feedbackStore";
 import { writeBusinessDetail, writeCustomBusiness } from "@/mocks/businessStore";
 import { appendLedgerEntries, ensureLedgerForBookings } from "@/mocks/ledgerStore";
-import { readSettlements, readSettlementReversals, writeSettlements, writeSettlementReversals } from "@/mocks/settlementStore";
+import {
+  pendingSettlementRequest,
+  readSettlementRequests,
+  readSettlements,
+  readSettlementReversals,
+  writeSettlementRequests,
+  writeSettlements,
+  writeSettlementReversals,
+} from "@/mocks/settlementStore";
 import { adminSettlementOverview } from "../settlement/shared";
 import { eligibleSettlementRows, settlementRowsTotal } from "@/lib/settlement";
 import { readPolicy, writePolicy } from "@/mocks/policyStore";
@@ -22,8 +30,11 @@ import { readScenario, scenarioNow } from "@/mocks/scenario";
 import { commissionRateForBusiness } from "@/lib/booking";
 import { categoryImageUrl, categoryTones } from "@/lib/categoryArtwork";
 import { businessStatus } from "@/lib/businessStatus";
+import { assignFoundingPlace, foundingSettingsFor } from "@/lib/founding";
+import { ensureFoundingBackfill, readFoundingRecords, writeFoundingRecords } from "@/mocks/foundingStore";
 import { listAllNotifications, publishAnnouncement, publishBusinessStatusNotification } from "@/lib/notifications";
 import { refundLedgerEntries, summarizeLedger as summarizeLedgerEntries } from "@/lib/ledger";
+import { applyReferralBookingEffects } from "@/mocks/referralEffects";
 import { applyBookingTransition, findAvailableBookingSlot } from "@/lib/bookingOperations";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { invalidateBusinessCache } from "@/lib/businessCache";
@@ -38,6 +49,7 @@ import type {
   CancellationPolicy,
   Category,
   ContentPage,
+  FoundingOverview,
   AppVersion,
   FeedbackCategory,
   FeedbackItem,
@@ -111,6 +123,19 @@ function validatePolicy(policy: PlatformPolicy): PlatformPolicy {
   if (!Number.isInteger(policy.depositMinFixed) || !Number.isInteger(policy.depositMaxFixed)
     || policy.depositMinFixed < 0 || policy.depositMaxFixed < 0
     || policy.depositMinFixed > policy.depositMaxFixed) invalid("admin:invalid_policy");
+  if (policy.referralRewardsEnabled !== undefined && typeof policy.referralRewardsEnabled !== "boolean") invalid("admin:invalid_policy");
+  if (policy.referralDiscountPercent !== undefined
+    && (!Number.isFinite(policy.referralDiscountPercent) || policy.referralDiscountPercent < 0 || policy.referralDiscountPercent > 100)) invalid("admin:invalid_policy");
+  if (policy.referralRequiredInvites !== undefined
+    && (!Number.isInteger(policy.referralRequiredInvites) || policy.referralRequiredInvites < 1 || policy.referralRequiredInvites > 100)) invalid("admin:invalid_policy");
+  if (policy.referralMaxCouponsPerUser !== undefined
+    && (!Number.isInteger(policy.referralMaxCouponsPerUser) || policy.referralMaxCouponsPerUser < 0 || policy.referralMaxCouponsPerUser > 100)) invalid("admin:invalid_policy");
+  if (policy.referralMaxDiscountAmount !== undefined && policy.referralMaxDiscountAmount !== null
+    && (!Number.isInteger(policy.referralMaxDiscountAmount) || policy.referralMaxDiscountAmount < 0)) invalid("admin:invalid_policy");
+  if (policy.referralLimitToCommission !== undefined && typeof policy.referralLimitToCommission !== "boolean") invalid("admin:invalid_policy");
+  if (policy.foundingEnabled !== undefined && typeof policy.foundingEnabled !== "boolean") invalid("admin:invalid_policy");
+  if (policy.foundingLimitPerCategory !== undefined
+    && (!Number.isInteger(policy.foundingLimitPerCategory) || policy.foundingLimitPerCategory < 1 || policy.foundingLimitPerCategory > 10000)) invalid("admin:invalid_policy");
   return policy;
 }
 
@@ -156,6 +181,13 @@ function createSettlement(input: RecordSettlementInput) {
     createdBy: session.userId ?? "admin",
   };
   writeSettlements([...readSettlements(), record]);
+  // D143: recording the external payment fulfills the business's open
+  // payout request (if any) against this very settlement record.
+  const pending = pendingSettlementRequest(input.businessId);
+  if (pending) {
+    writeSettlementRequests(readSettlementRequests().map((request) =>
+      request.id === pending.id ? { ...request, status: "fulfilled" as const, settlementId: record.id } : request));
+  }
   logActivity("finance", "settlement.recorded", record.id, record.businessId, {
     amount: String(record.amount),
     bankReference: record.bankReference,
@@ -178,6 +210,14 @@ function reverseSettlement(input: ReverseSettlementInput) {
     createdBy: currentSession().userId ?? "admin",
   };
   writeSettlementReversals([...reversals, reversal]);
+  // D143: reversing the payment reopens the request it fulfilled.
+  const requests = readSettlementRequests();
+  if (requests.some((request) => request.settlementId === settlement.id)) {
+    writeSettlementRequests(requests.map((request) =>
+      request.settlementId === settlement.id
+        ? { ...request, status: "pending" as const, settlementId: undefined }
+        : request));
+  }
   logActivity("finance", "settlement.reversed", reversal.id, settlement.businessId, { reason: reversal.reason });
   return settlementOverview();
 }
@@ -301,7 +341,16 @@ function isActiveSuperAdmin(account: MockAccount): boolean {
 
 export const mockAdminService: AdminService = {
   getBusinesses(): MaybePromise<BusinessDetail[]> {
-    return ready(() => readScenario() === "empty" ? [] : listBusinessDetails(), "businesses", "view");
+    return ready(() => {
+      if (readScenario() === "empty") return [];
+      const records = ensureFoundingBackfill();
+      const ranks = new Map(records.map((record) => [record.businessId, record.rank]));
+      // foundingRank exists only on this admin projection (D144), never publicly.
+      return listBusinessDetails().map((business) => ({
+        ...business,
+        foundingRank: ranks.get(business.id),
+      }));
+    }, "businesses", "view");
   },
 
   createBusiness(input: AdminBusinessCreateInput): MaybePromise<BusinessDetail> {
@@ -353,6 +402,15 @@ export const mockAdminService: AdminService = {
       };
       const detail = validBusinessPatch(base, input);
       writeCustomBusiness(detail);
+      // D144: newly created businesses are approved inline, so the founding
+      // place is assigned in the same write transaction (never on backfill).
+      const founding = assignFoundingPlace(
+        readFoundingRecords(),
+        detail,
+        foundingSettingsFor(readPolicy()),
+        scenarioNow().toISOString(),
+      );
+      if (founding.record) writeFoundingRecords(founding.records);
       invalidateBusinessCache();
       invalidateHomeCache();
       recordBusinessDecision(detail, "business.approved");
@@ -402,6 +460,17 @@ export const mockAdminService: AdminService = {
         commissionRate: commissionRateForBusiness({ ...patched, commissionRateOverride: override }, readPolicy()),
       };
       writeBusinessDetail(updated);
+      // D144: approval is the atomic assignment moment; re-approvals keep
+      // the permanent record, and already-recorded founders are untouched.
+      if (status === "approved" && previousStatus !== "approved") {
+        const founding = assignFoundingPlace(
+          readFoundingRecords(),
+          updated,
+          foundingSettingsFor(readPolicy()),
+          scenarioNow().toISOString(),
+        );
+        if (founding.record) writeFoundingRecords(founding.records);
+      }
       invalidateBusinessCache();
       invalidateHomeCache();
       if (status !== previousStatus || rejectionReason !== current.rejectionReason) {
@@ -750,6 +819,9 @@ export const mockAdminService: AdminService = {
       if (status !== booking.status && (status === "cancelled" || status === "no_show")) {
         appendLedgerEntries(refundLedgerEntries(updated, updated.refundedAmount ?? 0, scenarioNow().toISOString()));
       }
+      if (status !== booking.status) {
+        applyReferralBookingEffects(booking, updated, scenarioNow().toISOString());
+      }
       invalidateBusinessCache();
       invalidateHomeCache();
       if (status !== booking.status) {
@@ -951,6 +1023,24 @@ export const mockAdminService: AdminService = {
       logActivity("admins", existing ? "admin.updated" : "admin.created", next.id, name);
       return listMockAccounts().filter((item) => item.role === "admin").map(adminAccountPayload);
     }, "admins", "edit");
+  },
+
+  getFoundingStats(): MaybePromise<FoundingOverview> {
+    return ready(() => {
+      const settings = foundingSettingsFor(readPolicy());
+      const records = ensureFoundingBackfill();
+      const used = new Map<string, number>();
+      for (const record of records) used.set(record.category, (used.get(record.category) ?? 0) + 1);
+      const categories = [...new Set([
+        ...used.keys(),
+        ...listBusinessDetails().map((business) => business.category),
+      ])].sort((a, b) => a.localeCompare(b, "fa")).map((category) => ({
+        category,
+        used: used.get(category) ?? 0,
+        remaining: Math.max(0, settings.limitPerCategory - (used.get(category) ?? 0)),
+      }));
+      return { enabled: settings.enabled, limit: settings.limitPerCategory, categories };
+    }, "settings", "view");
   },
 
   getPolicy(): MaybePromise<PlatformPolicy> {

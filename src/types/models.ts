@@ -204,6 +204,22 @@ export interface PlatformPolicy {
   businessDocumentRequired: boolean;
   /** Minutes a deposit checkout holds its booking resource before release; seed default is 10. */
   paymentHoldMinutes: number;
+  /** Referral rewards master switch (REF-2, D138); absent on legacy policies means on. */
+  referralRewardsEnabled?: boolean;
+  /** Founding-business program switch (D144); absent on legacy policies means on. */
+  foundingEnabled?: boolean;
+  /** Founding places per category; default 100. Lowering never removes founders. */
+  foundingLimitPerCategory?: number;
+  /** Deposit discount percent granted by a referral coupon; default 20. */
+  referralDiscountPercent?: number;
+  /** Qualified invites needed to mint one coupon; default 2. */
+  referralRequiredInvites?: number;
+  /** Maximum coupons ever issued per user; default 1. */
+  referralMaxCouponsPerUser?: number;
+  /** Optional discount cap in Toman; null/absent means uncapped. */
+  referralMaxDiscountAmount?: number | null;
+  /** Cap the discount at the booking commission amount; default off. */
+  referralLimitToCommission?: boolean;
 }
 
 export interface BusinessDocument {
@@ -311,6 +327,12 @@ export interface Booking extends ModeBooking {
   commissionRate: number;
   cancelledBy?: "customer" | "business" | "staff";
   refundedAmount?: number;
+  /** Referral coupon attached at creation (REF-2, D138); absent on ordinary bookings. */
+  referralCouponId?: string;
+  /** Discount in Toman subtracted from the deposit the customer actually paid. */
+  referralDiscountAmount?: number;
+  /** Coupon terms snapshot frozen on the booking at creation time. */
+  referralSnapshot?: ReferralRewardSnapshot;
 }
 
 export interface Payment {
@@ -349,7 +371,7 @@ export interface BookingAvailability {
   takenSlots: BookingSlot[];
 }
 
-export type LedgerType = "online_payment" | "commission" | "commission_reversal" | "business_share" | "refund" | "package_sale";
+export type LedgerType = "online_payment" | "commission" | "commission_reversal" | "business_share" | "refund" | "package_sale" | "referral_subsidy";
 
 export interface LedgerEntry {
   id: string;
@@ -378,6 +400,10 @@ export interface FinanceData {
   commissionReversed: number;
   /** Net platform commission: gross commission minus reversals. */
   commission: number;
+  /** Signed referral subsidy total (negative = platform-funded discounts, REF-2). */
+  referralSubsidy: number;
+  /** Commission after referral subsidy; may be negative when discounts exceed commission. */
+  netCommission: number;
   /** Positive refunded deposit amount. */
   refunds: number;
   /** Net deposit retained by the business, including refund adjustments. */
@@ -423,11 +449,30 @@ export interface SettlementHistoryItem {
   status: "settled" | "reversed";
 }
 
+/** Where settlement money goes, chosen by the business in its request (D143). */
+export type PayoutMethod = "card" | "iban";
+
+export interface SettlementRequest {
+  id: string;
+  businessId: string;
+  method: PayoutMethod;
+  /** Normalized destination: 16 card digits, or IR-prefixed IBAN. */
+  destination: string;
+  /** Eligible total snapshot frozen when the request was submitted. */
+  amount: number;
+  status: "pending" | "fulfilled";
+  /** Settlement record that fulfilled this request, once recorded by an admin. */
+  settlementId?: string;
+  createdAt: string;
+}
+
 export interface SettlementData {
   businessId: string;
   businessName: string;
   eligibleRows: SettlementEligibleRow[];
   eligibleTotal: number;
+  /** Latest unfulfilled payout request, if the business has one open (D143). */
+  pendingRequest: SettlementRequest | null;
   history: SettlementHistoryItem[];
 }
 
@@ -462,6 +507,8 @@ export interface CancellationResult {
 
 export interface BusinessDetail {
   id: string;
+  /** The business's own immutable referral code (REF-1). */
+  referralCode?: string;
   name: string;
   /** Public logo; null is the persisted cleared value for seeded overrides. */
   logoUrl?: string | null;
@@ -489,6 +536,8 @@ export interface BusinessDetail {
   status?: BusinessStatus;
   /** Approval metadata is admin-only; rejectionReason is required for rejected records. */
   rejectionReason?: string;
+  /** Admin-list projection only (D144): founding rank when this business holds a place. */
+  foundingRank?: number;
   approvedAt?: string;
   approvedBy?: string;
   createdAt?: string;
@@ -636,9 +685,59 @@ export interface ProfileReview {
 
 export type Role = "guest" | "customer" | "business" | "staff" | "admin";
 
+export type ReferralOwnerKind = "user" | "business";
+export type ReferralStatus = "registered" | "qualified";
+
+/**
+ * One invitee attributed to one referrer (REF-1, D137). `qualified` is set in
+ * Part B when the invitee completes their first online booking (D138).
+ */
+export interface ReferralRecord {
+  id: string;
+  code: string;
+  referrerKind: ReferralOwnerKind;
+  referrerId: string;
+  inviteeUserId: string;
+  status: ReferralStatus;
+  createdAt: string;
+  qualifiedAt?: string;
+  qualifyingBookingId?: string;
+}
+
+/** Immutable reward terms frozen onto a coupon at issuance and onto its booking at use (D138). */
+export interface ReferralRewardSnapshot {
+  discountPercent: number;
+  maxDiscountAmount: number | null;
+  limitToCommission: boolean;
+  requiredInvites: number;
+}
+
+export type ReferralCouponStatus = "available" | "used";
+
+/**
+ * One reward coupon earned by a referring user (REF-2). Business-owned users
+ * and business referrers never receive one. `used` coupons stay attached to
+ * their booking; a full refund (or business cancellation) restores the coupon
+ * to `available` for reuse.
+ */
+export interface ReferralCoupon {
+  id: string;
+  userId: string;
+  status: ReferralCouponStatus;
+  terms: ReferralRewardSnapshot;
+  issuedAt: string;
+  usedBookingId?: string;
+  usedAt?: string;
+  /** Actual discount in Toman applied on the current/last use. */
+  discountAmount?: number;
+  restoredAt?: string;
+}
+
 export interface Session {
   role: Role;
   userId: string | null;
+  /** The account's own immutable referral code (REF-1); absent for guests. */
+  referralCode?: string;
   /** Set only by the dedicated OTP + password admin login flow. */
   adminAuthenticated?: boolean;
   cityId: string;
@@ -733,6 +832,35 @@ export interface Entitlements {
   features: string[];
   limits: PackageLimits;
   assignments: BusinessPackage[];
+  /** D144 central founding hook: rank when the business holds a founding place. */
+  foundingRank?: number;
+}
+
+/** One permanent founding place (D144): category and rank freeze at assignment. */
+export interface FoundingRecord {
+  businessId: string;
+  category: string;
+  rank: number;
+  assignedAt: string;
+}
+
+/** Owner-facing founding state for the dashboard card (D144); never public. */
+export interface FoundingInfo {
+  rank: number;
+  category: string;
+  limit: number;
+}
+
+export interface FoundingCategoryStats {
+  category: string;
+  used: number;
+  remaining: number;
+}
+
+export interface FoundingOverview {
+  enabled: boolean;
+  limit: number;
+  categories: FoundingCategoryStats[];
 }
 
 export type AdminAccess = "none" | "view" | "edit";

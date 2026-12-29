@@ -18,11 +18,11 @@ import type { AdminReview } from "@/services/types";
 import { adminErrorMessage } from "./adminErrors";
 
 function Stars({ rating }: { rating: number }) {
-  return <span className="flex items-center gap-0.5" aria-label={`${formatNumber(rating)} از ${formatNumber(5)}`}>
+  return <span className="flex items-center gap-0.5" aria-label={t("admin.common.xOfY", { first: formatNumber(rating), second: formatNumber(5) })}>
     {Array.from({ length: 5 }, (_, index) => (
       <IconStar
         key={index}
-        className={index < rating ? "icon-sm text-[var(--admin-orange)]" : "icon-sm text-[var(--admin-line)]"}
+        className={index < rating ? "icon-sm text-admin-orange" : "icon-sm text-admin-line"}
         style={{ fill: index < rating ? "currentColor" : "none" }}
       />
     ))}
@@ -138,7 +138,7 @@ export function AdminReviews() {
             key: "rating",
             label: t("admin.bookings.service"),
             value: (row) => String(row.rating),
-            options: [5, 4, 3, 2, 1].map((rating) => ({ value: String(rating), label: `${formatNumber(rating)} از ${formatNumber(5)}` })),
+            options: [5, 4, 3, 2, 1].map((rating) => ({ value: String(rating), label: t("admin.common.xOfY", { first: formatNumber(rating), second: formatNumber(5) }) })),
           },
         ]}
         actions={(row) => row.hidden
@@ -152,19 +152,19 @@ export function AdminReviews() {
             <AdminAvatar name={row.customerName} id={row.customerId ?? row.id} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-extrabold">{row.customerName}</span>
-              <span className="block text-xs text-[var(--admin-muted)]">{row.businessName} · {formatJalaliDate(row.createdAt)}</span>
+              <span className="block text-xs text-admin-muted">{row.businessName} · {formatJalaliDate(row.createdAt)}</span>
             </span>
             <Stars rating={row.rating} />
           </div>
           <p className="whitespace-pre-line text-sm leading-7">{row.text}</p>
-          <p className="flex flex-wrap items-center gap-2 text-xs text-[var(--admin-muted)]">
+          <p className="flex flex-wrap items-center gap-2 text-xs text-admin-muted">
             <AdminBadge tone={row.hidden ? "danger" : "success"} dot>
               {t(row.hidden ? "admin.reviews.hidden" : "admin.reviews.visible")}
             </AdminBadge>
             <span>{t(row.source === "booking" ? "admin.reviews.sourceBooking" : "admin.reviews.sourceManual")}</span>
-            {row.bookingId ? <span dir="ltr" className="font-mono text-[0.6875rem]">{row.bookingId}</span> : null}
+            {row.bookingId ? <span dir="ltr" className="font-mono text-caption">{row.bookingId}</span> : null}
           </p>
-          {row.hidden && row.hiddenReason ? <p className="rounded-lg bg-[var(--admin-soft)] p-3 text-xs leading-6">
+          {row.hidden && row.hiddenReason ? <p className="rounded-lg bg-admin-soft p-3 text-xs leading-6">
             {t("admin.reviews.reasonLabel")}: {row.hiddenReason}
           </p> : null}
         </div>}
@@ -174,7 +174,7 @@ export function AdminReviews() {
         open={pending !== null}
         onOpenChange={(next) => { if (!next) setPending(null); }}
         title={pending?.hidden ? t("admin.reviews.hide") : t("admin.reviews.restore")}
-        description={pending ? `${pending.rows.length === 1 ? pending.rows[0]!.customerName : `${formatNumber(pending.rows.length)} نظر`}` : ""}
+        description={pending ? `${pending.rows.length === 1 ? pending.rows[0]!.customerName : t("admin.reviews.manySelected", { count: formatNumber(pending.rows.length) })}` : ""}
         confirmLabel={pending?.hidden ? t("admin.reviews.hide") : t("admin.reviews.restore")}
         danger={pending?.hidden === true}
         busy={busy}
@@ -190,7 +190,7 @@ export function AdminReviews() {
               className="admin-field resize-y leading-6"
             />
           </AdminField>
-        </div> : <p className="mt-3 text-xs leading-6 text-[var(--admin-muted)]">نظر دوباره در صفحه عمومی کسب‌وکار نمایش داده می‌شود.</p>}
+        </div> : <p className="mt-3 text-xs leading-6 text-admin-muted">{t("admin.reviews.hiddenNote")}</p>}
       </AdminConfirmDialog>
     </div>;
   }}</AdminState>;

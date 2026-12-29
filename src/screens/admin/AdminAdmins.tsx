@@ -37,6 +37,7 @@ export const sectionMessages: Record<AdminSection, MessageKey> = {
   users: "admin.sections.users",
   bookings: "admin.sections.bookings",
   finance: "admin.sections.finance",
+  referrals: "admin.sections.referrals",
   packages: "admin.sections.packages",
   campaigns: "admin.sections.campaigns",
   locations: "admin.sections.locations",
@@ -134,7 +135,7 @@ function AdminEditor({ account, open, onOpenChange, onSaved }: {
           adminRole: detected === "custom" ? undefined : detected,
         });
       } catch (reason) {
-        throw new Error(adminErrorMessage(reason));
+        throw new Error(adminErrorMessage(reason), { cause: reason });
       }
       showToast({ title: t("admin.admins.savedToast"), tone: "success" });
       onSaved();
@@ -177,7 +178,7 @@ function AdminEditor({ account, open, onOpenChange, onSaved }: {
       />
       <AdminSwitch label={t("admin.common.active")} checked={values.active} onChange={(active) => patch({ active })} />
       <div>
-        <h3 className="pb-2 text-xs font-extrabold text-[var(--admin-muted)]">{t("admin.admins.matrixTitle")}</h3>
+        <h3 className="pb-2 text-xs font-extrabold text-admin-muted">{t("admin.admins.matrixTitle")}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           {adminSections.map((section) => <AdminSearchableSelect
             key={section}
@@ -206,7 +207,7 @@ export function AdminAdmins() {
         value: (row) => `${row.name} ${row.phone}`,
         render: (row) => <span className="flex items-center gap-2.5">
           <AdminAvatar name={row.name} id={row.id} />
-          <span><span className="block font-bold">{row.name}</span><span className="block text-[0.6875rem] text-[var(--admin-muted)]" dir="ltr">{row.phone}</span></span>
+          <span><span className="block font-bold">{row.name}</span><span className="block text-caption text-admin-muted" dir="ltr">{row.phone}</span></span>
         </span>,
       },
       {
@@ -269,7 +270,7 @@ export function AdminAdmins() {
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {adminSections.map((section) => <p key={section} className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-[var(--admin-muted)]">{t(sectionMessages[section])}</span>
+                <span className="text-admin-muted">{t(sectionMessages[section])}</span>
                 <AdminBadge tone={row.permissions[section] === "edit" ? "success" : row.permissions[section] === "view" ? "info" : "neutral"}>
                   {t(accessMessages[(row.permissions[section] as AdminAccess | undefined) ?? "none"])}
                 </AdminBadge>

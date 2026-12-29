@@ -25,6 +25,7 @@ import {
   IconSettings,
   IconShieldCheck,
   IconSun,
+  IconUserPlus,
   IconUsers,
   IconWallet,
   IconX,
@@ -67,6 +68,7 @@ const groups: AdminNavGroup[] = [
     { to: "/admin/finance", label: "امور مالی", icon: IconWallet },
     { to: "/admin/packages", label: "پکیج‌ها", icon: IconPackage },
     { to: "/admin/campaigns", label: "کمپین‌ها", icon: IconGift },
+    { to: "/admin/referrals", label: "معرفی‌ها", icon: IconUserPlus },
   ] },
   { label: "محتوا", items: [
     { to: "/admin/content/about", label: "دربارهٔ سر وقت", icon: IconInfoCircle },
@@ -102,6 +104,7 @@ const navSections: Record<string, string> = {
   "/admin/businesses": "businesses",
   "/admin/users": "users",
   "/admin/finance": "finance",
+  "/admin/referrals": "referrals",
   "/admin/packages": "packages",
   "/admin/campaigns": "campaigns",
   "/admin/content": "content",

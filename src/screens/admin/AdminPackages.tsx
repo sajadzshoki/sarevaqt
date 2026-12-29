@@ -1,5 +1,5 @@
 import { IconEdit, IconPlus } from "@tabler/icons-react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   AdminBadge,
   AdminButton,
@@ -104,13 +104,13 @@ function PackageEditor({ definition, open, onOpenChange, onSaved }: {
           active: values.active,
         });
       } catch (reason) {
-        throw new Error(adminErrorMessage(reason));
+        throw new Error(adminErrorMessage(reason), { cause: reason });
       }
       showToast({ title: t("admin.common.saved"), tone: "success" });
       onSaved();
     }}
   >{(values, patch, errors) => <div className="grid gap-4">
-    <p className="rounded-lg bg-[var(--admin-soft)] p-3 text-xs leading-6 text-[var(--admin-muted)]">{t("admin.packages.note")}</p>
+    <p className="rounded-lg bg-admin-soft p-3 text-xs leading-6 text-admin-muted">{t("admin.packages.note")}</p>
     <AdminTextInput label={t("admin.packages.formTitle")} value={values.name} onChange={(name) => patch({ name })} error={errors.name} required />
     <div className="grid gap-4 sm:grid-cols-2">
       <AdminMoneyInput label={t("admin.packages.price")} value={values.price} onChange={(price) => patch({ price })} />
@@ -129,7 +129,7 @@ function PackageEditor({ definition, open, onOpenChange, onSaved }: {
       />
     </AdminField>
     <AdminSwitch label={t(values.active ? "admin.packages.active" : "admin.packages.inactive")} checked={values.active} onChange={(active) => patch({ active })} />
-    {errors.price ? <p role="alert" className="text-xs text-[var(--admin-red)]">{errors.price}</p> : null}
+    {errors.price ? <p role="alert" className="text-xs text-admin-red">{errors.price}</p> : null}
   </div>}
   </AdminFormDrawer>;
 }
@@ -148,9 +148,11 @@ function AssignEditor({ businesses, definitions, initialPackageId, open, onOpenC
   onSaved: () => void;
 }) {
   const { showToast } = useAdminToast();
-  const retryKey = useRef(`assignment-${Date.now()}`);
+  const instanceKey = useId().replace(/:/g, "");
+  const retryKey = useRef(`assignment-${instanceKey}`);
+  const retrySequence = useRef(0);
   const activeDefinitions = definitions.filter((definition) => definition.active);
-  const freshKey = () => { retryKey.current = `assignment-${Date.now()}-${Math.random().toString(36).slice(2)}`; };
+  const freshKey = () => { retrySequence.current += 1; retryKey.current = `assignment-${instanceKey}-${retrySequence.current}`; };
   return <AdminFormDrawer<AssignFormValues>
     key={`assign-${open}`}
     open={open}
@@ -167,7 +169,7 @@ function AssignEditor({ businesses, definitions, initialPackageId, open, onOpenC
       try {
         await packageService.assign({ businessId: values.businessId, packageId: values.packageId, idempotencyKey: retryKey.current });
       } catch (reason) {
-        throw new Error(adminErrorMessage(reason));
+        throw new Error(adminErrorMessage(reason), { cause: reason });
       }
       freshKey();
       showToast({ title: t("admin.packages.recorded"), tone: "success" });
@@ -184,12 +186,12 @@ function AssignEditor({ businesses, definitions, initialPackageId, open, onOpenC
     <AdminSearchableSelect
       label={t("admin.packages.selectPackage")}
       value={values.packageId || null}
-      options={activeDefinitions.map((definition) => ({ value: definition.id, label: `${definition.name} · ${formatNumber(definition.price)} تومان` }))}
+      options={activeDefinitions.map((definition) => ({ value: definition.id, label: `${definition.name} · ${formatNumber(definition.price)} ${t("common.currency")}` }))}
       onChange={(packageId) => { patch({ packageId: packageId ?? "" }); freshKey(); }}
       error={errors.packageId}
     />
-    {businesses.length === 0 ? <p className="text-xs text-[var(--admin-muted)]">{t("admin.packages.noBusinesses")}</p> : null}
-    {activeDefinitions.length === 0 ? <p className="text-xs text-[var(--admin-muted)]">{t("admin.packages.noPackages")}</p> : null}
+    {businesses.length === 0 ? <p className="text-xs text-admin-muted">{t("admin.packages.noBusinesses")}</p> : null}
+    {activeDefinitions.length === 0 ? <p className="text-xs text-admin-muted">{t("admin.packages.noPackages")}</p> : null}
   </div>}
   </AdminFormDrawer>;
 }
@@ -224,8 +226,8 @@ export function AdminPackages() {
     const businessName = (id: string) => businesses.find((item) => item.id === id)?.name ?? id;
     const definitionColumns: AdminColumn<PackageDefinition>[] = [
       { key: "name", label: t("admin.packages.formTitle"), value: (row) => row.name, render: (row) => <span className="font-bold">{row.name}</span> },
-      { key: "price", label: t("admin.packages.price"), value: (row) => row.price, render: (row) => `${formatNumber(row.price)} تومان` },
-      { key: "duration", label: t("admin.packages.duration"), value: (row) => row.durationDays, render: (row) => `${formatNumber(row.durationDays)} روز` },
+      { key: "price", label: t("admin.packages.price"), value: (row) => row.price, render: (row) => `${formatNumber(row.price)} ${t("common.currency")}` },
+      { key: "duration", label: t("admin.packages.duration"), value: (row) => row.durationDays, render: (row) => t("admin.common.daysCount", { days: formatNumber(row.durationDays) }) },
       { key: "limits", label: t("admin.packages.limits"), value: (row) => JSON.stringify(row.limits), render: (row) => limitsSummary(row), hideBelowXl: true },
       {
         key: "features",
@@ -244,7 +246,7 @@ export function AdminPackages() {
     const assignmentColumns: AdminColumn<BusinessPackage>[] = [
       { key: "business", label: t("admin.packages.business"), value: (row) => businessName(row.businessId), render: (row) => <span className="font-bold">{businessName(row.businessId)}</span> },
       { key: "package", label: t("admin.packages.definition"), value: (row) => row.packageName ?? row.packageId, render: (row) => row.packageName ?? definitions.find((item) => item.id === row.packageId)?.name ?? row.packageId },
-      { key: "price", label: t("admin.packages.priceSnapshot"), value: (row) => row.packagePrice ?? 0, render: (row) => row.packagePrice != null ? `${formatNumber(row.packagePrice)} تومان` : "—", hideBelowXl: true },
+      { key: "price", label: t("admin.packages.priceSnapshot"), value: (row) => row.packagePrice ?? 0, render: (row) => row.packagePrice != null ? `${formatNumber(row.packagePrice)} ${t("common.currency")}` : "—", hideBelowXl: true },
       {
         key: "status",
         label: t("admin.packages.status"),

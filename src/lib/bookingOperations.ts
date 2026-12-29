@@ -49,6 +49,10 @@ export interface BookingFactoryInput {
   cancellationPolicy: CancellationPolicy;
   commissionRate: number;
   paymentHoldMinutes?: number;
+  /** Referral coupon attached by the caller (REF-2); only online customer creates pass it. */
+  referralCouponId?: string;
+  referralDiscountAmount?: number;
+  referralSnapshot?: Booking["referralSnapshot"];
 }
 
 /** The single slot/overlap check used by both online and manual creation. */
@@ -166,6 +170,9 @@ export function createBookingRecord(input: BookingFactoryInput): Booking {
     paymentExpiresAt,
     cancellationPolicy: { ...input.cancellationPolicy },
     commissionRate: input.commissionRate,
+    referralCouponId: input.referralCouponId,
+    referralDiscountAmount: input.referralDiscountAmount,
+    referralSnapshot: input.referralSnapshot ? { ...input.referralSnapshot } : undefined,
   };
 }
 

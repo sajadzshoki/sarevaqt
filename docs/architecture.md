@@ -86,7 +86,7 @@ complete typed message set. Historical bundle scans were **not rerun for this ha
 claim current API/Myket/Bazaar artifact or credential-scan verification. `vercel.json` deliberately
 runs `build:preview`, so a Vercel deployment is mock mode with an SPA fallback, not a real API deployment.
 
-## Dev panel (Phase 1, replaces the floating preview control)
+## Dev panel
 
 `components/dev/DevPanel.tsx` is a collapsible drawer at the screen edge, visually separate from
 the app and lazy loaded. It keeps the old screen-shortcut accessible names for the baseline tool.

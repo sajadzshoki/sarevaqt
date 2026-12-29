@@ -58,7 +58,8 @@ async function shareWithCapacitor(payload: BusinessSharePayload): Promise<boolea
   return true;
 }
 
-async function copyText(text: string): Promise<void> {
+/** Clipboard copy with the legacy textarea fallback (shared by invite-code copy buttons). */
+export async function copyText(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
     try { await navigator.clipboard.writeText(text); return; } catch { /* use the legacy fallback */ }
   }

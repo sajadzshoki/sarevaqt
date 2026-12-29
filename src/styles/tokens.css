@@ -35,6 +35,12 @@
   --glass-tile-shadow: 0 12px 26px -12px rgba(91, 52, 230, 0.3), 0 2px 6px rgba(91, 52, 230, 0.1);
   --glass-glow-violet: rgba(139, 108, 255, 0.34);
   --glass-glow-orange: rgba(255, 163, 82, 0.3);
+  /* Quick-access glass faces: pale glass + dark ink in light, deep glass + white in dark. */
+  --quick-card-bg-a: rgba(255, 255, 255, 0.78);
+  --quick-card-bg-b: rgba(235, 230, 253, 0.62);
+  --quick-fg: #1b1640;
+  --quick-fg-muted: rgba(27, 22, 64, 0.6);
+  --quick-sheen: rgba(255, 255, 255, 0.8);
   /* Opaque business-card depth: layered violet shadow + edge highlights, no border. */
   --business-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -6px 8px -6px rgba(91, 52, 230, 0.16), 0 1px 2px rgba(91, 52, 230, 0.05), 0 6px 16px -6px rgba(91, 52, 230, 0.12);
   --color-scrim: rgba(21, 17, 58, 0.45);
@@ -52,6 +58,21 @@
   --color-backdrop: #e4ddf9;
   --color-tool: rgba(22, 22, 30, 0.9);
   --color-tool-active: rgba(255, 255, 255, 0.2);
+
+  /* Admin palette: raw values live in admin.css (light/dark scopes). */
+  --color-admin-muted: var(--admin-muted);
+  --color-admin-line: var(--admin-line);
+  --color-admin-red: var(--admin-red);
+  --color-admin-soft: var(--admin-soft);
+  --color-admin-primary: var(--admin-primary);
+  --color-admin-primary-strong: var(--admin-primary-strong);
+  --color-admin-paper: var(--admin-paper);
+  --color-admin-green: var(--admin-green);
+  --color-admin-orange: var(--admin-orange);
+  --color-admin-blue: var(--admin-blue);
+  --color-admin-canvas: var(--admin-canvas);
+  --color-admin-orange-soft: color-mix(in srgb, var(--admin-orange) 14%, var(--admin-paper));
+  --color-admin-red-soft: color-mix(in srgb, var(--admin-red) 18%, var(--admin-paper));
   --color-on-tool: #ffffff;
 
   /* ---- Radius ---- */
@@ -73,7 +94,7 @@
   --text-hero: 1.5rem;
   --text-hero--line-height: 1.5;
   --text-hero--font-weight: 800;
-  --text-display-hero: 2.25rem;
+  --text-display-hero: 2rem;
   --text-display-hero--line-height: 1.35;
   --text-display-hero--font-weight: 400;
   --text-title: 1.25rem;
@@ -94,6 +115,7 @@
 
   --font-sans: "Vazirmatn Variable", "Vazirmatn", system-ui, sans-serif;
   --font-display: "Lalezar", "Vazirmatn Variable", "Vazirmatn", system-ui, sans-serif;
+  --font-pinar: "Pinar", "Vazirmatn Variable", "Vazirmatn", system-ui, sans-serif;
 
   /* ---- Layout ---- */
   --container-app: 29.375rem; /* 470 */
@@ -187,7 +209,8 @@
 }
 
 [data-theme="dark"] {
-  --color-bg: #121214;
+  /* Page canvas lightened 10% toward white (D142); surfaces keep their steps above it. */
+  --color-bg: #2a2a2c;
   --color-surface: #1b1b20;
   --color-surface-2: #26262b;
   --color-border: rgba(196, 181, 253, 0.16);
@@ -213,6 +236,11 @@
   --glass-tile-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.55), 0 8px 22px rgba(91, 52, 230, 0.22);
   --glass-glow-violet: rgba(124, 92, 255, 0.34);
   --glass-glow-orange: rgba(255, 146, 48, 0.24);
+  --quick-card-bg-a: rgba(46, 38, 86, 0.82);
+  --quick-card-bg-b: rgba(20, 17, 44, 0.88);
+  --quick-fg: #ffffff;
+  --quick-fg-muted: rgba(255, 255, 255, 0.6);
+  --quick-sheen: rgba(255, 255, 255, 0.14);
   --business-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -6px 8px -6px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.22), 0 8px 18px -8px rgba(0, 0, 0, 0.36), 0 6px 14px rgba(91, 52, 230, 0.08);
   --color-nav-active: #ff9230;
   --color-promo-action: #ff9230;
@@ -221,7 +249,7 @@
   --color-chart-area: rgba(139, 108, 255, 0.34);
   --color-icon-from: #b7a4ff;
   --color-icon-to: #7c5cff;
-  --color-backdrop: #0d0e11;
+  --color-backdrop: #252629;
   --nav-border: color-mix(in srgb, var(--color-primary) 38%, var(--color-border));
   --nav-bar-shadow: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.45));
 
@@ -442,6 +470,56 @@
 @utility business-card-3d {
   box-shadow: var(--business-card-shadow);
 }
+/* Manage quick-access cards: theme-aware glass faces (pale glass + dark
+   ink in light mode, deep purple glass + white ink in dark) with one soft
+   accent hue each (--quick-accent, set by a quick-accent-* utility):
+   violet, blue, pink, orange. Accent mixes stay faint — the glass and the
+   corner radials carry the colour, never a saturated fill. */
+@utility quick-card {
+  border: 1px solid color-mix(in srgb, var(--quick-accent) 20%, transparent);
+  background: linear-gradient(140deg, var(--quick-card-bg-a), var(--quick-card-bg-b));
+  box-shadow:
+    inset 0 1px 0 var(--quick-sheen),
+    inset 0 -10px 18px -12px color-mix(in srgb, var(--quick-accent) 16%, transparent),
+    0 14px 28px -18px color-mix(in srgb, var(--quick-accent) 26%, transparent),
+    0 3px 10px rgba(10, 6, 30, 0.2);
+  backdrop-filter: blur(var(--blur-glass));
+}
+@utility quick-glow {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--quick-accent) 20%, transparent), transparent);
+}
+@utility quick-icon-well {
+  border: 1px solid color-mix(in srgb, var(--quick-accent) 32%, var(--quick-sheen));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--quick-accent) 20%, transparent), color-mix(in srgb, var(--quick-accent) 6%, transparent));
+  box-shadow:
+    inset 0 1px 0 var(--quick-sheen),
+    inset 0 -6px 10px -6px color-mix(in srgb, var(--quick-accent) 20%, transparent),
+    0 8px 20px -10px color-mix(in srgb, var(--quick-accent) 38%, transparent);
+  backdrop-filter: blur(6px);
+}
+@utility quick-arrow {
+  border: 1px solid color-mix(in srgb, var(--quick-fg) 14%, transparent);
+  background: color-mix(in srgb, var(--quick-fg) 7%, transparent);
+  box-shadow: inset 0 1px 0 var(--quick-sheen);
+}
+@utility quick-fg {
+  color: var(--quick-fg);
+}
+@utility quick-fg-muted {
+  color: var(--quick-fg-muted);
+}
+@utility quick-accent-violet {
+  --quick-accent: var(--color-primary);
+}
+@utility quick-accent-blue {
+  --quick-accent: var(--color-info);
+}
+@utility quick-accent-pink {
+  --quick-accent: var(--color-icon-health-from);
+}
+@utility quick-accent-orange {
+  --quick-accent: var(--color-accent);
+}
 /* Static colour glows behind the category grid (plain radial gradients: painted
    once, never animated, no filter cost). */
 @utility category-glow {
@@ -489,6 +567,18 @@
 }
 @utility pb-nav {
   padding-bottom: calc(var(--nav-clearance) + var(--safe-bottom));
+}
+@utility pb-nav-fab {
+  padding-bottom: calc(var(--nav-clearance) + 4.25rem + var(--safe-bottom));
+}
+@utility bottom-fab {
+  bottom: calc(7.75rem + var(--safe-bottom));
+}
+@utility bottom-fab-raised {
+  bottom: calc(12.25rem + var(--safe-bottom));
+}
+@utility bottom-fab-docked {
+  bottom: calc(1rem + var(--safe-bottom));
 }
 @utility pb-cta {
   padding-bottom: calc(var(--cta-clearance) + var(--safe-bottom));
@@ -545,11 +635,53 @@
   }
 }
 
+/* Dense admin metrics: font-size only (line-height stays inherited, as with the previous arbitrary values). */
+@utility text-micro {
+  font-size: 0.625rem;
+}
+@utility text-caption {
+  font-size: 0.6875rem;
+}
+@utility text-compact {
+  font-size: 0.75rem;
+}
+@utility text-admin-title {
+  font-size: 1.35rem;
+}
+
+/* Admin layout widths and column templates (previously arbitrary values). */
+@utility admin-table-minw {
+  min-width: 44rem;
+}
+@utility dialog-width-gutter {
+  width: calc(100% - 2rem);
+}
+@utility admin-overview-grid {
+  grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+}
+@utility admin-form-grid {
+  grid-template-columns: 10rem 1fr;
+}
+@utility admin-side-grid {
+  grid-template-columns: 1fr 380px;
+}
+
 /* State changes: opacity and transforms, base duration. */
 @utility transition-motion {
   transition-property: opacity, transform, translate, scale;
   transition-duration: var(--duration-base);
   transition-timing-function: var(--ease-out);
+}
+
+/* Expand/collapse: animate the grid row track. The child must be
+   min-h-0 + overflow-hidden; toggle with [data-open="true"]. */
+@utility expand-rows {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--duration-base) var(--ease-out);
+  &[data-open="true"] {
+    grid-template-rows: 1fr;
+  }
 }
 
 /* Shared button depth: a restrained top highlight and a shorter pressed shadow. */

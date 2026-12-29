@@ -16,3 +16,29 @@
   src: url("../assets/fonts/lalezar/lalezar-latin-400-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+2000-206F;
 }
+
+/* Self-hosted Pinar faces for the home hero headline (font-pinar token);
+   full arabic+latin coverage per weight. */
+@font-face {
+  font-family: "Pinar";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/pinar/pinar-arabic-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Pinar";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/pinar/pinar-arabic-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Pinar";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/pinar/pinar-arabic-700-normal.woff2") format("woff2");
+}

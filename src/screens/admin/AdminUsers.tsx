@@ -108,7 +108,7 @@ function UserEditor({ user, cities, businesses, open, onOpenChange, onSaved }: {
           });
         }
       } catch (reason) {
-        throw new Error(adminErrorMessage(reason));
+        throw new Error(adminErrorMessage(reason), { cause: reason });
       }
       showToast({ title: t("admin.users.savedToast"), tone: "success" });
       onSaved();
@@ -143,17 +143,17 @@ function UserEditor({ user, cities, businesses, open, onOpenChange, onSaved }: {
 
 function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return <section className="flex flex-col gap-2">
-    <h3 className="text-xs font-extrabold text-[var(--admin-muted)]">{title}</h3>
+    <h3 className="text-xs font-extrabold text-admin-muted">{title}</h3>
     {children}
   </section>;
 }
 
 function UserFavorites({ userId, businesses }: { userId: string; businesses: BusinessDetail[] }) {
   const resource = useAdminData(`admin-user-favorites:${userId}`, () => adminService.getUserFavorites(userId));
-  if (resource.loading && !resource.data) return <p className="text-xs text-[var(--admin-muted)]">{t("admin.common.loading")}…</p>;
-  if (resource.error) return <p className="text-xs text-[var(--admin-red)]">{t("admin.common.error")}</p>;
+  if (resource.loading && !resource.data) return <p className="text-xs text-admin-muted">{t("admin.common.loading")}…</p>;
+  if (resource.error) return <p className="text-xs text-admin-red">{t("admin.common.error")}</p>;
   const favorites = resource.data ?? [];
-  if (!favorites.length) return <p className="text-xs leading-6 text-[var(--admin-muted)]">{t("admin.users.noFavorites")}</p>;
+  if (!favorites.length) return <p className="text-xs leading-6 text-admin-muted">{t("admin.users.noFavorites")}</p>;
   return <div className="flex flex-wrap gap-2">
     {favorites.map((businessId) => {
       const business = businesses.find((item) => item.id === businessId);
@@ -181,7 +181,7 @@ function UserDetail({ user, bookings, reviews, businesses, cities }: {
       <AdminAvatar name={user.name} id={user.id} />
       <div className="min-w-0">
         <p className="truncate text-sm font-extrabold">{user.name}</p>
-        <p className="text-xs text-[var(--admin-muted)]" dir="ltr">{user.phone}</p>
+        <p className="text-xs text-admin-muted" dir="ltr">{user.phone}</p>
       </div>
       <span className="ms-auto flex gap-2">
         <AdminBadge tone={roleTones[user.role] ?? "neutral"}>{roleLabel(user.role)}</AdminBadge>
@@ -191,23 +191,23 @@ function UserDetail({ user, bookings, reviews, businesses, cities }: {
       </span>
     </div>
     <DetailSection title={t("admin.users.linkedBusiness")}>
-      {business ? <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--admin-line)] p-3">
+      {business ? <div className="flex items-center justify-between gap-3 rounded-lg border border-admin-line p-3">
         <div>
           <p className="text-sm font-bold">{business.name}</p>
-          <p className="mt-1 text-xs text-[var(--admin-muted)]">{business.address} · {city?.name ?? ""}</p>
+          <p className="mt-1 text-xs text-admin-muted">{business.address} · {city?.name ?? ""}</p>
         </div>
         <AdminButton tone="soft" size="sm" onClick={() => navigate(`/admin/businesses?detail=${business.id}`)}>
           {t("admin.common.view")}
         </AdminButton>
-      </div> : <p className="text-xs text-[var(--admin-muted)]">{t("admin.users.noBusiness")}</p>}
+      </div> : <p className="text-xs text-admin-muted">{t("admin.users.noBusiness")}</p>}
     </DetailSection>
     <DetailSection title={t("admin.users.bookings")}>
-      {userBookings.length === 0 ? <p className="text-xs leading-6 text-[var(--admin-muted)]">{t("admin.users.noBookings")}</p> : (
-        <ul className="divide-y divide-[var(--admin-line)] rounded-lg border border-[var(--admin-line)]">
+      {userBookings.length === 0 ? <p className="text-xs leading-6 text-admin-muted">{t("admin.users.noBookings")}</p> : (
+        <ul className="divide-y divide-admin-line rounded-lg border border-admin-line">
           {userBookings.slice(0, 8).map((booking) => <li key={booking.id} className="flex items-center gap-3 px-3 py-2.5">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-xs font-bold">{booking.businessName}</span>
-              <span className="block text-[0.6875rem] text-[var(--admin-muted)]">{formatJalaliDate(booking.startsAt)} · {booking.serviceName}</span>
+              <span className="block text-caption text-admin-muted">{formatJalaliDate(booking.startsAt)} · {booking.serviceName}</span>
             </span>
             <AdminBadge tone="neutral">{bookingStatusLabel(booking.status)}</AdminBadge>
             <span className="text-xs font-bold">{formatNumber(booking.paidTotal)}</span>
@@ -216,15 +216,15 @@ function UserDetail({ user, bookings, reviews, businesses, cities }: {
       )}
     </DetailSection>
     <DetailSection title={t("admin.users.reviews")}>
-      {userReviews.length === 0 ? <p className="text-xs leading-6 text-[var(--admin-muted)]">{t("admin.users.noReviews")}</p> : (
+      {userReviews.length === 0 ? <p className="text-xs leading-6 text-admin-muted">{t("admin.users.noReviews")}</p> : (
         <ul className="flex flex-col gap-2">
-          {userReviews.slice(0, 8).map((review) => <li key={review.id} className="rounded-lg border border-[var(--admin-line)] p-3">
+          {userReviews.slice(0, 8).map((review) => <li key={review.id} className="rounded-lg border border-admin-line p-3">
             <p className="flex items-center justify-between gap-2 text-xs font-bold">
               <span>{review.businessName}</span>
-              <AdminBadge tone={review.hidden ? "danger" : "warning"}>{formatNumber(review.rating)} از {formatNumber(5)}</AdminBadge>
+              <AdminBadge tone={review.hidden ? "danger" : "warning"}>{t("admin.common.xOfY", { first: formatNumber(review.rating), second: formatNumber(5) })}</AdminBadge>
             </p>
-            <p className="mt-1.5 text-xs leading-6 text-[var(--admin-muted)]">{review.text}</p>
-            <p className="mt-1 text-[0.6875rem] text-[var(--admin-muted)]">{formatJalaliDate(review.createdAt)}</p>
+            <p className="mt-1.5 text-xs leading-6 text-admin-muted">{review.text}</p>
+            <p className="mt-1 text-caption text-admin-muted">{formatJalaliDate(review.createdAt)}</p>
           </li>)}
         </ul>
       )}
@@ -232,7 +232,7 @@ function UserDetail({ user, bookings, reviews, businesses, cities }: {
     <DetailSection title={t("admin.users.favorites")}>
       <UserFavorites userId={user.id} businesses={businesses} />
     </DetailSection>
-    {user.createdAt ? <p className="text-[0.6875rem] text-[var(--admin-muted)]">{t("admin.users.joinedAt")}: {formatJalaliDate(user.createdAt)}</p> : null}
+    {user.createdAt ? <p className="text-caption text-admin-muted">{t("admin.users.joinedAt")}: {formatJalaliDate(user.createdAt)}</p> : null}
   </div>;
 }
 
@@ -276,7 +276,7 @@ export function AdminUsers() {
         value: (user) => `${user.name} ${user.phone}`,
         render: (user) => <span className="flex items-center gap-2.5">
           <AdminAvatar name={user.name} id={user.id} />
-          <span><span className="block font-bold">{user.name}</span><span className="block text-[0.6875rem] text-[var(--admin-muted)]" dir="ltr">{user.phone}</span></span>
+          <span><span className="block font-bold">{user.name}</span><span className="block text-caption text-admin-muted" dir="ltr">{user.phone}</span></span>
         </span>,
       },
       {
@@ -372,10 +372,10 @@ export function AdminUsers() {
         busy={busy}
         onConfirm={() => void toggleBlock()}
       >
-        <p className="mt-3 text-xs leading-6 text-[var(--admin-muted)]">
+        <p className="mt-3 text-xs leading-6 text-admin-muted">
           {pendingBlock?.active === false
-            ? "کاربر دوباره فعال می‌شود و می‌تواند وارد حساب خود شود."
-            : "کاربر مسدود می‌شود و امکان ورود و استفاده از حساب را نخواهد داشت. سوابق او حفظ می‌شود."}
+            ? t("admin.users.unblockDescription")
+            : t("admin.users.blockDescription") }
         </p>
       </AdminConfirmDialog>
     </div>;

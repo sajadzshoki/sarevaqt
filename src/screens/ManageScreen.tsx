@@ -1,13 +1,12 @@
 import {
   IconArrowLeft,
   IconArrowUp,
-  IconBriefcaseFilled,
+  IconBriefcase,
   IconCalendarEvent,
-  IconCalendarEventFilled,
   IconCheck,
   IconChevronLeft,
   IconClock,
-  IconCreditCardFilled,
+  IconCreditCard,
   IconCrown,
   IconTrendingUp,
   IconUsers,
@@ -34,6 +33,8 @@ import { useDashboardData } from "@/composables/useDashboardData";
 import { useSession } from "@/composables/session";
 import { bookingStatusLabel, bookingStatusTone } from "@/components/management/bookingPresentation";
 import { BusinessApprovalStatus } from "@/components/management/BusinessApprovalStatus";
+import { BusinessReferralCard } from "@/components/management/BusinessReferralCard";
+import { FoundingCard } from "@/components/management/FoundingCard";
 import { t } from "@/i18n";
 import {
   formatDecimal,
@@ -96,20 +97,20 @@ function ManageDashboard({ entering }: ManageScreenProps) {
         <ul aria-label={t("manage.quick.label")} className="enter enter-2 grid grid-cols-2 gap-2">
           {session.role !== "staff" ? (
             <li>
-              <QuickAccessCard tone="violet" icon={IconBriefcaseFilled} label={t("manage.quick.services")} onClick={() => navigate(panelPath("services"))} />
+              <QuickAccessCard tone="violet" icon={IconBriefcase} label={t("manage.quick.services")} hint={t("manage.quick.servicesHint")} onClick={() => navigate(panelPath("services"))} />
             </li>
           ) : null}
           <li>
-            <QuickAccessCard tone="blue" icon={IconCalendarEventFilled} label={t("manage.quick.schedule")} onClick={() => navigate(panelPath("schedule"))} />
+            <QuickAccessCard tone="blue" icon={IconCalendarEvent} label={t("manage.quick.schedule")} hint={t("manage.quick.scheduleHint")} onClick={() => navigate(panelPath("schedule"))} />
           </li>
           {session.role !== "staff" ? (
             <li>
-              <QuickAccessCard tone="rose" icon={IconUsers} label={t("manage.quick.staff")} onClick={() => navigate(panelPath("staff"))} />
+              <QuickAccessCard tone="pink" icon={IconUsers} label={t("manage.quick.staff")} hint={t("manage.quick.staffHint")} onClick={() => navigate(panelPath("staff"))} />
             </li>
           ) : null}
           {session.role !== "staff" ? (
             <li>
-              <QuickAccessCard tone="amber" icon={IconCreditCardFilled} label={t("manage.quick.payments")} onClick={() => navigate(panelPath("finance"))} />
+              <QuickAccessCard tone="orange" icon={IconCreditCard} label={t("manage.quick.payments")} hint={t("manage.quick.paymentsHint")} onClick={() => navigate(panelPath("finance"))} />
             </li>
           ) : null}
         </ul>
@@ -160,6 +161,9 @@ function ManageDashboard({ entering }: ManageScreenProps) {
             <StatTile icon={IconX} tone="danger" value={formatNumber(today.cancelled)} label={t("manage.today.cancelled")} />
           </div>
         </section>
+
+        {session.role !== "staff" ? <FoundingCard businessId={business.id} /> : null}
+        {session.role !== "staff" ? <BusinessReferralCard businessId={business.id} /> : null}
 
         {session.role !== "staff" ? (
           <div className="enter enter-5">

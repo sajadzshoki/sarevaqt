@@ -91,7 +91,7 @@ function LocationEditor({ row, kind, provinces, cities, usage, open, onOpenChang
           active: values.active,
         });
       } catch (reason) {
-        throw new Error(adminErrorMessage(reason));
+        throw new Error(adminErrorMessage(reason), { cause: reason });
       }
       showToast({ title: t("admin.common.saved"), tone: "success" });
       onSaved();
@@ -110,7 +110,7 @@ function LocationEditor({ row, kind, provinces, cities, usage, open, onOpenChang
       options={cities.map((item) => ({ value: item.id, label: item.name }))}
       onChange={(cityId) => patch({ cityId: cityId ?? "" })}
     /> : null}
-    {usage > 0 ? <p className="rounded-lg bg-[var(--admin-soft)] p-3 text-xs leading-6 text-[var(--admin-muted)]">{t("admin.locations.inUseHint")}</p> : null}
+    {usage > 0 ? <p className="rounded-lg bg-admin-soft p-3 text-xs leading-6 text-admin-muted">{t("admin.locations.inUseHint")}</p> : null}
     {row ? <AdminSwitch label={t("admin.common.active")} checked={values.active} onChange={(active) => patch({ active })} /> : null}
   </div>}
   </AdminFormDrawer>;
@@ -159,7 +159,7 @@ export function AdminLocations() {
         value: (row) => usageOf(row),
         render: (row) => {
           const usage = usageOf(row);
-          return usage > 0 ? <AdminBadge tone="primary">{formatNumber(usage)}</AdminBadge> : <span className="text-[var(--admin-muted)]">۰</span>;
+          return usage > 0 ? <AdminBadge tone="primary">{formatNumber(usage)}</AdminBadge> : <span className="text-admin-muted">{formatNumber(0)}</span>;
         },
       },
       {

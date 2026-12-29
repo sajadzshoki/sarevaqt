@@ -115,7 +115,7 @@ function AnnouncementEditor({ users, open, onOpenChange, onSaved }: {
           ...(values.audience === "one" ? { userId: values.userId } : {}),
         });
       } catch (reason) {
-        throw new Error(adminErrorMessage(reason));
+        throw new Error(adminErrorMessage(reason), { cause: reason });
       }
       showToast({ title: t("admin.notifications.sentToast"), tone: "success" });
       onSaved();
@@ -172,7 +172,7 @@ export function AdminNotifications() {
         label: t("admin.common.date"),
         value: (row) => formatJalaliDate(row.createdAt),
         sortValue: (row) => row.createdAt,
-        render: (row) => <span>{formatJalaliDate(row.createdAt)}<span className="block text-[0.6875rem] text-[var(--admin-muted)]">{formatTime(row.createdAt)}</span></span>,
+        render: (row) => <span>{formatJalaliDate(row.createdAt)}<span className="block text-caption text-admin-muted">{formatTime(row.createdAt)}</span></span>,
       },
       {
         key: "recipient",
@@ -210,13 +210,13 @@ export function AdminNotifications() {
         actions={<AdminButton onClick={() => setOpen(true)}><IconBellPlus className="icon-sm" />{t("admin.notifications.send")}</AdminButton>}
       />
       <AdminPanel className="p-4">
-        <h2 className="flex items-center gap-2 pb-1 text-sm font-extrabold"><IconMail className="icon-md text-[var(--admin-primary)]" />{t("admin.notifications.templatesTitle")}</h2>
-        <ul className="divide-y divide-[var(--admin-line)]">
+        <h2 className="flex items-center gap-2 pb-1 text-sm font-extrabold"><IconMail className="icon-md text-admin-primary" />{t("admin.notifications.templatesTitle")}</h2>
+        <ul className="divide-y divide-admin-line">
           {templateRows.map((row) => <li key={row.kind} className="flex flex-wrap items-center gap-3 py-3">
             <AdminBadge tone={kindTones[row.kind]}>{t(kindMessages[row.kind])}</AdminBadge>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-xs font-bold">{row.templateTitle}</span>
-              <span className="block text-[0.6875rem] text-[var(--admin-muted)]">{t("admin.notifications.audience")}: {t(row.recipients)}</span>
+              <span className="block text-caption text-admin-muted">{t("admin.notifications.audience")}: {t(row.recipients)}</span>
             </span>
           </li>)}
         </ul>
@@ -252,12 +252,12 @@ export function AdminNotifications() {
             <div className="flex flex-wrap items-center gap-2">
               <AdminBadge tone={kindTones[row.kind]}>{t(kindMessages[row.kind])}</AdminBadge>
               <AdminBadge tone={row.read ? "neutral" : "warning"} dot>{t(row.read ? "notifications.read" : "notifications.unread")}</AdminBadge>
-              <span className="ms-auto text-xs text-[var(--admin-muted)]">{formatJalaliDate(row.createdAt)} · {formatTime(row.createdAt)}</span>
+              <span className="ms-auto text-xs text-admin-muted">{formatJalaliDate(row.createdAt)} · {formatTime(row.createdAt)}</span>
             </div>
             <p className="text-base font-extrabold">{content.title}</p>
             <p className="whitespace-pre-line text-sm leading-7">{content.description}</p>
-            <p className="text-xs text-[var(--admin-muted)]">{t("admin.notifications.audience")}: {row.recipientName}</p>
-            {row.businessName ? <p className="text-xs text-[var(--admin-muted)]">{t("admin.common.business")}: {row.businessName}</p> : null}
+            <p className="text-xs text-admin-muted">{t("admin.notifications.audience")}: {row.recipientName}</p>
+            {row.businessName ? <p className="text-xs text-admin-muted">{t("admin.common.business")}: {row.businessName}</p> : null}
           </div>;
         }}
         detailTitle={(row) => notificationText(row).title}

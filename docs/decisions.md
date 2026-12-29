@@ -29,9 +29,8 @@ status; historical decisions are not proof that a release gate passed.
 - **D8 — Location hierarchy is Province → City → Neighborhood**, managed by admin, required for
   every business, separate from free-text address and map pin; users see businesses of their
   selected city. (Product prompt.)
-- **D9 — Historical revenue-model requirement:** commission or package behavior must remain configurable,
-  never hardcoded. The current code implements this through booking/showcase mode, commission policy,
-  packages and ledger types; there is no `revenueModel` field on `BusinessDetail`. (Product prompt.)
+- **D9 — Archived.** Full text moved to `docs/archive/decisions-superseded.md` (historical revenue-model requirement; current model is D23/D24/D48).
+
 - **D10 — Notifications are central and event-driven:** event definition → message template →
   recipients; adding a notification is a definition, not a rewrite. (Product prompt.)
 - **D11 — In mock mode OTP is the fixed test code `1234`.** Mock auth returns it as `demoCode`;
@@ -551,12 +550,7 @@ status; historical decisions are not proof that a release gate passed.
 
 ## 2026-12-24 — Home scroll logo correction
 
-- **D105 — Historical Home logo scroll animation (superseded by D106; do not restore).**
-  At the top of Home, the orange «سر وقت» wordmark remains in the hero and the header shows controls only.
-  As the page scrolls down, the matching logo and text fade into the sticky header and ease to their previous
-  right-aligned header position; returning to the top fades the header copy out and restores the hero state.
-  The reveal uses the existing 220ms opacity/transform motion tokens and becomes instant with reduced motion.
-  This preserves D104’s hero-branding correction while restoring the requested scroll destination.
+- **D105 — Archived.** Full text moved to `docs/archive/decisions-superseded.md` (superseded by D106). **Do not restore** the scroll-animated Home logo.
 
 ## 2026-12-24 — Home hero and static header correction
 
@@ -590,7 +584,8 @@ status; historical decisions are not proof that a release gate passed.
 
 ## 2026-12-27 — Backlog 1–13 defaults
 
-- **D110 — Header profile and Search nav motion.** Profile is removed from the customer bottom nav (four items remain; the profile page intentionally has no active tab, rendered as a plain pill) and added to the shared header as the far physical-left control, followed by theme and notifications. The Search page only passes `hideOnScroll` to `BottomNav`, which slides the whole bar (halo included) away on scroll down past a small threshold and back on scroll up; a tokenized blur halo sits behind the bar.
+- **D110 — Header profile and Search nav motion.** Profile is removed from the customer bottom nav (four items remain; the profile page intentionally has no active tab, rendered as a plain pill) and added to the shared header as the far physical-left control, followed by theme and notifications. The Search page only passes `hideOnScroll` to `BottomNav`, which slides the whole bar (halo included) away on scroll down past a small threshold and back on scroll up; a tokenized blur halo sits behind the bar. Superseded in part by D139: the bottom bar no longer renders on `/profile` (see D139).
+
 - **D111 — Appointments filtering/pagination and dialog centering.** My appointments offers date-preset (all/today/upcoming/past) and exact Jalali-day filters plus a category filter resolved through the discovery summary mapping, paginated five per page with the shared `Pagination` component. The dialog token now uses a definite width inside both insets with auto margins and a viewport height cap with internal scroll, fixing overflow/off-center modals.
 - **D112 — Home personalization.** "Next appointment" shows the earliest future confirmed/in-progress own booking judged by the availability engine's server time (name, Jalali date/time, status, details to My appointments, directions through the authorized detail projection). "Free today" checks up to 12 booking-mode candidates through their detail + the availability engine and shows the first free slot today, leading straight into booking for that service. "Rebook" lists previously used businesses (completed/confirmed/in-progress only). Only two best-in-category rows remain: categories scored by the user's bookings (3) and views (2), falling back to the first two categories in admin order.
 - **D113 — Cover photo and review entry.** Owners/admins choose the main display photo among uploaded business photos (persisted as `gallery.coverUrl`; the public gallery leads with it and cards already use it). Business-page reviews open a dialog with five tappable filling stars and a textarea; booking-mode reviews bind to one own, not-yet-reviewed completed booking for that business, with the review service remaining the eligibility authority.
@@ -609,7 +604,7 @@ status; historical decisions are not proof that a release gate passed.
 
 ## 2026-12-27 — Role switch returns to the main header
 
-- **D117 — Role switch returns to the main header.** The customer ↔ business/staff segmented switch leaves the avatar menu and returns to its original header seat beside the notifications button — the same `RoleSwitch` component unchanged, including the `overPhoto`/`onSurface` cover behavior, visible only to owners/staff. The avatar menu (still built from the `HeaderMenuItem` config) now holds only profile + theme for signed-in users and login + theme for guests. This supersedes the menu-placement parts of D114–D116; the labels stay («اپ مشتری» / «اپ کسب‌وکار», group aria-label «اپ مشتری یا اپ کسب‌وکار»). Verified with light+dark screenshots of the header and the open menu (`screenshots/header-{light,dark}.png`, `screenshots/menu-{light,dark}.png`) before committing.
+- **D117 — Role switch returns to the main header.** The customer ↔ business/staff segmented switch leaves the avatar menu and returns to its original header seat beside the notifications button — the same `RoleSwitch` component unchanged, including the `overPhoto`/`onSurface` cover behavior, visible only to owners/staff. The avatar menu (still built from the `HeaderMenuItem` config) now holds only profile + theme for signed-in users and login + theme for guests. This supersedes the menu-placement parts of D114–D116; the labels stay («اپ مشتری» / «اپ کسب‌وکار», group aria-label «اپ مشتری یا اپ کسب‌وکار»). Verified with light+dark screenshots of the header and the open menu (`screenshots/header-{light,dark}.png`, `screenshots/menu-{light,dark}.png`) before committing. Superseded in part by D140: avatar-menu contents updated (see D140).
 
 ## 2026-12-27 — Bare (cardless) illustration empty states
 
@@ -687,12 +682,94 @@ status; historical decisions are not proof that a release gate passed.
 
 - **D136 — Softer `--business-card-shadow`, a touch of inner shadow, and room for it inside `Carousel`.** User reported the D135 shadow was cut off in Home sections and asked for much less shadow plus a little inner shadow. (1) Drop layers reduced in both themes (light: single soft violet ambient; dark: gentler black + faint violet), keeping the inset top highlight and adding a soft inset bottom shade (`inset 0 -6px 8px -6px …`). (2) `Carousel` (`overflow-x-auto` clips vertical overflow) now has `pt-3 pb-5 -my-3` instead of `pb-2`: 12/20px of internal room so the shadow fades out before the container edge, with negative margins keeping section spacing pixel-identical. Verified before/after at 390 px, light/dark, on the nearby/overall-best sections (`home-shadow-clipped-*` → `home-shadow-soft-*`; harness `shots/shoot-home-shadow.mjs`).
 
+## 2026-12-28 — Referral codes & records (foundation, no money)
+
+- **D137 — Every user and business owns one immutable 5-char code; referrals are records, entry is once and pre-first-booking.** Codes use uppercase letters + digits excluding `0,O,1,I,L` (31-char alphabet), unique across both pools (single namespace), assigned at account/business creation, never changed; seeded accounts/businesses are backfilled deterministically in the mock layer (`lib/referral.ts` seeds the PRNG from the owner id; runtime-created owners get a random unique code checked against the directory). A new `ReferralService` (`src/services/referrals/{mock,api}.ts`, exported via the `@/services` barrel like every domain) owns: `previewCode` (existence/format only, for inline hints — an invalid code shows a clear message but never blocks login), `applyCode` for the signed-in user, `getMine` (my code, invited users with status and **no phone numbers**, who referred me, `canEnterCode`), `getForBusiness` (owner/admin only), and admin list/counts. Entry rules in one shared mock-store function used by profile entry and by auth at account completion: unknown/malformed code → `invalid_code`; own user code or a code of a business the invitee owns → `self_referral`; an existing record for the invitee → `already_referred` (entered once); any existing booking for the invitee → `too_late` (only before the first booking). A successful entry stores `{referrerKind: user|business, referrerId, inviteeUserId, code, status: registered, createdAt}` — status `qualified` is Part B (D138). Surfaces: optional code field on the login screen (prefilled from `?ref=`), carried through OTP (incl. resend) into the post-OTP details screen and into `completeOnboarding(phone, role, businessMode?, referralCode?)` (auth applies it best-effort at account creation/existing-account return; invalid codes are ignored there, the field-level preview is where the message shows); for existing-account password/OTP logins the pending code is applied best-effort after authentication. A capture effect in `App` stores `?ref=` from any route (web/PWA/deep link) as the pending code; store installs (Myket/Bazaar) are **not** assumed to preserve it — the share text therefore contains both the link and the written code. Share text/URL are built in `lib/referral.ts` over a config base URL (`VITE_SITE_URL`, falling back to the current origin) and shared via the existing native-share helper. Profile gets a «دعوت از دوستان» screen (`/profile/invite`, linked from Profile) with code/copy/share/invitees and the enter-code form while eligible; the business panel dashboard shows the business code with copy/share and brought-customer counts; admin gets a `referrals` section (list with status/kind/search filters + per-referrer counts). No money moves in this part. Tests: code format/alphabet, deterministic backfill stability and global uniqueness over seeds, assignment at signup, single-use, self-referral (user and own-business), invalid code, too-late after first booking, no phone numbers in `getMine`.
+
+## 2026-12-28 — Referral rewards: platform-funded deposit coupons
+
+- **D138 — One coupon per threshold crossed; the platform funds the discount; refunds follow the money actually paid.** Settings live on `PlatformPolicy` (all admin-editable, defaults: enabled, 20% off, 2 qualified invites required, max 1 coupon per user, optional max-discount cap in Toman, `limitToCommission` off) and are validated in the admin policy path. A referral becomes `qualified` when the invitee's online booking first reaches `completed` (hooked in the mock management/admin status transitions; the API contract makes it server-side); business referrers only count/report, and a referrer who owns a business never earns. At qualification time, `floor(qualifiedCount / required)` (capped by max-coupons) determines earned coupons; issuing stamps a settings snapshot onto the coupon, and each coupon booking stamps its own snapshot (`referralCouponId`, `referralDiscountAmount`, `referralSettingsSnapshot`) — later setting changes never rewrite either. Money rules (explicit, scoped override of D42's "refunds/commission on the aggregate deposit" **for coupon bookings only**; non-coupon bookings are unchanged because paid == deposit there): discount = percent of the full deposit, capped by the coupon's max-discount and, when `limitToCommission` is on, by that booking's commission, and never above the deposit; the customer pays deposit − discount (`Payment.amount` / `paidTotal`), the venue balance stays price − full deposit, and the business share is still computed on the **full** deposit — e.g. deposit 100k, commission 10%, 20% coupon: customer pays 80k, business share 90k, platform net −10k. The subsidy is an append-only `referral_subsidy` ledger entry (−discount at payment); `FinanceData` gains `referralSubsidy` (positive net cost, can be 0 after reversals) and `platformNet` (= net commission − subsidy, may be negative), shown in admin finance; settlements still settle only `business_share`, with the per-business subsidy total reported separately. Refunds are computed on the amount actually paid (`paidTotal` base in `refundForBooking` when a coupon discount exists): a full refund (business cancellation or any 100% refund) reverses commission and share in full, reverses the subsidy entry, and **restores** the coupon to available; any retained amount (late cancel / no-show, including a 0% refund) keeps the coupon used, reverses the subsidy in full (no platform subsidy), and recomputes commission/business-share on the retained amount only. Coupons are reserved at booking creation (deposit bookings only, one per booking), consumed on successful payment, stay reserved across a failed payment attempt, and are restored if the booking is cancelled unpaid. Tests cover every money case: issuance thresholds/caps/eligibility/snapshots, discount caps incl. limit-to-commission, the 100k example, full vs partial vs zero refunds, no-show, coupon restore vs consume, settlement basis, and finance totals.
+
+## 2026-12-28 — Profile bottom nav removed; avatar menu contents
+
+- **D139 — No bottom navigation on the user profile page.** `/profile` is removed from the customer
+  tab-path set in `CustomerLayout`, so the customer bottom bar no longer renders on the user profile
+  page; this supersedes D110's "plain pill with no active tab" rendering on that page. `/profile/favorites`
+  keeps the bar as the Favorites tab destination. Profile remains a header destination (D110/D117).
+- **D140 — Avatar menu contents.** The signed-in avatar menu lists Profile, «موقعیت و آدرس من»
+  (`/profile/location`), «نظرات من» (`/profile/reviews`), «معرفی به دوستان» (`/profile/invite`), and
+  «پشتیبانی» (`/profile/support`), then a divider, then the theme switch; guests get login, the divider,
+  and the theme switch. Items reuse the Profile page routes (no duplicate pages) and close the menu on
+  selection. This supersedes the menu-content parts of D114-D117; the role switch stays in the header (D117).
+
+## 2026-12-27 — Fast manual booking in the business panel
+
+- **D141 — Manual booking is a FAB + bottom-sheet flow with no money attached.** Every business
+  panel page gets a floating «ثبت نوبت» button inside `BusinessManagementLayout`, offset above both
+  the bottom nav and any panel save bar (with matching bottom padding so it never covers content);
+  showcase businesses and pending/suspended/rejected-for-staff states keep it hidden. The sheet
+  picks one of the business's own past customers from a dropdown — locking the name/phone
+  fields until the pick is cleared — or types a new walk-in (name required, phone optional),
+  never both, then picks service(s), staff when the business has any (a staff session only
+  ever books its own staff record), a day strip from today, and free slots from the same
+  `calculateAvailability` engine as online booking — rechecked at save, so a slot taken in the
+  meantime fails with `slot_unavailable` and the just-booked slot is immediately taken in the
+  customer app. Manual bookings carry **no online payment, deposit or commission**: they start
+  `confirmed` with zero deposit/paid totals, the full price due at the business, `commissionRate`
+  0 and no payment or ledger rows (this supersedes the old dialog flow that left a pending deposit
+  payment behind). Notification: a phone belonging to an app account gets the existing in-app
+  `booking.created` notification only; a phone with no account always gets one mock invite SMS
+  (business name, date/time, app link carrying the business referral code) — the send is not
+  optional and has no switch — at most once per phone per business and rate-limited to one per
+  phone per 24h. When that
+  person later signs up with the same OTP-verified phone, their manual bookings link to the new
+  account; linking never blocks a referral code — the REF `too_late` rule now counts only online
+  bookings — and manual bookings never qualify referral rewards (the D138 online-only rule).
+
+## 2026-12-27 — Dark canvas lightened; customer shortcut; nav-free form pages
+
+- **D142 — Three panel refinements.** (1) The dark-theme page canvas is lightened 10% toward
+  white (`--color-bg` #121214 → #2a2a2c, `--color-backdrop` #0d0e11 → #252629); surface steps
+  above it are unchanged. (2) Every customer card on the customers panel gets a «ثبت نوبت» button
+  that opens the manual-booking sheet with that customer already picked from the dropdown
+  (fields locked, per D141) via the sheet's request event. (3) The business bottom navigation is
+  hidden on the focused form pages — schedule (زمان‌بندی کسب‌وکار), services (خدمات) and staff
+  (همکاران) — where it is not needed; on those pages the manual-booking FAB docks to the bottom
+  corner (`bottom-fab-docked`) instead of floating above the absent nav, and still lifts above a
+  mounted save bar.
+
+## 2026-12-27 — Settlement payout requests with a required destination (D143)
+
+- **D143 — The business requests settlement; card or IBAN is mandatory.** The «فروش پکیج» tile is
+  removed from the business finance page (package-sale tracking stays an admin-side ledger fact,
+  not a business stat). The settlement section now shows the eligible total and a «ثبت درخواست
+  تسویه» button: submitting opens a dialog requiring a payout destination — a 16-digit card
+  number (Luhn-checked) or an Iranian IBAN (IR + 24 digits, mod-97-checked) — and snapshots the
+  eligible total into a `pending` `SettlementRequest`. Only one pending request per business;
+  a second submit fails with `settlement:request_pending`, an invalid destination with
+  `settlement:invalid_destination`, and an empty eligible total with
+  `settlement:nothing_to_settle` (all revalidated server-side in the mock, UI mirrors the same
+  rules via `lib/payoutAccount`). The business sees the request as «در انتظار بررسی» with the
+  destination masked to its last four digits; the admin settlements screen shows the full
+  destination from the same record. When an admin records the external payment the request
+  flips to `fulfilled` (linked to the settlement id); reversing that settlement reopens it.
+
+## 2026-12-27 — Founding-business places: atomic, permanent, per category (D144)
+
+- **D144 — Founding is a ranked, permanent per-category place assigned at approval.** The first
+  `foundingLimitPerCategory` (default 100) businesses **approved** in each category become
+  founding businesses, ordered by `approvedAt` (legacy records fall back to `createdAt`, then id);
+  pending/rejected businesses never consume a place. Assignment happens in one synchronous
+  store transaction in the mock (the API must do the same atomically) and is permanent: the
+  record freezes category and rank, category edits/suspension/deactivation never free the place
+  or grant a second one, and lowering the limit or disabling the program never removes existing
+  founders (it only stops new assignments, including backfill, which runs only while enabled).
+  Existing approved businesses backfill in approval order. Admin sees used/remaining per
+  category plus a founder filter (`foundingRank` exists only on admin projections — never in
+  customer payloads); the owner dashboard shows a one-time congratulation card that collapses
+  to a dismissible rank badge. No benefits attach yet: `isFoundingBusiness` /
+  `Entitlements.foundingRank` is the single central check future perks must go through.
+
 ## Earlier (Stage 1–2, before this document existed)
 
-- **Historical reference wording, superseded by D107:** the current Home hero has the headline on the
-  physical right and illustration on the physical left; the management
-  business card, income card and today's stats keep the reference's right-to-left order; the name is
-  «سر وقت» everywhere. Reason: reference wins where the brief and the images disagree; recorded in
-  rules.md §12.
-- Known trade-offs kept as-is for now (accent-button contrast, View Transitions/scroll-driven
-  fallbacks). See design-system.md §10 and open-questions.md.
+The two unnumbered Stage 1–2 notes that stood here were moved to `docs/archive/decisions-superseded.md` on 2026-12-28 (the first is superseded by D107; the trade-offs pointer to design-system.md §10 is preserved there).

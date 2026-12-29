@@ -61,6 +61,16 @@ export function rebaseBookingFixture(booking: Booking, serverTime: Date | string
   return { ...rebased, status: mockBookingStatus(rebased, serverTime) };
 }
 
+/** Days between the seed anchor day (FIXTURE_TODAY) and the scenario's Tehran today. */
+export function seedShiftDays(serverTime: Date | string = scenarioNow()): number {
+  return fixtureShift(serverTime);
+}
+
+/** Shift a seeded ISO timestamp by the same rebasing applied to seed bookings. */
+export function shiftSeedIso(iso: string, serverTime: Date | string = scenarioNow()): string {
+  return shiftIso(iso, fixtureShift(serverTime));
+}
+
 /** The initial mock collection, relative to the scenario's current Tehran day. */
 export function relativeSeedBookings(serverTime: Date | string = scenarioNow()): Booking[] {
   return seed.map((booking) => rebaseBookingFixture(booking, serverTime));

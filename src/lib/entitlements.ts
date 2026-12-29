@@ -18,6 +18,7 @@ export function buildEntitlements(
   assignments: readonly BusinessPackage[],
   packages: readonly PackageDefinition[],
   serverTime: string,
+  foundingRank?: number,
 ): Entitlements {
   const byId = new Map(packages.map((item) => [item.id, item]));
   const active = assignments
@@ -41,7 +42,7 @@ export function buildEntitlements(
       }
     }
   }
-  return { businessId, features: [...features], limits, assignments: active };
+  return { businessId, features: [...features], limits, assignments: active, foundingRank };
 }
 
 export function hasEntitlement(entitlements: Entitlements, feature: string): boolean {
