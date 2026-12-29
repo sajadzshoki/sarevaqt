@@ -4,14 +4,17 @@ import {
   IconDots,
   IconHome,
   IconHomeFilled,
+  IconPlus,
   IconSettings,
   IconSettingsFilled,
   IconUsers,
   IconWallet,
 } from "@tabler/icons-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router";
 import { BottomNav, type NavItem } from "@/components/base/BottomNav";
+import { ManualBookingSheet } from "@/components/management/ManualBookingSheet";
+import { cn } from "@/utils/cn";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
 import { homeForRole, loginPath } from "@/lib/routes";
@@ -47,7 +50,10 @@ export function BusinessManagementLayout() {
   const { id = "" } = useParams();
   const isNewBusiness = location.pathname === "/business/new";
   const businessId = id || session.businessId || "";
-  const [approval, setApproval] = useState<{ id: string; status: BusinessStatus | null } | null>(null);
+  const [approval, setApproval] = useState<{ id: string; status: BusinessStatus | null; mode: string } | null>(null);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [saveBarVisible, setSaveBarVisible] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -59,13 +65,29 @@ export function BusinessManagementLayout() {
         return businessManagementService.getBusiness(businessId);
       })
       .then((business) => {
-        if (active && business) setApproval({ id: businessId, status: business.status ?? "approved" });
+        if (active && business) setApproval({ id: businessId, status: business.status ?? "approved", mode: business.mode ?? "booking" });
       })
       .catch(() => {
-        if (active) setApproval({ id: businessId, status: null });
+        if (active) setApproval({ id: businessId, status: null, mode: "booking" });
       });
     return () => { active = false; };
   }, [businessId, isNewBusiness]);
+
+  // The manual-booking FAB lifts above a panel save bar whenever one is
+  // mounted inside the outlet (settings/schedule mark theirs data-save-bar),
+  // so it never covers the bar it would sit on (D141).
+  useEffect(() => {
+    const root = contentRef.current;
+    if (!root) return;
+    const check = () => {
+      const visible = Boolean(root.querySelector("[data-save-bar]"));
+      setSaveBarVisible((current) => (current === visible ? current : visible));
+    };
+    const observer = new MutationObserver(check);
+    observer.observe(root, { childList: true, subtree: true });
+    void Promise.resolve().then(check);
+    return () => observer.disconnect();
+  }, []);
 
   if (!session.userId) {
     const returnTo = `${location.pathname}${location.search}`;
@@ -94,6 +116,9 @@ export function BusinessManagementLayout() {
           { id: "schedule", label: t("manage.quick.schedule"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
         ]
       : navItems;
+  const showFab = !isNewBusiness && Boolean(businessId)
+    && approvalStatus === "approved"
+    && approval?.id === businessId && approval.mode === "booking";
   const active = items.some((item) => item.id === section)
     ? section
     : section === "settings" || section === "packages"
@@ -109,9 +134,25 @@ export function BusinessManagementLayout() {
 
   return (
     <>
-      <div className="px-4 pb-nav">
+      <div ref={contentRef} className={cn("px-4", showFab ? "pb-nav-fab" : "pb-nav")}>
         <Outlet />
       </div>
+      {showFab ? (
+        <>
+          <button
+            type="button"
+            onClick={() => setManualOpen(true)}
+            className={cn(
+              "pressable fixed z-40 end-4 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-on-primary shadow-float transition-motion",
+              saveBarVisible ? "bottom-fab-raised" : "bottom-fab",
+            )}
+          >
+            <IconPlus className="icon-md" aria-hidden="true" />
+            {t("manage.manual.fab")}
+          </button>
+          <ManualBookingSheet businessId={businessId} open={manualOpen} onOpenChange={setManualOpen} />
+        </>
+      ) : null}
       {!isNewBusiness && !locked ? (
         <BottomNav
           label={t("manage.nav.label")}

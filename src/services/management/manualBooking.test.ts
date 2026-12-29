@@ -191,7 +191,7 @@ describe("manual booking (D141)", () => {
     await mockBusinessManagementService.createManualBooking("aria-beauty", manualInput());
     const created = await mockAuthService.completeOnboarding(GUEST_PHONE, "customer");
     const outcome = applyReferralCodeForUser(
-      created.session.userId,
+      created.session.userId!,
       referralCodeForOwner("user", "customer-ali"),
     );
     expect(outcome.ok).toBe(true);
