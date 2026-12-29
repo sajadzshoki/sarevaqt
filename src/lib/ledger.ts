@@ -45,7 +45,38 @@ export function paymentLedgerEntries(booking: Booking, createdAt: string): Ledge
  * retained amount is shared on the retained basis only, and the payment-time
  * subsidy is fully reversed so no platform subsidy remains.
  */
+/**
+ * Manual-booking revenue entry (D146): the full price is recorded for the
+ * owner's statistics only. Its dedicated type keeps it out of commission,
+ * business share and settlement eligibility forever.
+ */
+export function manualBookingEntry(booking: Booking, createdAt: string): LedgerEntry {
+  return {
+    id: `manual-booking:${booking.id}`,
+    bookingId: booking.id,
+    businessId: booking.businessId,
+    type: "manual_booking",
+    amount: booking.totalPrice,
+    status: "settled",
+    createdAt,
+  };
+}
+
 export function refundLedgerEntries(booking: Booking, refundedAmount: number, createdAt: string): LedgerEntry[] {
+  // Manual bookings never took an online deposit, so cancellation only
+  // reverses their statistics entry (D146).
+  if (booking.source === "manual") {
+    if (booking.status !== "cancelled" || booking.totalPrice <= 0) return [];
+    return [{
+      id: `manual-booking-cancel:${booking.id}`,
+      bookingId: booking.id,
+      businessId: booking.businessId,
+      type: "manual_booking",
+      amount: -booking.totalPrice,
+      status: "settled",
+      createdAt,
+    }];
+  }
   const discount = Math.max(0, booking.referralDiscountAmount ?? 0);
   if (discount > 0) {
     const paid = paidDepositAmount(booking);
@@ -102,6 +133,7 @@ export function summarizeLedger(
   let packageSales = 0;
   let businessShare = 0;
   let referralSubsidy = 0;
+  let manualBookings = 0;
   for (const item of visible) {
     if (item.status !== "settled") continue;
     if (item.type === "online_payment") onlinePayments += Math.max(0, item.amount);
@@ -111,6 +143,7 @@ export function summarizeLedger(
     if (item.type === "package_sale") packageSales += Math.abs(item.amount);
     if (item.type === "business_share") businessShare += item.amount;
     if (item.type === "referral_subsidy") referralSubsidy += item.amount;
+    if (item.type === "manual_booking") manualBookings += item.amount;
   }
   const commission = Math.max(0, grossCommission - commissionReversed);
   return {
@@ -125,6 +158,7 @@ export function summarizeLedger(
     refunds,
     packageSales,
     businessShare,
+    manualBookings,
     entries: [...visible].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   };
 }

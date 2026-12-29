@@ -5,6 +5,8 @@ import { mockAuthService } from "../auth/mock";
 import { readBookings, readPayments, writeBookings } from "@/mocks/bookingStore";
 import { readBusinessCustomers } from "@/mocks/reviewStore";
 import { ensureLedgerForBookings, readLedgerEntries } from "@/mocks/ledgerStore";
+import { summarizeLedger } from "@/lib/ledger";
+import { eligibleSettlementRows } from "@/lib/settlement";
 import { appendSmsMessage, readSmsMessages } from "@/mocks/smsStore";
 import { listMockAccounts } from "@/mocks/authAccounts";
 import {
@@ -71,8 +73,30 @@ describe("manual booking (D141)", () => {
     expect(created.balanceDueAtBusiness).toBe(created.totalPrice);
     expect(created.items.every((item) => item.depositAmount === 0 && item.balanceDueAtBusiness === item.servicePrice)).toBe(true);
     expect(readPayments().some((payment) => payment.bookingId === created.id)).toBe(false);
-    expect(ensureLedgerForBookings([created]).some((entry) => entry.bookingId === created.id)).toBe(false);
-    expect(readLedgerEntries().some((entry) => entry.bookingId === created.id)).toBe(false);
+    // D146: the price is recorded for statistics only — exactly one
+    // manual_booking entry, never commission/share, never settleable.
+    const entries = readLedgerEntries().filter((entry) => entry.bookingId === created.id);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ type: "manual_booking", amount: created.totalPrice, status: "settled" });
+    expect(ensureLedgerForBookings([created]).filter((entry) => entry.bookingId === created.id)).toHaveLength(1);
+    const summary = summarizeLedger(readLedgerEntries(), "2025-12-13T12:00:00+03:30", "all");
+    expect(summary.manualBookings).toBe(created.totalPrice);
+    expect(summary.businessShare).toBe(0);
+    expect(summary.onlinePayments).toBe(0);
+    expect(eligibleSettlementRows(readLedgerEntries(), readBookings(), [], []).some((row) => row.bookingId === created.id)).toBe(false);
+  });
+
+  it("reverses the statistics entry when a manual booking is cancelled (D146)", async () => {
+    writeJson("session", owner);
+    writeBookings([]);
+    const created = await mockBusinessManagementService.createManualBooking("aria-beauty", manualInput());
+    await mockBookingService.cancel(created.id, "business");
+    const entries = readLedgerEntries().filter((entry) => entry.bookingId === created.id && entry.type === "manual_booking");
+    expect(entries).toHaveLength(2);
+    expect(entries.map((entry) => entry.amount)).toEqual([created.totalPrice, -created.totalPrice]);
+    const summary = summarizeLedger(readLedgerEntries(), "2025-12-13T12:00:00+03:30", "all");
+    expect(summary.manualBookings).toBe(0);
+    expect(summary.businessShare).toBe(0);
   });
 
   it("blocks the slot for online customers and rejects a second manual booking", async () => {

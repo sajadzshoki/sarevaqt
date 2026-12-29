@@ -5,7 +5,7 @@ import { findBusinessDetail, listBusinessDetails } from "@/mocks/businessDirecto
 import { readBookings, withBookingMutationLock, writeBookings } from "@/mocks/bookingStore";
 import { readBusinessCustomers, writeBusinessCustomers } from "@/mocks/reviewStore";
 import { appendLedgerEntries, ensureLedgerForBookings } from "@/mocks/ledgerStore";
-import { refundLedgerEntries, summarizeLedger } from "@/lib/ledger";
+import { manualBookingEntry, refundLedgerEntries, summarizeLedger } from "@/lib/ledger";
 import { applyReferralBookingEffects } from "@/mocks/referralEffects";
 import { settlementDataForBusiness } from "../settlement/shared";
 import {
@@ -803,6 +803,9 @@ const mockBusinessManagementServiceImpl: BusinessManagementService = {
       })),
     };
     writeBookings([...stored, manualBooking]);
+    // D146: recorded in the owner's financial statistics (full price,
+    // dedicated ledger type) but never in the withdrawable app balance.
+    appendLedgerEntries([manualBookingEntry(manualBooking, manualBooking.createdAt)]);
     invalidateBusinessCache();
     if (phone) {
       upsertCustomer({

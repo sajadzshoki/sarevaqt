@@ -781,6 +781,16 @@ status; historical decisions are not proof that a release gate passed.
   explicitly saved empty list stays empty. These are review fixtures for tuning — final
   contents and the price/duration matrix remain OQ-17.
 
+## 2026-12-27 — Manual bookings appear in statistics only (D146)
+
+- **D146 — Manual revenue is stats-only, never settleable.** Amends D141's "no ledger" rule:
+  creating a manual booking now appends one settled `manual_booking` ledger entry for the full
+  price (`totalPrice`), and cancelling the booking appends its negation, so the owner's finance
+  panel shows a separated «نوبت‌های دستی» total plus clearly labelled ledger rows. The dedicated
+  type keeps manual amounts out of commission, `business_share`, package/entitlement math and —
+  because settlement eligibility groups only `business_share` rows — out of the withdrawable app
+  balance permanently. Dashboard income remains settled business share only.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 The two unnumbered Stage 1–2 notes that stood here were moved to `docs/archive/decisions-superseded.md` on 2026-12-28 (the first is superseded by D107; the trade-offs pointer to design-system.md §10 is preserved there).
