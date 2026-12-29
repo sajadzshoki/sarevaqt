@@ -398,13 +398,13 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
                     aria-pressed={checked}
                     onClick={() => toggleService(service.id)}
                     className={cn(
-                      "pressable flex min-h-11 w-full items-center gap-2 rounded-md border px-3 text-start",
+                      "pressable flex min-h-16 w-full items-center gap-3 rounded-md border px-4 py-3 text-start",
                       checked ? "border-primary bg-primary/10 text-text" : "border-border bg-surface text-text",
                     )}
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-body font-bold">{service.name}</span>
-                      <span className="block text-small text-text-muted">
+                      <span className="mt-1 block text-small text-text-muted">
                         {t("common.minutes", { count: formatNumber(service.durationMinutes ?? 0) })}
                         {service.price != null ? ` · ${formatNumber(service.price)} ${t("common.currency")}` : ""}
                       </span>
