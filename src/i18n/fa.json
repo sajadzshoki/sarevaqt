@@ -1290,6 +1290,8 @@
     "loginMethod": "روش ورود",
     "referralCodeLabel": "کد دعوت (اختیاری)",
     "referralCodePlaceholder": "کد دعوت",
+    "referralCodeToggle": "کد دعوت دارم",
+    "referralCodeHide": "پنهان کردن کد دعوت",
     "passwordLabel": "رمز عبور",
     "passwordPlaceholder": "مثلاً ۸ کاراکتر یا بیشتر",
     "loginWithPassword": "ورود با رمز عبور",
