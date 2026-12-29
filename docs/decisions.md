@@ -770,6 +770,17 @@ status; historical decisions are not proof that a release gate passed.
   to a dismissible rank badge. No benefits attach yet: `isFoundingBusiness` /
   `Entitlements.foundingRank` is the single central check future perks must go through.
 
+## 2026-12-27 — Preview package catalog mocks (D145)
+
+- **D145 — Mock seed catalog for review.** The deliberately empty D56 catalog left the admin
+  and business package pages blank, so `packageStore` now falls back to a preview tier matrix
+  (پایه free/365d/maxServices 5, حرفه‌ای 490k/30d/25, ویژه 1990k/30d/100, تابستانه inactive)
+  plus three preview assignments when nothing is stored. Shape rules are unchanged from D56
+  (integer Toman price, durationDays, generic limits incl. the enforced `maxServices`,
+  free-form feature flags, snapshots on assignment); stored admin data always wins and an
+  explicitly saved empty list stays empty. These are review fixtures for tuning — final
+  contents and the price/duration matrix remain OQ-17.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 The two unnumbered Stage 1–2 notes that stood here were moved to `docs/archive/decisions-superseded.md` on 2026-12-28 (the first is superseded by D107; the trade-offs pointer to design-system.md §10 is preserved there).

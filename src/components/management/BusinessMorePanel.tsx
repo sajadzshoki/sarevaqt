@@ -39,7 +39,7 @@ export function BusinessMorePanel({ businessId, onBack }: { businessId: string; 
     { to: `${base}/staff`, title: t("manage.quick.staff"), subtitle: t("manage.quick.staffHint"), icon: IconUsers },
     { to: `${base}/packages`, title: t("manage.nav.packages"), subtitle: t("manage.panel.packagesDescription"), icon: IconPackage },
     { to: `${base}/settings`, title: t("manage.nav.settings"), subtitle: t("manage.panel.settingsDescription"), icon: IconSettings },
-    { to: `${base}#business-referral-card`, title: t("manage.more.inviteCode"), subtitle: t("manage.more.inviteCodeHint"), icon: IconGift },
+    { to: "/business#business-referral-card", title: t("manage.more.inviteCode"), subtitle: t("manage.more.inviteCodeHint"), icon: IconGift },
     { to: "/profile/support", title: t("manage.more.support"), subtitle: t("manage.more.supportHint"), icon: IconHeadset },
   ];
 
