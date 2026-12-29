@@ -754,6 +754,22 @@ status; historical decisions are not proof that a release gate passed.
   destination from the same record. When an admin records the external payment the request
   flips to `fulfilled` (linked to the settlement id); reversing that settlement reopens it.
 
+## 2026-12-27 — Founding-business places: atomic, permanent, per category (D144)
+
+- **D144 — Founding is a ranked, permanent per-category place assigned at approval.** The first
+  `foundingLimitPerCategory` (default 100) businesses **approved** in each category become
+  founding businesses, ordered by `approvedAt` (legacy records fall back to `createdAt`, then id);
+  pending/rejected businesses never consume a place. Assignment happens in one synchronous
+  store transaction in the mock (the API must do the same atomically) and is permanent: the
+  record freezes category and rank, category edits/suspension/deactivation never free the place
+  or grant a second one, and lowering the limit or disabling the program never removes existing
+  founders (it only stops new assignments, including backfill, which runs only while enabled).
+  Existing approved businesses backfill in approval order. Admin sees used/remaining per
+  category plus a founder filter (`foundingRank` exists only on admin projections — never in
+  customer payloads); the owner dashboard shows a one-time congratulation card that collapses
+  to a dismissible rank badge. No benefits attach yet: `isFoundingBusiness` /
+  `Entitlements.foundingRank` is the single central check future perks must go through.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 The two unnumbered Stage 1–2 notes that stood here were moved to `docs/archive/decisions-superseded.md` on 2026-12-28 (the first is superseded by D107; the trade-offs pointer to design-system.md §10 is preserved there).
