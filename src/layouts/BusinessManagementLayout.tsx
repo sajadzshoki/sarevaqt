@@ -149,7 +149,7 @@ export function BusinessManagementLayout() {
             type="button"
             onClick={() => setManualOpen(true)}
             className={cn(
-              "pressable fixed z-40 end-4 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-on-primary shadow-float transition-motion",
+              "pressable fixed z-40 start-4 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-on-primary shadow-float transition-motion",
               saveBarVisible ? "bottom-fab-raised" : hideNav ? "bottom-fab-docked" : "bottom-fab",
             )}
           >
