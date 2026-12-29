@@ -1,6 +1,7 @@
 import { projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
 import { categoriesForDiscovery } from "@/lib/categoryPresentation";
 import type { DiscoveryFilters, DiscoveryResult } from "@/types/models";
+import { apiRequest } from "../http";
 
 export const apiDiscoveryService = {
   async search(filters: DiscoveryFilters): Promise<DiscoveryResult> {
@@ -20,9 +21,7 @@ export const apiDiscoveryService = {
     if (filters.sort) params.set("sort", filters.sort);
     if (filters.lat != null) params.set("lat", String(filters.lat));
     if (filters.lng != null) params.set("lng", String(filters.lng));
-    const response = await fetch(`/api/discovery?${params}`);
-    if (!response.ok) throw new Error(`discovery: ${response.status}`);
-    const result = (await response.json()) as DiscoveryResult;
+    const result = await apiRequest<DiscoveryResult>(`/discovery?${params}`);
     return {
       ...result,
       categories: categoriesForDiscovery(result.categories ?? []),

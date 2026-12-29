@@ -1,43 +1,22 @@
 import type { BusinessMode, OnboardingRole } from "@/types/models";
 import type { AdminLoginInput, AuthResult, AuthService, OtpRequest, PasswordChangeInput } from "../types";
-
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    ...init,
-    headers: { "content-type": "application/json", ...init?.headers },
-  });
-  if (!response.ok) throw new Error(`auth: ${response.status}`);
-  const text = await response.text();
-  return (text ? JSON.parse(text) : undefined) as T;
-}
+import { apiRequest } from "../http";
 
 export const apiAuthService: AuthService = {
   requestOtp(phone: string): Promise<OtpRequest> {
-    return request<OtpRequest>("/auth/otp/request", {
-      method: "POST",
-      body: JSON.stringify({ phone }),
-    });
+    return apiRequest<OtpRequest>("/auth/otp/request", { method: "POST", body: { phone } });
   },
 
   verifyOtp(requestId: string, code: string): Promise<AuthResult> {
-    return request<AuthResult>("/auth/otp/verify", {
-      method: "POST",
-      body: JSON.stringify({ requestId, code }),
-    });
+    return apiRequest<AuthResult>("/auth/otp/verify", { method: "POST", body: { requestId, code } });
   },
 
   loginWithPassword(phone: string, password: string): Promise<AuthResult> {
-    return request<AuthResult>("/auth/password/login", {
-      method: "POST",
-      body: JSON.stringify({ phone, password }),
-    });
+    return apiRequest<AuthResult>("/auth/password/login", { method: "POST", body: { phone, password } });
   },
 
   loginAdmin(input: AdminLoginInput): Promise<AuthResult> {
-    return request<AuthResult>("/auth/admin/login", {
-      method: "POST",
-      body: JSON.stringify(input),
-    });
+    return apiRequest<AuthResult>("/auth/admin/login", { method: "POST", body: input });
   },
 
   completeOnboarding(
@@ -46,28 +25,21 @@ export const apiAuthService: AuthService = {
     businessMode?: BusinessMode,
     referralCode?: string,
   ): Promise<AuthResult> {
-    return request<AuthResult>("/auth/onboarding", {
+    return apiRequest<AuthResult>("/auth/onboarding", {
       method: "POST",
-      body: JSON.stringify({ phone, role, businessMode, referralCode }),
+      body: { phone, role, businessMode, referralCode },
     });
   },
 
   requestPasswordOtp(phone: string): Promise<OtpRequest> {
-    return request<OtpRequest>("/auth/password/otp", {
-      method: "POST",
-      body: JSON.stringify({ phone }),
-    });
+    return apiRequest<OtpRequest>("/auth/password/otp", { method: "POST", body: { phone } });
   },
 
   async setPassword(input: PasswordChangeInput): Promise<void> {
-    await request<unknown>("/auth/password", {
-      method: "POST",
-      body: JSON.stringify(input),
-    });
+    await apiRequest<unknown>("/auth/password", { method: "POST", body: input });
   },
 
   async logout(): Promise<void> {
-    const response = await fetch("/api/auth/logout", { method: "POST" });
-    if (!response.ok) throw new Error(`auth: ${response.status}`);
+    await apiRequest<unknown>("/auth/logout", { method: "POST" });
   },
 };

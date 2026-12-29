@@ -6,10 +6,8 @@ acceptance criteria; no unchecked item is silently closed.
 
 ## P0 — correctness and current verification
 
-1. **Make ESLint clean or explicitly baseline the debt.**
-   Acceptance: `npx eslint .` exits 0, or every remaining error is documented with an approved baseline
-   and no new errors. Include the changed admin files and `OtpScreen.tsx` ref/hook issues; do not hide
-   the current 639-problem result (636 errors, 3 warnings; full `eslint .` rerun 2026-12-28).
+1. **Make ESLint clean or explicitly baseline the debt.** Done 2026-12-29: full `npx eslint .` exited 0
+   with 0 problems (0 errors, 0 warnings). The 2026-12-28 result of 639 problems is historical.
 2. **Keep browser acceptance current after code changes.**
    Acceptance: a fresh 390px light/dark run covers all 19 UI items, BottomNav roles/geometry, card heights
    at 360/390/470px on Home/Search **and Favorites**, and nav blur. Replace stale selectors such as the old
@@ -27,7 +25,8 @@ acceptance criteria; no unchecked item is silently closed.
 5. **OQ-23 real API contract and server enforcement.**
    Acceptance: real API payloads, ownership/staff/admin authorization, public privacy projections,
    booking/finance persistence, and atomic slot/payment checks are implemented and tested server-side.
-   Client-only projection is insufficient.
+   Client-only projection is insufficient. B1 added the server skeleton, health check, and shared HTTP
+   client; domain enforcement starts in B2.
 6. **Real payment, refund, and settlement flow.**
    Acceptance: approved gateway/provider, server-side transaction/reconciliation, deposit-only refunds,
    proportional commission reversal, official receipt/history requirements, and financial-owner review are

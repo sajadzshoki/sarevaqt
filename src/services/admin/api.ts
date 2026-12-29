@@ -24,15 +24,10 @@ import type {
 } from "../types";
 import type { AdminActivityEntry, AdminSettlementOverview, AdminUser, Category, FoundingOverview } from "@/types/models";
 import type { NotificationItem } from "@/lib/notifications";
+import { apiRequest } from "../http";
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    ...init,
-    headers: { "content-type": "application/json", ...init?.headers },
-  });
-  if (!response.ok) throw new Error(`admin: ${response.status}`);
-  const text = await response.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  return apiRequest<T>(path, init);
 }
 
 export const apiAdminService: AdminService = {
@@ -40,12 +35,12 @@ export const apiAdminService: AdminService = {
     return request("/admin/businesses");
   },
   createBusiness(input: AdminBusinessCreateInput): Promise<BusinessDetail> {
-    return request("/admin/businesses", { method: "POST", body: JSON.stringify(input) });
+    return request("/admin/businesses", { method: "POST", body: input });
   },
   updateBusiness(businessId: string, input: AdminBusinessUpdate): Promise<BusinessDetail> {
     return request(`/admin/businesses/${encodeURIComponent(businessId)}`, {
       method: "PATCH",
-      body: JSON.stringify(input),
+      body: input,
     });
   },
   getActivity(): Promise<AdminActivityEntry[]> {
@@ -57,11 +52,11 @@ export const apiAdminService: AdminService = {
   updateUser(userId: string, input: AdminUserUpdate): Promise<AdminUser> {
     return request(`/admin/users/${encodeURIComponent(userId)}`, {
       method: "PATCH",
-      body: JSON.stringify(input),
+      body: input,
     });
   },
   createUser(input: AdminUserCreateInput): Promise<AdminUser> {
-    return request("/admin/users", { method: "POST", body: JSON.stringify(input) });
+    return request("/admin/users", { method: "POST", body: input });
   },
   getUserFavorites(userId: string): Promise<string[]> {
     return request(`/admin/users/${encodeURIComponent(userId)}/favorites`);
@@ -72,20 +67,20 @@ export const apiAdminService: AdminService = {
   setReviewHidden(reviewId: string, hidden: boolean, reason?: string): Promise<AdminReview[]> {
     return request(`/admin/reviews/${encodeURIComponent(reviewId)}/visibility`, {
       method: "PATCH",
-      body: JSON.stringify({ hidden, reason }),
+      body: { hidden, reason },
     });
   },
   getNotifications(): Promise<NotificationItem[]> {
     return request("/admin/notifications");
   },
   sendAnnouncement(input: AnnouncementInput): Promise<NotificationItem[]> {
-    return request("/admin/notifications/announcement", { method: "POST", body: JSON.stringify(input) });
+    return request("/admin/notifications/announcement", { method: "POST", body: input });
   },
   getHomeBanner(): Promise<HomeBanner> {
     return request("/admin/home-banner");
   },
   saveHomeBanner(input: HomeBanner): Promise<HomeBanner> {
-    return request("/admin/home-banner", { method: "PUT", body: JSON.stringify(input) });
+    return request("/admin/home-banner", { method: "PUT", body: input });
   },
   getAdmins(): Promise<AdminAccount[]> {
     return request("/admin/admins");
@@ -93,14 +88,14 @@ export const apiAdminService: AdminService = {
   saveAdmin(input: AdminAccountInput): Promise<AdminAccount[]> {
     return request(input.id ? `/admin/admins/${encodeURIComponent(input.id)}` : "/admin/admins", {
       method: input.id ? "PATCH" : "POST",
-      body: JSON.stringify(input),
+      body: input,
     });
   },
   getLocations(): Promise<AdminLocationData> {
     return request("/admin/locations");
   },
   saveLocation(input: AdminLocationInput): Promise<AdminLocationData> {
-    return request("/admin/locations", { method: "POST", body: JSON.stringify(input) });
+    return request("/admin/locations", { method: "POST", body: input });
   },
   getCategories(): Promise<Category[]> {
     return request("/admin/categories");
@@ -108,7 +103,7 @@ export const apiAdminService: AdminService = {
   saveCategory(input: AdminCategoryInput): Promise<Category[]> {
     return request(input.id ? `/admin/categories/${encodeURIComponent(input.id)}` : "/admin/categories", {
       method: input.id ? "PATCH" : "POST",
-      body: JSON.stringify(input),
+      body: input,
     });
   },
   getContentPages(): Promise<ContentPage[]> {
@@ -117,14 +112,14 @@ export const apiAdminService: AdminService = {
   saveContentPage(input: AdminContentPageInput): Promise<ContentPage[]> {
     return request(`/admin/content/${encodeURIComponent(input.id)}`, {
       method: "PATCH",
-      body: JSON.stringify(input),
+      body: input,
     });
   },
   getSupport(): Promise<SupportContent> {
     return request("/admin/support");
   },
   saveSupport(input: SupportContent): Promise<SupportContent> {
-    return request("/admin/support", { method: "PUT", body: JSON.stringify(input) });
+    return request("/admin/support", { method: "PUT", body: input });
   },
   getAppVersions(): Promise<AppVersion[]> {
     return request("/admin/app-versions");
@@ -132,20 +127,20 @@ export const apiAdminService: AdminService = {
   saveAppVersion(input: AdminAppVersionInput): Promise<AppVersion[]> {
     return request(input.id ? `/admin/app-versions/${encodeURIComponent(input.id)}` : "/admin/app-versions", {
       method: input.id ? "PATCH" : "POST",
-      body: JSON.stringify(input),
+      body: input,
     });
   },
   getFeedbackCategories(): Promise<FeedbackCategory[]> {
     return request("/admin/feedback/categories");
   },
   saveFeedbackCategory(input: AdminFeedbackCategoryInput): Promise<FeedbackCategory[]> {
-    return request(`/admin/feedback/categories/${encodeURIComponent(input.id)}`, { method: "PATCH", body: JSON.stringify(input) });
+    return request(`/admin/feedback/categories/${encodeURIComponent(input.id)}`, { method: "PATCH", body: input });
   },
   getFeedback(): Promise<FeedbackItem[]> {
     return request("/admin/feedback");
   },
   updateFeedback(feedbackId: string, input: AdminFeedbackUpdate): Promise<FeedbackItem> {
-    return request(`/admin/feedback/${encodeURIComponent(feedbackId)}`, { method: "PATCH", body: JSON.stringify(input) });
+    return request(`/admin/feedback/${encodeURIComponent(feedbackId)}`, { method: "PATCH", body: input });
   },
   getBookings(): Promise<Booking[]> {
     return request("/admin/bookings");
@@ -153,13 +148,13 @@ export const apiAdminService: AdminService = {
   updateBooking(businessId: string, bookingId: string, input: AdminBookingUpdate): Promise<Booking> {
     return request(`/admin/bookings/${encodeURIComponent(bookingId)}`, {
       method: "PATCH",
-      body: JSON.stringify({ businessId, ...input }),
+      body: { businessId, ...input },
     });
   },
   updateBookingStatus(businessId: string, bookingId: string, status: Booking["status"]): Promise<Booking> {
     return request(`/admin/bookings/${encodeURIComponent(bookingId)}/status`, {
       method: "PATCH",
-      body: JSON.stringify({ businessId, status }),
+      body: { businessId, status },
     });
   },
   getFinance(period: FinancePeriod = "month"): Promise<AdminFinanceOverview> {
@@ -169,12 +164,12 @@ export const apiAdminService: AdminService = {
     return request("/admin/settlements");
   },
   recordSettlement(input: RecordSettlementInput): Promise<AdminSettlementOverview> {
-    return request("/admin/settlements", { method: "POST", body: JSON.stringify(input) });
+    return request("/admin/settlements", { method: "POST", body: input });
   },
   reverseSettlement(input: ReverseSettlementInput): Promise<AdminSettlementOverview> {
     return request(`/admin/settlements/${encodeURIComponent(input.settlementId)}/reversal`, {
       method: "POST",
-      body: JSON.stringify({ reason: input.reason }),
+      body: { reason: input.reason },
     });
   },
   getFoundingStats(): Promise<FoundingOverview> {
@@ -184,6 +179,6 @@ export const apiAdminService: AdminService = {
     return request("/admin/policy");
   },
   updatePolicy(patch: Partial<PlatformPolicy>): Promise<PlatformPolicy> {
-    return request("/admin/policy", { method: "PATCH", body: JSON.stringify(patch) });
+    return request("/admin/policy", { method: "PATCH", body: patch });
   },
 };

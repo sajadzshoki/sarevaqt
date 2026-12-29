@@ -3,7 +3,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { storeConfigs } from "./src/config/stores";
 
@@ -45,7 +45,10 @@ export default defineConfig(({ mode }) => {
     define: { __SAR_VAQHT_STORE__: JSON.stringify(storeBuild) },
     plugins: [excludeDevI18n, react(), tailwindcss(), viteSingleFile()],
     // The preview proxy reaches the dev server under a generated host name.
-    server: { allowedHosts: true },
+    server: {
+      allowedHosts: true,
+      proxy: mode === "api-dev" ? { "/api": "http://127.0.0.1:3000" } : undefined,
+    },
     resolve: {
       alias: [
         {
@@ -59,5 +62,6 @@ export default defineConfig(({ mode }) => {
         { find: "@", replacement: path.resolve(__dirname, "src") },
       ],
     },
+    test: { exclude: ["**/node_modules/**", "**/dist/**", "server/**"] },
   };
 });

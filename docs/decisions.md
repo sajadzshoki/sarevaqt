@@ -791,6 +791,39 @@ status; historical decisions are not proof that a release gate passed.
   because settlement eligibility groups only `business_share` rows — out of the withdrawable app
   balance permanently. Dashboard income remains settled business share only.
 
+## 2026-12-29 — B0 backend defaults (D147)
+
+- **D147 — B0 documentation defaults that do not change money or privacy rules.** The frontend
+  `src/services/*/api.ts` clients are the path/payload source of truth; `data-model.md` remains the
+  entity/privacy source and its abbreviated path list is incomplete. API paths keep the `/api` prefix.
+  B1 adds one HTTP client with `VITE_API_BASE_URL` (default same-origin `/api`), cookie/Bearer auth
+  per `backend-rules.md`, and `{ error: { code, message } }` mapping onto the current mock code
+  strings, including `auth: invalid_otp`. The server ignores client `role` (except onboarding
+  `customer`|`business`), `cancelledBy`/`by`, prices, deposits, discounts and `customerId`.
+  Onboarding phone must match the verified OTP. IDs stay `text`. API dates stay ISO 8601 with a
+  Tehran offset; the DB stores UTC `timestamptz`. OTP TTL is 2 minutes. Gateway amounts use
+  1 Toman = 10 Rial. Business documents are private uploads, not data URLs. Card/IBAN destinations
+  are encrypted at rest and never logged. Customer inbox APIs land in B6. These defaults do not
+  approve a gateway, a late-payment refund, pagination breakage, or real package charges (B0-Q1…Q5).
+
+## 2026-12-29 — Owner answers for B0 payment and list questions (D148)
+
+- **D148 — Zarinpal, late-payment refund, list payloads, package assignment.** The payment gateway
+  is Zarinpal. Server-side verify only; 1 Toman = 10 Rial. Dev and tests use a local simulator, never
+  the live gateway. If payment succeeds after the hold expired, do not confirm the booking and refund
+  the amount actually paid in full. Through B6, list endpoints keep the current full-array payloads
+  except discovery, which already paginates; add pagination later when a list is too large. Package
+  sales stay admin assignment without a real charge until OQ-17 and a live gateway exist. The pay
+  redirect contract (B0-Q2) is still open.
+
+## 2026-12-29 — B1 foundation dependencies (D149)
+
+- **D149 — B1 packages.** NestJS is the HTTP server required by `backend-rules.md`. Prisma 6 is the
+  versioned migration layer (pinned; Prisma 7+ needs a different config). `ioredis` talks to Redis.
+  `tsx` runs the TypeScript server in dev. Nest `useSecurityHeaders()` replaces a separate helmet
+  package. Vitest and Supertest run the health integration tests. These exist only for the `server/`
+  foundation.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 The two unnumbered Stage 1–2 notes that stood here were moved to `docs/archive/decisions-superseded.md` on 2026-12-28 (the first is superseded by D107; the trade-offs pointer to design-system.md §10 is preserved there).

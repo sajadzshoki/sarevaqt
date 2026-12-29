@@ -1,5 +1,8 @@
 node_modules/
 dist/
+server/dist/
+server/coverage/
+.env
 artifacts/
 *.local
 .DS_Store

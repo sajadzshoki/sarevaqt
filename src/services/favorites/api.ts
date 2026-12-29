@@ -1,17 +1,12 @@
 import type { FavoritesService } from "../types";
+import { apiRequest } from "../http";
 
 export const apiFavoritesService: FavoritesService = {
-  async list(): Promise<string[]> {
-    const response = await fetch("/api/me/favorites");
-    if (!response.ok) throw new Error(`favorites: ${response.status}`);
-    return (await response.json()) as string[];
+  list(): Promise<string[]> {
+    return apiRequest("/me/favorites");
   },
 
-  async toggle(businessId: string): Promise<string[]> {
-    const response = await fetch(`/api/me/favorites/${encodeURIComponent(businessId)}`, {
-      method: "POST",
-    });
-    if (!response.ok) throw new Error(`favorites: ${response.status}`);
-    return (await response.json()) as string[];
+  toggle(businessId: string): Promise<string[]> {
+    return apiRequest(`/me/favorites/${encodeURIComponent(businessId)}`, { method: "POST" });
   },
 };

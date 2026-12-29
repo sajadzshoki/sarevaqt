@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --mode mock",
     "dev:api": "vite --mode api-dev",
+    "dev:server": "npm run start:dev --prefix server",
+    "test:server": "npm test --prefix server",
     "build:preview": "vite build --mode mock",
     "build": "vite build --mode api",
     "build:myket": "vite build --mode myket",

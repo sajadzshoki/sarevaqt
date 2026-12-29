@@ -5,8 +5,10 @@
 ```
 docs/                      features, roadmap, progress, decisions, open-questions,
                            architecture, data-model, booking-rules, rules, design-system,
+                           backend-rules, backend/schema, backend/api,
                            handoff.md, backlog.md, launch/review checklists
                            reference/baseline/  visual baseline (3 screens × 2 themes)
+server/                    NestJS API (B1 foundation: health, errors, Prisma, Redis)
 src/
   styles/tokens.css        design tokens (raw values live only here)
   i18n/fa.json             every UI string; i18n/index.ts exports typed t()
@@ -63,6 +65,8 @@ page → composable → Service interface (services/<domain>) → mock impl | ap
   `reviews`, `favorites`, `locations`, `content`, `feedback`, `releases`, `business-mode`,
   `management`, `staff-invitations`, `admin`, `campaigns`, `packages`) has typed service contracts
   with mock and API implementations selected by the Vite alias.
+- API implementations share `src/services/http.ts` (base URL, credentials, error codes).
+  `npm run dev:api` proxies `/api` to the local Nest server. Domain endpoints start in B2.
 - Mock data is realistic Persian JSON shaped like the future API: stable ids, ISO 8601 dates
   relative to today, edge cases included, money as integer Toman.
 - The mock scenario store supports normal, empty, error and slow-network cases through test setup;

@@ -4,13 +4,12 @@ import type { BusinessService } from "../types";
 import { apiBookingService } from "../booking/api";
 import { apiSessionService } from "../session/api";
 import { guestSession } from "../session/defaults";
+import { apiRequest } from "../http";
 
 export const apiBusinessService: BusinessService = {
   async getBusinessDetail(id: string): Promise<BusinessDetail | null> {
-    const response = await fetch(`/api/businesses/${encodeURIComponent(id)}`);
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error(`business: ${response.status}`);
-    const detail = (await response.json()) as BusinessDetail;
+    const detail = await apiRequest<BusinessDetail | null>(`/businesses/${encodeURIComponent(id)}`, { nullOn404: true });
+    if (!detail) return null;
     // Showcase has always had public contact details and needs no extra reads.
     if ((detail.mode ?? "booking") === "showcase") {
       return { ...detail, contactVisibility: "full" };

@@ -1,22 +1,17 @@
 import type { City, Neighborhood, Province } from "@/types/models";
 import type { LocationService } from "../types";
+import { apiRequest } from "../http";
 
 export const apiLocationService: LocationService = {
-  async listProvinces(): Promise<Province[]> {
-    const response = await fetch("/api/locations/provinces");
-    if (!response.ok) throw new Error(`locations: ${response.status}`);
-    return (await response.json()) as Province[];
+  listProvinces(): Promise<Province[]> {
+    return apiRequest("/locations/provinces");
   },
 
-  async listCities(): Promise<City[]> {
-    const response = await fetch("/api/locations/cities");
-    if (!response.ok) throw new Error(`locations: ${response.status}`);
-    return (await response.json()) as City[];
+  listCities(): Promise<City[]> {
+    return apiRequest("/locations/cities");
   },
 
-  async listNeighborhoods(cityId: string): Promise<Neighborhood[]> {
-    const response = await fetch(`/api/locations/neighborhoods?cityId=${encodeURIComponent(cityId)}`);
-    if (!response.ok) throw new Error(`locations: ${response.status}`);
-    return (await response.json()) as Neighborhood[];
+  listNeighborhoods(cityId: string): Promise<Neighborhood[]> {
+    return apiRequest(`/locations/neighborhoods?cityId=${encodeURIComponent(cityId)}`);
   },
 };

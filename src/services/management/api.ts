@@ -12,15 +12,10 @@ import type {
   ServiceInput,
   StaffInput,
 } from "../types";
+import { apiRequest } from "../http";
 
 async function request<T>(url: string, method = "GET", body?: unknown): Promise<T> {
-  const response = await fetch(url, {
-    method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!response.ok) throw new Error(`business_management: ${response.status}`);
-  const data = (await response.json()) as T;
+  const data = await apiRequest<T>(url, { method, body });
   if (method !== "GET") {
     invalidateBusinessCache();
     invalidateHomeCache();
@@ -28,10 +23,10 @@ async function request<T>(url: string, method = "GET", body?: unknown): Promise<
   return data;
 }
 
-const path = (businessId: string) => `/api/businesses/${encodeURIComponent(businessId)}/manage`;
+const path = (businessId: string) => `/businesses/${encodeURIComponent(businessId)}/manage`;
 
 export const apiBusinessManagementService: BusinessManagementService = {
-  createBusiness: (input: CreateBusinessInput) => request<BusinessDetail>("/api/businesses", "POST", input),
+  createBusiness: (input: CreateBusinessInput) => request<BusinessDetail>("/businesses", "POST", input),
   getBusiness: (businessId) => request<BusinessDetail>(path(businessId)),
   updateBusiness: (businessId, input: BusinessUpdateInput) => request<BusinessDetail>(path(businessId), "PATCH", input),
   saveService: (businessId, input: ServiceInput) => request<BusinessDetail>(

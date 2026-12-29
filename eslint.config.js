@@ -29,13 +29,17 @@ const uiRules = [
 ];
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules"] },
+  { ignores: ["dist", "node_modules", "server/dist", "server/node_modules", "server/coverage"] },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: { ecmaVersion: 2022, globals: globals.browser },
     plugins: { "react-hooks": reactHooks },
     rules: { ...reactHooks.configs.recommended.rules },
+  },
+  {
+    files: ["server/**/*.ts"],
+    languageOptions: { globals: globals.node },
   },
   {
     files: ["src/App.tsx", "src/components/**/*.tsx", "src/screens/**/*.tsx"],

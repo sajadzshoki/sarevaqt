@@ -1,11 +1,12 @@
 # Handoff — Sar Vaght
 
-Updated 2026-12-28 (documentation cleanup; gate numbers rerun this date). This is the current
+Updated 2026-12-29 (B1 foundation on `backend/b1-foundation`; gate numbers rerun this date). This is the current
 handoff; older reports/screenshots are historical unless revalidated here.
 
 ## Current revision
 
-- Branch: `arena/13b8e0c2-sarevaqt` (`git rev-parse HEAD` for the literal hash); base `master` merge `4ebc287`.
+- Branch: `backend/b1-foundation`, based on `master` at `a9264b71f79f5780485d83132823580250625f2b`.
+  `master` stays unchanged until the owner merges.
 - `artifacts/` screenshots/logs are local verification files, not app assets. Superseded 2026-12-24
   sections are archived in [docs/archive/handoff-2026-12-24.md](archive/handoff-2026-12-24.md).
 
@@ -13,16 +14,23 @@ handoff; older reports/screenshots are historical unless revalidated here.
 
 Persian RTL appointment booking for customers, owners, staff, admins; mobile-first customer app, separate desktop admin; light/dark, Jalali dates, mock persistence, typed API clients.
 Stack: React 19, TypeScript strict, Vite 7, Tailwind CSS 4, React Router 7, Radix UI, Tabler icons, Capacitor 8, Vitest, ESLint. No Nuxt/Vue in this repo (D1).
+B1 server foundation lives in `server/` (NestJS, Prisma 6, PostgreSQL 16, Redis 7). Domain endpoints start in B2.
+B0 design docs: [backend-rules.md](backend-rules.md), [backend/schema.md](backend/schema.md), [backend/api.md](backend/api.md).
 
 ## Run, test, build, and deploy
 
 ```sh
 npm ci
 npm run dev          # mock mode; Vite prints the local URL
-npm run dev:api      # API mode; an API server must be supplied separately
+docker compose up -d
+npm ci --prefix server
+npx prisma migrate deploy   # from server/
+npm run dev:server   # Nest API on :3000; GET /api/health
+npm run dev:api      # API mode; Vite proxies /api to 127.0.0.1:3000
 npx tsc --noEmit
-npx eslint .         # currently FAILS: 639 problems (see Verification)
+npx eslint .
 npx vitest run
+npm run test:server
 npm run build:preview
 npm run preview      # serve a previous build
 ```
@@ -41,19 +49,21 @@ OTP `1234` for all mock logins; test-only, never for real API/store reviewer acc
 | Staff | `09120000003` | — | `staff-aria`; staff record `staff-ali` |
 | Admin | `09120000004` | Password `admin-test` + OTP `1234` | `admin-1`; dual-factor admin login |
 
-## Verification actually rerun (2026-12-28)
+## Verification actually rerun (2026-12-29)
 
-- `tsc --noEmit` PASS; `vitest run` PASS (47 files, 206 tests); `build:preview` PASS; `git diff --check` PASS.
-- `eslint .` FAIL: 639 problems (636 errors, 3 warnings) — pre-existing debt (backlog P0.1), incl. `OtpScreen.tsx` ref/hook issues.
-- Mock/local results only — not real backend, payment, publication, legal, store-account, or device verification. Browser re-acceptance after changes: backlog P0.2.
+- `tsc --noEmit` PASS (frontend and `server/tsconfig.json`); `vitest run` PASS (51 files, 236 tests); `build:preview` PASS; `git diff --check` PASS.
+- `eslint .` PASS: 0 problems (0 errors, 0 warnings) across 383 files.
+- `npm run test:server` PASS (1 file, 2 tests). Live `GET /api/health` returned `{"ok":true,"db":true,"redis":true}`. Unknown route returned `{error:{code:"http: 404",...}}`.
+- Mock browser: home, `/search`, and `/business/aria-beauty` loaded. Domain API routes are not in B1.
+- Mock/local results only — not real payments, publication, legal, store-account, or device verification. Full 19-item browser re-acceptance: backlog P0.2.
 
 ## Known bugs, unverified areas, and open decisions
 
-- Full ESLint is not clean (639 problems, 2026-12-28 rerun).
 - Favorites equal 112px card-photo measurement (360/390/470px) still unverified (Home/Search verified).
 - API/Myket/Bazaar artifact and credential scans not rerun for this handoff; only the mock preview build passed.
 - Literal black header color not implemented (current `#15113A` text token, not `#000000`). See OQ-25.
-- Not done: real API server/authorization/persistence (OQ-23), payments/refunds/settlement, push/FCM, physical-device verification, store publication, legal deployment/account lifecycle. OQ-17 package contents undecided; OQ-10/OQ-11 push/device open.
+- Not done: domain API, authorization/persistence (OQ-23), payments/refunds/settlement, push/FCM, physical-device verification, store publication, legal deployment/account lifecycle. OQ-17 package contents undecided; OQ-10/OQ-11 push/device open. B0-Q2 pay redirect is still open. B2 waits for owner approval.
+- Shared HTTP client is in place. Server does not issue sessions yet. `pay` still has no gateway redirect until B5. See [backend/api.md](backend/api.md).
 - Old browser reports/screenshots do not substitute for rerunning checks after future code changes.
 
 ## Product rules that must never be broken

@@ -54,7 +54,7 @@
 - [ ] 🟡 M-06 ارسال اعلان همگانی — broadcast notification در پنل ادمین وجود ندارد.
 
 ## ۶. امنیت و فنی (بیشتر در بک‌اند)
-- [~] 🔴 S-01 کنترل دسترسی در سرور، نه فقط UI — guardهای mock و projectionهای `src/lib/businessAccess.ts` / `src/lib/businessPrivacy.ts` وجود دارد؛ API server واقعی هنوز پیاده/تست نشده است.
+- [~] 🔴 S-01 کنترل دسترسی در سرور، نه فقط UI — guardهای mock و projectionهای `src/lib/businessAccess.ts` / `src/lib/businessPrivacy.ts` وجود دارد؛ B1 فقط اسکلت سرور و health را آورد و enforcement دامنه از B2 شروع می‌شود.
 - [~] 🔴 S-02 محدودیت ارسال OTP و تلاش ورود — OTP mock در `src/services/auth/` وجود دارد؛ rate limiting/server attempt protection باقی است.
 - [~] 🔴 S-03 نبود کلید، رمز، داده‌ی mock و پنل dev در خروجی نهایی — `vite.config.ts`, `src/App.tsx`: guardهای API-family وجود دارد؛ اسکن‌های قدیمی API/Myket/Bazaar برای این handoff اجرا نشدند و باید قبل از انتشار دوباره اجرا شوند.
 - [ ] 🔴 S-04 پشتیبان‌گیری خودکار و تست بازیابی — backup و restore test در repo/backend وجود ندارد.
