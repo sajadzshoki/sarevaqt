@@ -149,6 +149,14 @@ not verified server-side.
   being paid, rechecks its staff resource against all other current bookings, and confirms only if
   the complete interval is still available. The API server must perform this check and payment
   transition in one transaction; mock local storage is verification scope, not a real backend.
+- **Manual bookings (D141)** skip the payment lifecycle entirely: no deposit, no `checkout` hold
+  and no commission or payment/ledger rows — the booking starts `confirmed` with the full price
+  due at the business, while slot conflicts resolve through the same engine and the same recheck
+  at save. A manual booking blocks its slot for online customers immediately. Invite SMS (mock)
+  goes only to phones with no app account, once per phone per business with a 24h rate limit;
+  account phones get the in-app notification instead. Manual bookings link to the customer's
+  account when they later sign up with the same phone, never count as the referral-qualifying
+  first online booking, and never trigger the referral `too_late` rule.
 - Schedule and service-duration edits never cancel or rewrite existing bookings. Owners receive a
   list of affected existing bookings and a warning when a service duration exceeds every free
   working block (D99).
