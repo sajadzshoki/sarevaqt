@@ -14,7 +14,15 @@ import { readAppVersions, writeAppVersions } from "@/mocks/releaseStore";
 import { readFeedbackCategories, readFeedbackItems, writeFeedbackCategories, writeFeedbackItem } from "@/mocks/feedbackStore";
 import { writeBusinessDetail, writeCustomBusiness } from "@/mocks/businessStore";
 import { appendLedgerEntries, ensureLedgerForBookings } from "@/mocks/ledgerStore";
-import { readSettlements, readSettlementReversals, writeSettlements, writeSettlementReversals } from "@/mocks/settlementStore";
+import {
+  pendingSettlementRequest,
+  readSettlementRequests,
+  readSettlements,
+  readSettlementReversals,
+  writeSettlementRequests,
+  writeSettlements,
+  writeSettlementReversals,
+} from "@/mocks/settlementStore";
 import { adminSettlementOverview } from "../settlement/shared";
 import { eligibleSettlementRows, settlementRowsTotal } from "@/lib/settlement";
 import { readPolicy, writePolicy } from "@/mocks/policyStore";
@@ -167,6 +175,13 @@ function createSettlement(input: RecordSettlementInput) {
     createdBy: session.userId ?? "admin",
   };
   writeSettlements([...readSettlements(), record]);
+  // D143: recording the external payment fulfills the business's open
+  // payout request (if any) against this very settlement record.
+  const pending = pendingSettlementRequest(input.businessId);
+  if (pending) {
+    writeSettlementRequests(readSettlementRequests().map((request) =>
+      request.id === pending.id ? { ...request, status: "fulfilled" as const, settlementId: record.id } : request));
+  }
   logActivity("finance", "settlement.recorded", record.id, record.businessId, {
     amount: String(record.amount),
     bankReference: record.bankReference,
@@ -189,6 +204,14 @@ function reverseSettlement(input: ReverseSettlementInput) {
     createdBy: currentSession().userId ?? "admin",
   };
   writeSettlementReversals([...reversals, reversal]);
+  // D143: reversing the payment reopens the request it fulfilled.
+  const requests = readSettlementRequests();
+  if (requests.some((request) => request.settlementId === settlement.id)) {
+    writeSettlementRequests(requests.map((request) =>
+      request.settlementId === settlement.id
+        ? { ...request, status: "pending" as const, settlementId: undefined }
+        : request));
+  }
   logActivity("finance", "settlement.reversed", reversal.id, settlement.businessId, { reason: reversal.reason });
   return settlementOverview();
 }

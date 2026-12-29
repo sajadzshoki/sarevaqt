@@ -445,11 +445,30 @@ export interface SettlementHistoryItem {
   status: "settled" | "reversed";
 }
 
+/** Where settlement money goes, chosen by the business in its request (D143). */
+export type PayoutMethod = "card" | "iban";
+
+export interface SettlementRequest {
+  id: string;
+  businessId: string;
+  method: PayoutMethod;
+  /** Normalized destination: 16 card digits, or IR-prefixed IBAN. */
+  destination: string;
+  /** Eligible total snapshot frozen when the request was submitted. */
+  amount: number;
+  status: "pending" | "fulfilled";
+  /** Settlement record that fulfilled this request, once recorded by an admin. */
+  settlementId?: string;
+  createdAt: string;
+}
+
 export interface SettlementData {
   businessId: string;
   businessName: string;
   eligibleRows: SettlementEligibleRow[];
   eligibleTotal: number;
+  /** Latest unfulfilled payout request, if the business has one open (D143). */
+  pendingRequest: SettlementRequest | null;
   history: SettlementHistoryItem[];
 }
 

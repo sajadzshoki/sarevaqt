@@ -6,6 +6,17 @@ import { appendLedgerEntries, ensureLedgerForBookings } from "@/mocks/ledgerStor
 import { refundLedgerEntries, summarizeLedger } from "@/lib/ledger";
 import { applyReferralBookingEffects } from "@/mocks/referralEffects";
 import { settlementDataForBusiness } from "../settlement/shared";
+import {
+  isValidCardNumber,
+  isValidIban,
+  normalizeCardNumber,
+  normalizeIban,
+} from "@/lib/payoutAccount";
+import {
+  pendingSettlementRequest,
+  readSettlementRequests,
+  writeSettlementRequests,
+} from "@/mocks/settlementStore";
 import { applyBookingTransition, createBookingRecord, nextBookingId } from "@/lib/bookingOperations";
 import { listMockAccounts, updateMockAccountProfile } from "@/mocks/authAccounts";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
@@ -46,7 +57,7 @@ import {
 } from "@/mocks/smsStore";
 import { businessStatus, canBookBusiness } from "@/lib/businessStatus";
 import { invalidateHomeCache } from "@/lib/homeCache";
-import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, ScheduleBreak, ScheduleRule, Service, Session, Staff } from "@/types/models";
+import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, ScheduleBreak, ScheduleRule, Service, Session, Staff, SettlementRequest } from "@/types/models";
 import type {
   AddBusinessCustomerInput,
   BusinessManagementService,
@@ -858,6 +869,33 @@ const mockBusinessManagementServiceImpl: BusinessManagementService = {
     const bookings = readBookings().filter((booking) => booking.businessId === businessId);
     const entries = readScenario() === "empty" ? [] : ensureLedgerForBookings(bookings);
     return settlementDataForBusiness(detail, entries, bookings);
+  },
+
+  async requestSettlement(businessId: string, input: { method: "card" | "iban"; destination: string }): Promise<SettlementRequest> {
+    await ready();
+    const detail = ownedBusiness(businessId);
+    assertBookingMode(detail);
+    const destination = input.method === "card"
+      ? normalizeCardNumber(input.destination)
+      : normalizeIban(input.destination);
+    const valid = input.method === "card" ? isValidCardNumber(destination) : isValidIban(destination);
+    if (!valid) throw new Error("settlement:invalid_destination");
+    if (pendingSettlementRequest(businessId)) throw new Error("settlement:request_pending");
+    const bookings = readBookings().filter((booking) => booking.businessId === businessId);
+    const entries = readScenario() === "empty" ? [] : ensureLedgerForBookings(bookings);
+    const data = settlementDataForBusiness(detail, entries, bookings);
+    if (data.eligibleTotal <= 0) throw new Error("settlement:nothing_to_settle");
+    const request: SettlementRequest = {
+      id: `settlement-request-${Date.now()}`,
+      businessId,
+      method: input.method,
+      destination,
+      amount: data.eligibleTotal,
+      status: "pending",
+      createdAt: scenarioNow().toISOString(),
+    };
+    writeSettlementRequests([...readSettlementRequests(), request]);
+    return request;
   },
 };
 

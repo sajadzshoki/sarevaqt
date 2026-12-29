@@ -738,6 +738,22 @@ status; historical decisions are not proof that a release gate passed.
   corner (`bottom-fab-docked`) instead of floating above the absent nav, and still lifts above a
   mounted save bar.
 
+## 2026-12-27 — Settlement payout requests with a required destination (D143)
+
+- **D143 — The business requests settlement; card or IBAN is mandatory.** The «فروش پکیج» tile is
+  removed from the business finance page (package-sale tracking stays an admin-side ledger fact,
+  not a business stat). The settlement section now shows the eligible total and a «ثبت درخواست
+  تسویه» button: submitting opens a dialog requiring a payout destination — a 16-digit card
+  number (Luhn-checked) or an Iranian IBAN (IR + 24 digits, mod-97-checked) — and snapshots the
+  eligible total into a `pending` `SettlementRequest`. Only one pending request per business;
+  a second submit fails with `settlement:request_pending`, an invalid destination with
+  `settlement:invalid_destination`, and an empty eligible total with
+  `settlement:nothing_to_settle` (all revalidated server-side in the mock, UI mirrors the same
+  rules via `lib/payoutAccount`). The business sees the request as «در انتظار بررسی» with the
+  destination masked to its last four digits; the admin settlements screen shows the full
+  destination from the same record. When an admin records the external payment the request
+  flips to `fulfilled` (linked to the settlement id); reversing that settlement reopens it.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 The two unnumbered Stage 1–2 notes that stood here were moved to `docs/archive/decisions-superseded.md` on 2026-12-28 (the first is superseded by D107; the trade-offs pointer to design-system.md §10 is preserved there).

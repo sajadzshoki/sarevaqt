@@ -23,7 +23,9 @@ import type {
   FinancePeriod,
   AdminSettlementOverview,
   AdminActivityEntry,
+  PayoutMethod,
   SettlementData,
+  SettlementRequest,
   BookingAvailability,
   BookingSlot,
   CancellationResult,
@@ -244,6 +246,8 @@ export interface BusinessManagementService {
   getFinance(businessId: string, period?: FinancePeriod): MaybePromise<FinanceData>;
   /** Owner/admin read-only settlement status and history; staff are forbidden. */
   getSettlements(businessId: string): MaybePromise<SettlementData>;
+  /** D143: owner submits a payout request (card or IBAN) for the eligible total. */
+  requestSettlement(businessId: string, input: SettlementRequestInput): MaybePromise<SettlementRequest>;
 }
 
 export interface StaffInvitationService {
@@ -467,6 +471,12 @@ export interface AdminFinanceRow {
 export interface AdminFinanceOverview {
   total: FinanceData;
   rows: AdminFinanceRow[];
+}
+
+export interface SettlementRequestInput {
+  method: PayoutMethod;
+  /** Card digits or IBAN; normalized and validated by the service. */
+  destination: string;
 }
 
 export interface RecordSettlementInput {

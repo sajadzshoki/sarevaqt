@@ -17,6 +17,7 @@ import { AdminState } from "@/components/admin/AdminState";
 import { useAdminData } from "@/composables/useAdminData";
 import { t } from "@/i18n";
 import { formatJalaliDate, formatNumber } from "@/lib/format";
+import { formatCardNumber, formatIban } from "@/lib/payoutAccount";
 import { adminService } from "@/services";
 import type { SettlementData, SettlementHistoryItem } from "@/types/models";
 import { adminErrorMessage } from "./adminErrors";
@@ -151,6 +152,16 @@ export function AdminSettlements({ onChanged }: { onChanged?: () => void }) {
             <p className="text-xs text-admin-muted">{t("frontend.settlement.eligibleTotal")}</p>
             <AdminBadge tone="success">{formatNumber(business.eligibleTotal)} {t("common.currency")}</AdminBadge>
           </div>
+          {business.pendingRequest ? (
+            <p className="rounded-md bg-admin-soft px-3 py-2 text-xs leading-6 text-admin-muted">
+              {t("frontend.settlement.adminRequestNotice", {
+                amount: `${formatNumber(business.pendingRequest.amount)} ${t("common.currency")}`,
+                destination: business.pendingRequest.method === "card"
+                  ? formatCardNumber(business.pendingRequest.destination)
+                  : formatIban(business.pendingRequest.destination),
+              })}
+            </p>
+          ) : null}
           {groups.length === 0 ? (
             <p className="py-6 text-center text-xs text-admin-muted">{t("frontend.settlement.noEligible")}</p>
           ) : <div className="flex flex-col gap-2">

@@ -1,5 +1,5 @@
 import { eligibleSettlementRows, settlementRowsTotal } from "@/lib/settlement";
-import { readSettlements, readSettlementReversals } from "@/mocks/settlementStore";
+import { pendingSettlementRequest, readSettlements, readSettlementReversals } from "@/mocks/settlementStore";
 import type {
   AdminSettlementOverview,
   Booking,
@@ -29,6 +29,7 @@ export function settlementDataForBusiness(
     businessName: business.name,
     eligibleRows,
     eligibleTotal: settlementRowsTotal(eligibleRows),
+    pendingRequest: pendingSettlementRequest(business.id),
     history,
   };
 }
