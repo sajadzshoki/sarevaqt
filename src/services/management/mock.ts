@@ -799,9 +799,9 @@ const mockBusinessManagementServiceImpl: BusinessManagementService = {
         customerId,
         avatarUrl: manualBooking.customerAvatarUrl,
       });
-      if (input.sendInviteSms) {
-        maybeSendManualBookingInvite({ business, phone, booking: manualBooking });
-      }
+      // MANUAL-5 (D141): the invite SMS is not optional — it always goes
+      // out when the phone has no app account (once/rate-limit rules inside).
+      maybeSendManualBookingInvite({ business, phone, booking: manualBooking });
     }
     return manualBooking;
   },

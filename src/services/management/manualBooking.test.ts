@@ -102,7 +102,6 @@ describe("manual booking (D141)", () => {
     writeBookings([]);
     await mockBusinessManagementService.createManualBooking("aria-beauty", {
       ...manualInput(),
-      sendInviteSms: true,
     });
     const first = readSmsMessages();
     expect(first).toHaveLength(1);
@@ -113,7 +112,6 @@ describe("manual booking (D141)", () => {
     // Same phone, later slot, same business: never a second invite.
     await mockBusinessManagementService.createManualBooking("aria-beauty", manualInput({
       startsAt: "2025-12-13T14:00:00+03:30",
-      sendInviteSms: true,
     }));
     expect(readSmsMessages()).toHaveLength(1);
 
@@ -130,7 +128,6 @@ describe("manual booking (D141)", () => {
     await mockBusinessManagementService.createManualBooking("aria-beauty", manualInput({
       customerPhone: otherPhone,
       startsAt: "2025-12-13T16:00:00+03:30",
-      sendInviteSms: true,
     }));
     expect(readSmsMessages().filter((message) => message.businessId === "aria-beauty")).toHaveLength(1);
   });
@@ -141,7 +138,6 @@ describe("manual booking (D141)", () => {
     const account = listMockAccounts().find((item) => item.role === "customer")!;
     const created = await mockBusinessManagementService.createManualBooking("aria-beauty", manualInput({
       customerPhone: account.phone,
-      sendInviteSms: true,
     }));
     expect(created.customerId).toBe(account.id);
     expect(readSmsMessages()).toHaveLength(0);
@@ -161,7 +157,6 @@ describe("manual booking (D141)", () => {
     writeJson("session", owner);
     writeBookings([]);
     const manual = await mockBusinessManagementService.createManualBooking("aria-beauty", manualInput({
-      sendInviteSms: true,
     }));
     expect(manual.customerId).not.toBe("customer-ali");
 

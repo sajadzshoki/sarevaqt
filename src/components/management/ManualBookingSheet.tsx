@@ -2,11 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { IconCheck } from "@tabler/icons-react";
 import { BottomSheet } from "@/components/base/BottomSheet";
 import { Button } from "@/components/base/Button";
-import { Card } from "@/components/base/Card";
 import { Input } from "@/components/base/Input";
 import { Select } from "@/components/base/Select";
 import { Skeleton } from "@/components/base/Skeleton";
-import { Switch } from "@/components/base/Switch";
 import { TimeSlotGrid } from "@/components/base/TimeSlotGrid";
 import { JalaliDayStrip } from "@/components/booking/JalaliDayStrip";
 import { useSession } from "@/composables/session";
@@ -48,7 +46,8 @@ function errorMessage(reason: unknown): string {
 
 /**
  * Fast manual-booking flow (MANUAL, D141): pick one of this business's own
- * past customers (or type a new walk-in), service(s), staff when the
+ * past customers from the dropdown (which locks the name/phone fields) or
+ * type a new walk-in, service(s), staff when the
  * business has any, then a day and a free slot from the same availability
  * engine as online booking. The slot is rechecked by the service at save;
  * a short success state offers «ثبت نوبت دیگر» without closing the sheet.
@@ -58,7 +57,7 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
   const [business, setBusiness] = useState<BusinessDetail | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [customers, setCustomers] = useState<readonly BusinessCustomer[]>([]);
-  const [query, setQuery] = useState("");
+  const [pickedId, setPickedId] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [serviceIds, setServiceIds] = useState<string[]>([]);
@@ -69,7 +68,6 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [slotsError, setSlotsError] = useState(false);
   const [slotRevision, setSlotRevision] = useState(0);
-  const [sendSms, setSendSms] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<Booking | null>(null);
@@ -83,7 +81,7 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
         setBusiness(null);
         setLoadError(false);
         setCustomers([]);
-        setQuery("");
+        setPickedId("");
         setName("");
         setPhone("");
         setServiceIds([]);
@@ -92,7 +90,6 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
         setDay(null);
         setSlotId(null);
         setSlotsError(false);
-        setSendSms(true);
         setError("");
         setDone(null);
         return Promise.all([
@@ -193,18 +190,6 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
     };
   }, [open, businessId, serviceIds, staffParam, day, slotRevision]);
 
-  const matches = useMemo(() => {
-    const needle = query.trim();
-    if (!needle) return [];
-    const digits = needle.replace(/\D/g, "");
-    const lowered = needle.toLocaleLowerCase();
-    return customers
-      .filter((customer) =>
-        (customer.name ?? "").toLocaleLowerCase().includes(lowered)
-        || (digits !== "" && normalizePhone(customer.phone).includes(digits)))
-      .slice(0, 6);
-  }, [customers, query]);
-
   const timelineSlots = useMemo(() => {
     if (!availability) return [];
     const byId = new Map<string, { id: string; label: string; disabled?: boolean }>();
@@ -232,17 +217,28 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
     setSlotId(null);
   };
 
-  const pickCustomer = (customer: BusinessCustomer) => {
-    setName(customer.name ?? "");
-    setPhone(normalizePhone(customer.phone));
-    setQuery("");
+  // Picking a past customer locks the name/phone fields; clearing the
+  // pick unlocks them for a manually typed walk-in (one path or the other).
+  const pickCustomer = (customerId: string) => {
+    setPickedId(customerId);
+    const customer = customers.find((item) => item.id === customerId);
+    if (customer) {
+      setName(customer.name ?? customer.phone);
+      setPhone(normalizePhone(customer.phone));
+    }
+  };
+
+  const clearPicked = () => {
+    setPickedId("");
+    setName("");
+    setPhone("");
   };
 
   const resetForAnother = () => {
     setDone(null);
     setName("");
     setPhone("");
-    setQuery("");
+    setPickedId("");
     setSlotId(null);
     setError("");
     void Promise.resolve(businessManagementService.listCustomers(businessId))
@@ -265,7 +261,6 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
         serviceIds,
         staffId: staffParam,
         startsAt: slot.startsAt,
-        sendInviteSms: sendSms,
       });
       setDone(created);
       window.dispatchEvent(new CustomEvent(MANUAL_BOOKING_CREATED_EVENT, { detail: { businessId } }));
@@ -316,39 +311,31 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
         </div>
       ) : (
         <div className="flex flex-col gap-5">
-          <section className="flex flex-col gap-3" aria-label={t("manage.manual.customerSearch")}>
-            <Input
-              label={t("manage.manual.customerSearch")}
-              placeholder={t("manage.manual.customerSearchPlaceholder")}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              autoComplete="off"
-            />
-            {query.trim() ? (
-              matches.length > 0 ? (
-                <ul className="flex max-h-44 flex-col gap-1 overflow-y-auto" aria-label={t("manage.manual.customerSearch")}>
-                  {matches.map((customer) => (
-                    <li key={customer.id}>
-                      <button
-                        type="button"
-                        onClick={() => pickCustomer(customer)}
-                        className="pressable flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 text-start"
-                      >
-                        <span className="min-w-0 truncate text-body font-bold text-text">{customer.name ?? customer.phone}</span>
-                        <span dir="ltr" className="shrink-0 text-small text-text-muted">{normalizePhone(customer.phone)}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-small text-text-muted">{t("manage.manual.noCustomerMatch")}</p>
-              )
+          <section className="flex flex-col gap-3" aria-label={t("manage.manual.customerTitle")}>
+            <div>
+              <h2 className="text-section text-text">{t("manage.manual.customerTitle")}</h2>
+              <p className="text-small leading-5 text-text-muted">{t("manage.manual.customerHint")}</p>
+            </div>
+            {customers.length > 0 ? (
+              <Select
+                label={t("manage.manual.existingCustomer")}
+                placeholder={t("manage.manual.customerSelectPlaceholder")}
+                options={customers.map((customer) => ({
+                  value: customer.id,
+                  label: customer.name
+                    ? `${customer.name} · ${normalizePhone(customer.phone)}`
+                    : normalizePhone(customer.phone),
+                }))}
+                value={pickedId || null}
+                onChange={pickCustomer}
+              />
             ) : null}
             <Input
               label={t("manage.panel.customerName")}
               value={name}
               onChange={(event) => setName(event.target.value)}
               autoComplete="name"
+              disabled={Boolean(pickedId)}
             />
             <Input
               label={t("manage.panel.phoneOptional")}
@@ -357,21 +344,15 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
               dir="ltr"
               inputMode="tel"
               autoComplete="tel"
+              disabled={Boolean(pickedId)}
               helperText={t("manage.panel.manualBookingPhoneHint")}
               error={phone && !phoneValid ? t("auth.invalidPhone") : undefined}
             />
-            <Card className="flex items-center justify-between gap-3 p-3">
-              <span className="min-w-0">
-                <span className="block text-body font-bold text-text">{t("manage.manual.sendInviteSms")}</span>
-                <span className="block text-small leading-5 text-text-muted">{t("manage.manual.sendInviteSmsHint")}</span>
-              </span>
-              <Switch
-                checked={sendSms}
-                onChange={setSendSms}
-                label={t("manage.manual.sendInviteSms")}
-                disabled={!phone || !phoneValid}
-              />
-            </Card>
+            {pickedId ? (
+              <Button variant="soft" size="sm" onClick={clearPicked} className="self-start">
+                {t("manage.manual.clearPicked")}
+              </Button>
+            ) : null}
           </section>
 
           <section className="flex flex-col gap-2" aria-label={t("manage.panel.service")}>

@@ -708,8 +708,9 @@ status; historical decisions are not proof that a release gate passed.
   panel page gets a floating «ثبت نوبت» button inside `BusinessManagementLayout`, offset above both
   the bottom nav and any panel save bar (with matching bottom padding so it never covers content);
   showcase businesses and pending/suspended/rejected-for-staff states keep it hidden. The sheet
-  searches only the business's own customers (name or phone) or adds a new one (name required,
-  phone optional), then picks service(s), staff when the business has any (a staff session only
+  picks one of the business's own past customers from a dropdown — locking the name/phone
+  fields until the pick is cleared — or types a new walk-in (name required, phone optional),
+  never both, then picks service(s), staff when the business has any (a staff session only
   ever books its own staff record), a day strip from today, and free slots from the same
   `calculateAvailability` engine as online booking — rechecked at save, so a slot taken in the
   meantime fails with `slot_unavailable` and the just-booked slot is immediately taken in the
@@ -717,9 +718,10 @@ status; historical decisions are not proof that a release gate passed.
   `confirmed` with zero deposit/paid totals, the full price due at the business, `commissionRate`
   0 and no payment or ledger rows (this supersedes the old dialog flow that left a pending deposit
   payment behind). Notification: a phone belonging to an app account gets the existing in-app
-  `booking.created` notification only; a phone with no account gets one mock invite SMS (business
-  name, date/time, app link carrying the business referral code) behind a default-on switch,
-  sent at most once per phone per business and rate-limited to one per phone per 24h. When that
+  `booking.created` notification only; a phone with no account always gets one mock invite SMS
+  (business name, date/time, app link carrying the business referral code) — the send is not
+  optional and has no switch — at most once per phone per business and rate-limited to one per
+  phone per 24h. When that
   person later signs up with the same OTP-verified phone, their manual bookings link to the new
   account; linking never blocks a referral code — the REF `too_late` rule now counts only online
   bookings — and manual bookings never qualify referral rewards (the D138 online-only rule).
