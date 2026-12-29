@@ -2,6 +2,7 @@ import { IconArrowLeft, IconSparkles, IconX } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/base/Button";
 import { t } from "@/i18n";
+import { formatNumber } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import { businessManagementService } from "@/services";
 import type { FoundingInfo } from "@/types/models";
@@ -109,8 +110,9 @@ export function FoundingCard({ businessId }: { businessId: string }) {
           className="h-28 w-auto shrink-0 drop-shadow-lg sm:h-36"
         />
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-          <h2 className="text-title font-extrabold">
-            {t("manage.founding.cardTitle", { limit: info.limit })}
+          <h2 className="font-pinar text-title font-bold">
+            <span className="text-accent-bright">{formatNumber(info.limit)}</span>{" "}
+            {t("manage.founding.titleSuffix")}
           </h2>
           <p className="text-small leading-6 text-on-primary/85">
             {t("manage.founding.cardBody", { limit: info.limit })}
