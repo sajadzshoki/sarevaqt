@@ -7,6 +7,10 @@ import { ErrorState } from "@/components/base/ErrorState";
 import { Input } from "@/components/base/Input";
 import { ListRow } from "@/components/base/ListRow";
 import { Skeleton } from "@/components/base/Skeleton";
+import {
+  MANUAL_BOOKING_REQUEST_EVENT,
+  type ManualBookingRequestDetail,
+} from "@/components/management/ManualBookingSheet";
 import { ManagementPanel } from "@/components/management/ManagementPanel";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
@@ -87,6 +91,18 @@ function CustomersContent({ businessId }: { businessId: string }) {
                 />}
                 title={customer.name || customer.phone || t("manage.panel.customer")}
                 subtitle={customer.phone ? `${customer.phone} · ${t("manage.panel.customerSince", { date: formatJalaliDayMonth(customer.createdAt) })}` : t("manage.panel.customerSince", { date: formatJalaliDayMonth(customer.createdAt) })}
+                trailing={(
+                  <Button
+                    variant="soft"
+                    size="sm"
+                    onClick={() => {
+                      const detail: ManualBookingRequestDetail = { businessId, customer };
+                      window.dispatchEvent(new CustomEvent(MANUAL_BOOKING_REQUEST_EVENT, { detail }));
+                    }}
+                  >
+                    {t("manage.manual.fab")}
+                  </Button>
+                )}
               />
             </li>
           ))}

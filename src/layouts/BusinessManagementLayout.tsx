@@ -102,6 +102,9 @@ export function BusinessManagementLayout() {
 
   const panelPath = (section: string) => `/business/${encodeURIComponent(businessId)}/manage/${section}`;
   const section = location.pathname.match(/\/manage\/([^/]+)/)?.[1] ?? "home";
+  // Focused form pages (schedule, services, staff) work without the bottom
+  // nav (D142); the booking FAB docks to the corner there instead.
+  const hideNav = section === "schedule" || section === "services" || section === "staff";
   const approvalStatus = approval?.id === businessId ? approval.status : null;
   const approvalReady = approvalStatus !== null;
   const rejected = approvalStatus === "rejected";
@@ -144,7 +147,7 @@ export function BusinessManagementLayout() {
             onClick={() => setManualOpen(true)}
             className={cn(
               "pressable fixed z-40 end-4 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-on-primary shadow-float transition-motion",
-              saveBarVisible ? "bottom-fab-raised" : "bottom-fab",
+              saveBarVisible ? "bottom-fab-raised" : hideNav ? "bottom-fab-docked" : "bottom-fab",
             )}
           >
             <IconPlus className="icon-md" aria-hidden="true" />
@@ -153,7 +156,7 @@ export function BusinessManagementLayout() {
           <ManualBookingSheet businessId={businessId} open={manualOpen} onOpenChange={setManualOpen} />
         </>
       ) : null}
-      {!isNewBusiness && !locked ? (
+      {!isNewBusiness && !locked && !hideNav ? (
         <BottomNav
           label={t("manage.nav.label")}
           items={items}

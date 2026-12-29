@@ -726,6 +726,18 @@ status; historical decisions are not proof that a release gate passed.
   account; linking never blocks a referral code — the REF `too_late` rule now counts only online
   bookings — and manual bookings never qualify referral rewards (the D138 online-only rule).
 
+## 2026-12-27 — Dark canvas lightened; customer shortcut; nav-free form pages
+
+- **D142 — Three panel refinements.** (1) The dark-theme page canvas is lightened 10% toward
+  white (`--color-bg` #121214 → #2a2a2c, `--color-backdrop` #0d0e11 → #252629); surface steps
+  above it are unchanged. (2) Every customer card on the customers panel gets a «ثبت نوبت» button
+  that opens the manual-booking sheet with that customer already picked from the dropdown
+  (fields locked, per D141) via the sheet's request event. (3) The business bottom navigation is
+  hidden on the focused form pages — schedule (زمان‌بندی کسب‌وکار), services (خدمات) and staff
+  (همکاران) — where it is not needed; on those pages the manual-booking FAB docks to the bottom
+  corner (`bottom-fab-docked`) instead of floating above the absent nav, and still lifts above a
+  mounted save bar.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 The two unnumbered Stage 1–2 notes that stood here were moved to `docs/archive/decisions-superseded.md` on 2026-12-28 (the first is superseded by D107; the trade-offs pointer to design-system.md §10 is preserved there).

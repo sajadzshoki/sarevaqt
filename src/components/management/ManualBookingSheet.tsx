@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { IconCheck } from "@tabler/icons-react";
 import { BottomSheet } from "@/components/base/BottomSheet";
 import { Button } from "@/components/base/Button";
@@ -29,6 +29,17 @@ import { cn } from "@/utils/cn";
 /** Dispatched after a manual booking saves so open panels can reload (D141). */
 export const MANUAL_BOOKING_CREATED_EVENT = "sarvaght:manual-booking-created";
 
+/**
+ * Dispatched by the customers panel's per-customer «ثبت نوبت» button (D142):
+ * opens this sheet with that customer already picked from the dropdown.
+ */
+export const MANUAL_BOOKING_REQUEST_EVENT = "sarvaght:manual-booking-request";
+
+export interface ManualBookingRequestDetail {
+  businessId: string;
+  customer: BusinessCustomer;
+}
+
 interface ManualBookingSheetProps {
   businessId: string;
   open: boolean;
@@ -54,6 +65,7 @@ function errorMessage(reason: unknown): string {
  */
 export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBookingSheetProps) {
   const { session } = useSession();
+  const presetRef = useRef<BusinessCustomer | null>(null);
   const [business, setBusiness] = useState<BusinessDetail | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [customers, setCustomers] = useState<readonly BusinessCustomer[]>([]);
@@ -71,6 +83,17 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<Booking | null>(null);
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<ManualBookingRequestDetail>).detail;
+      if (!detail || detail.businessId !== businessId) return;
+      presetRef.current = detail.customer;
+      onOpenChange(true);
+    };
+    window.addEventListener(MANUAL_BOOKING_REQUEST_EVENT, handler);
+    return () => window.removeEventListener(MANUAL_BOOKING_REQUEST_EVENT, handler);
+  }, [businessId, onOpenChange]);
 
   useEffect(() => {
     if (!open) return;
@@ -102,6 +125,15 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
         const [detail, ownCustomers] = result;
         setBusiness(detail);
         setCustomers(ownCustomers);
+        // D142: a customer picked on the customers page arrives preset and
+        // locked, exactly as if chosen from the dropdown.
+        const preset = presetRef.current;
+        presetRef.current = null;
+        if (preset) {
+          setPickedId(preset.id);
+          setName(preset.name ?? preset.phone);
+          setPhone(normalizePhone(preset.phone));
+        }
       })
       .catch(() => {
         if (active) setLoadError(true);

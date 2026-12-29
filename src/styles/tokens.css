@@ -209,7 +209,8 @@
 }
 
 [data-theme="dark"] {
-  --color-bg: #121214;
+  /* Page canvas lightened 10% toward white (D142); surfaces keep their steps above it. */
+  --color-bg: #2a2a2c;
   --color-surface: #1b1b20;
   --color-surface-2: #26262b;
   --color-border: rgba(196, 181, 253, 0.16);
@@ -248,7 +249,7 @@
   --color-chart-area: rgba(139, 108, 255, 0.34);
   --color-icon-from: #b7a4ff;
   --color-icon-to: #7c5cff;
-  --color-backdrop: #0d0e11;
+  --color-backdrop: #252629;
   --nav-border: color-mix(in srgb, var(--color-primary) 38%, var(--color-border));
   --nav-bar-shadow: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.45));
 
@@ -575,6 +576,9 @@
 }
 @utility bottom-fab-raised {
   bottom: calc(12.25rem + var(--safe-bottom));
+}
+@utility bottom-fab-docked {
+  bottom: calc(1rem + var(--safe-bottom));
 }
 @utility pb-cta {
   padding-bottom: calc(var(--cta-clearance) + var(--safe-bottom));
