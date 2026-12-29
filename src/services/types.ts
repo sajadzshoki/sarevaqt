@@ -221,6 +221,12 @@ export interface CreateManualBookingInput {
   serviceIds: string[];
   startsAt: string;
   staffId?: string;
+  /**
+   * MANUAL-5 (D141): when true and the phone has no app account, one invite
+   * SMS (mock) is sent — at most once per phone per business, rate-limited
+   * globally. The UI switch defaults on; the service stays opt-in.
+   */
+  sendInviteSms?: boolean;
 }
 
 export interface AddBusinessCustomerInput {

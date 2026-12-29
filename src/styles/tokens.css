@@ -567,6 +567,15 @@
 @utility pb-nav {
   padding-bottom: calc(var(--nav-clearance) + var(--safe-bottom));
 }
+@utility pb-nav-fab {
+  padding-bottom: calc(var(--nav-clearance) + 4.25rem + var(--safe-bottom));
+}
+@utility bottom-fab {
+  bottom: calc(7.75rem + var(--safe-bottom));
+}
+@utility bottom-fab-raised {
+  bottom: calc(12.25rem + var(--safe-bottom));
+}
 @utility pb-cta {
   padding-bottom: calc(var(--cta-clearance) + var(--safe-bottom));
 }

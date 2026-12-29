@@ -146,7 +146,10 @@ export function applyReferralCodeForUser(inviteeUserId: string, rawCode: string)
   if (records.some((record) => record.inviteeUserId === inviteeUserId)) {
     return { ok: false, reason: "already_referred" };
   }
-  if (readBookings().some((booking) => booking.customerId === inviteeUserId)) {
+  // D141: manual bookings never block a referral code — only a prior
+  // online booking makes it too late (matches REF-1's "before the first
+  // booking" rule and the online-only qualification in D138).
+  if (readBookings().some((booking) => booking.customerId === inviteeUserId && booking.source === "online")) {
     return { ok: false, reason: "too_late" };
   }
   const record: ReferralRecord = {
