@@ -34,6 +34,7 @@ const ledgerTypeMessages: Record<LedgerType, MessageKey> = {
   refund: "admin.finance.typeRefund",
   package_sale: "admin.finance.typePackageSale",
   referral_subsidy: "admin.finance.typeReferralSubsidy",
+  manual_booking: "admin.finance.typeManualBooking",
 };
 
 const ledgerTypeTones: Record<LedgerType, "success" | "warning" | "info" | "primary" | "danger" | "neutral"> = {
@@ -44,6 +45,7 @@ const ledgerTypeTones: Record<LedgerType, "success" | "warning" | "info" | "prim
   refund: "danger",
   package_sale: "neutral",
   referral_subsidy: "warning",
+  manual_booking: "info",
 };
 
 type LedgerRow = LedgerEntry & { businessName: string };

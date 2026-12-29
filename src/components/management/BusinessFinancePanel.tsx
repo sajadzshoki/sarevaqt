@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { IconCreditCardFilled, IconTrendingUp, IconWallet, IconX } from "@tabler/icons-react";
+import { IconCreditCardFilled, IconPhone, IconTrendingUp, IconWallet, IconX } from "@tabler/icons-react";
 import { Button } from "@/components/base/Button";
 import { Card } from "@/components/base/Card";
 import { EmptyState } from "@/components/base/EmptyState";
@@ -23,6 +23,7 @@ const ledgerLabels: Record<LedgerEntry["type"], MessageKey> = {
   refund: "manage.panel.refund",
   package_sale: "manage.panel.packageSale",
   referral_subsidy: "manage.panel.referralSubsidy",
+  manual_booking: "manage.panel.manualBookingEntry",
 };
 
 function FinanceContent({ businessId }: { businessId: string }) {
@@ -64,6 +65,9 @@ function FinanceContent({ businessId }: { businessId: string }) {
             <StatTile icon={IconTrendingUp} tone="info" value={formatNumber(data.commission)} label={t("manage.panel.commission")} />
             <StatTile icon={IconX} tone="danger" value={formatNumber(data.refunds)} label={t("manage.panel.refunds")} />
             <StatTile icon={IconWallet} tone="success" value={formatNumber(data.businessShare)} label={t("manage.panel.businessShare")} />
+            <div className="col-span-2">
+              <StatTile icon={IconPhone} tone="info" value={formatNumber(data.manualBookings)} label={t("manage.panel.manualBookings")} />
+            </div>
           </div>
           <Card className="flex flex-col gap-2 p-4">
             <p className="text-small text-text-muted">{t("manage.panel.commission")}: {formatNumber(data.grossCommission)} {t("common.currency")}</p>

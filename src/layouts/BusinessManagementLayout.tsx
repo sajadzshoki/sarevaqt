@@ -102,9 +102,12 @@ export function BusinessManagementLayout() {
 
   const panelPath = (section: string) => `/business/${encodeURIComponent(businessId)}/manage/${section}`;
   const section = location.pathname.match(/\/manage\/([^/]+)/)?.[1] ?? "home";
-  // Focused form pages (schedule, services, staff) work without the bottom
-  // nav (D142); the booking FAB docks to the corner there instead.
-  const hideNav = section === "schedule" || section === "services" || section === "staff";
+  // Focused pages (schedule, services, staff, packages, settings) work
+  // without the bottom nav; the booking FAB docks on form pages but never
+  // appears on packages/settings.
+  const hideNav = section === "schedule" || section === "services" || section === "staff"
+    || section === "packages" || section === "settings";
+  const hideFab = section === "packages" || section === "settings";
   const approvalStatus = approval?.id === businessId ? approval.status : null;
   const approvalReady = approvalStatus !== null;
   const rejected = approvalStatus === "rejected";
@@ -119,7 +122,7 @@ export function BusinessManagementLayout() {
           { id: "schedule", label: t("manage.quick.schedule"), icon: IconCalendarEvent, activeIcon: IconCalendarEventFilled },
         ]
       : navItems;
-  const showFab = !isNewBusiness && Boolean(businessId)
+  const showFab = !isNewBusiness && Boolean(businessId) && !hideFab
     && approvalStatus === "approved"
     && approval?.id === businessId && approval.mode === "booking";
   const active = items.some((item) => item.id === section)
@@ -137,7 +140,7 @@ export function BusinessManagementLayout() {
 
   return (
     <>
-      <div ref={contentRef} className={cn("px-4", showFab ? "pb-nav-fab" : "pb-nav")}>
+      <div ref={contentRef} className={cn("px-4", showFab ? "pb-nav-fab" : hideNav && section !== "settings" ? "pb-safe" : "pb-nav")}>
         <Outlet />
       </div>
       {showFab ? (
@@ -146,7 +149,7 @@ export function BusinessManagementLayout() {
             type="button"
             onClick={() => setManualOpen(true)}
             className={cn(
-              "pressable fixed z-40 end-4 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-on-primary shadow-float transition-motion",
+              "pressable fixed z-40 start-4 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-on-primary shadow-float transition-motion",
               saveBarVisible ? "bottom-fab-raised" : hideNav ? "bottom-fab-docked" : "bottom-fab",
             )}
           >

@@ -371,7 +371,7 @@ export interface BookingAvailability {
   takenSlots: BookingSlot[];
 }
 
-export type LedgerType = "online_payment" | "commission" | "commission_reversal" | "business_share" | "refund" | "package_sale" | "referral_subsidy";
+export type LedgerType = "online_payment" | "commission" | "commission_reversal" | "business_share" | "refund" | "package_sale" | "referral_subsidy" | "manual_booking";
 
 export interface LedgerEntry {
   id: string;
@@ -408,6 +408,8 @@ export interface FinanceData {
   refunds: number;
   /** Net deposit retained by the business, including refund adjustments. */
   businessShare: number;
+  /** Manual-booking revenue recorded for statistics only (D146); never settlement-eligible. */
+  manualBookings: number;
   entries: LedgerEntry[];
 }
 

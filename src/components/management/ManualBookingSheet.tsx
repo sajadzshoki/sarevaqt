@@ -313,7 +313,6 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
       onOpenChange={onOpenChange}
       fullScreen
       title={t("manage.panel.manualBooking")}
-      description={t("manage.panel.manualBookingDescription")}
       footer={done ? undefined : (
         <Button block size="lg" onClick={() => void save()} disabled={!canSave}>
           {saving ? t("common.loading") : t("manage.panel.manualBooking")}
@@ -343,7 +342,7 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
         </div>
       ) : (
         <div className="flex flex-col gap-5">
-          <section className="flex flex-col gap-3" aria-label={t("manage.manual.customerTitle")}>
+          <section className="flex flex-col gap-3 border-b border-border pb-5" aria-label={t("manage.manual.customerTitle")}>
             <div>
               <h2 className="text-section text-text">{t("manage.manual.customerTitle")}</h2>
               <p className="text-small leading-5 text-text-muted">{t("manage.manual.customerHint")}</p>
@@ -387,9 +386,9 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
             ) : null}
           </section>
 
-          <section className="flex flex-col gap-2" aria-label={t("manage.panel.service")}>
+          <section className="flex flex-col gap-2 border-b border-border pb-5" aria-label={t("manage.panel.service")}>
             <h2 className="text-section text-text">{t("manage.panel.service")}</h2>
-            <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {bookableServices.map((service) => {
                 const checked = serviceIds.includes(service.id);
                 return (
@@ -399,13 +398,13 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
                     aria-pressed={checked}
                     onClick={() => toggleService(service.id)}
                     className={cn(
-                      "pressable flex min-h-11 w-full items-center gap-2 rounded-md border px-3 text-start",
+                      "pressable flex min-h-16 w-full items-center gap-3 rounded-md border px-4 py-3 text-start",
                       checked ? "border-primary bg-primary/10 text-text" : "border-border bg-surface text-text",
                     )}
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-body font-bold">{service.name}</span>
-                      <span className="block text-small text-text-muted">
+                      <span className="mt-1 block text-small text-text-muted">
                         {t("common.minutes", { count: formatNumber(service.durationMinutes ?? 0) })}
                         {service.price != null ? ` · ${formatNumber(service.price)} ${t("common.currency")}` : ""}
                       </span>
@@ -418,19 +417,21 @@ export function ManualBookingSheet({ businessId, open, onOpenChange }: ManualBoo
           </section>
 
           {(business.staff?.length ?? 0) > 0 ? (
-            staffBlocked ? (
-              <p role="status" className="text-small text-text-muted">{t("manage.manual.staffUnavailable")}</p>
-            ) : (
-              <Select
-                label={t("manage.panel.staff")}
-                options={staffOptions}
-                value={staffValue || null}
-                onChange={setStaffId}
-              />
-            )
+            <section className="border-b border-border pb-5" aria-label={t("manage.panel.staff")}>
+              {staffBlocked ? (
+                <p role="status" className="text-small text-text-muted">{t("manage.manual.staffUnavailable")}</p>
+              ) : (
+                <Select
+                  label={t("manage.panel.staff")}
+                  options={staffOptions}
+                  value={staffValue || null}
+                  onChange={setStaffId}
+                />
+              )}
+            </section>
           ) : null}
 
-          <section className="flex flex-col gap-2" aria-label={t("booking.dateLabel")}>
+          <section className="flex flex-col gap-2 border-b border-border pb-5" aria-label={t("booking.dateLabel")}>
             <h2 className="text-section text-text">{t("booking.dateLabel")}</h2>
             {serviceIds.length === 0 ? (
               <p className="text-small text-text-muted">{t("manage.manual.pickService")}</p>

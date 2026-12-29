@@ -12,7 +12,8 @@ import {
   IconUsers,
   IconX,
 } from "@tabler/icons-react";
-import { Navigate, useNavigate } from "react-router";
+import { useEffect } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { Avatar } from "@/components/base/Avatar";
 import { BrandMark } from "@/components/base/BrandMark";
 import { Button } from "@/components/base/Button";
@@ -61,6 +62,24 @@ function ManageDashboard({ entering }: ManageScreenProps) {
   const growth = formatPercent(income.growthPercent);
   const incomeAmount = formatNumber(income.amount);
   const countedAmount = useCountUp(income.amount, entering);
+  const location = useLocation();
+  // Arriving from «کد دعوت» in بیشتر: bring the referral card into view
+  // once it has loaded (it renders after its own fetch).
+  useEffect(() => {
+    if (location.hash !== "#business-referral-card") return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
+      const node = document.getElementById("business-referral-card");
+      if (node) {
+        node.scrollIntoView({ behavior: "smooth", block: "center" });
+        window.clearInterval(timer);
+      } else if (tries > 20) {
+        window.clearInterval(timer);
+      }
+    }, 150);
+    return () => window.clearInterval(timer);
+  }, [location.hash]);
 
   if (business.status === "pending" || business.status === "rejected" || business.status === "suspended") {
     return <main className="flex flex-col gap-5"><PageHeader title={t("manage.title")} /><BusinessApprovalStatus business={business} /></main>;

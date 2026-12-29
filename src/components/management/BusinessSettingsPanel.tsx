@@ -187,7 +187,7 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
         </>
       ) : null}
       {dirty || saving ? (
-        <div data-save-bar className="fixed inset-x-0 bottom-nav-offset z-30 mx-auto w-full max-w-app border-t border-border bg-glass shadow-float backdrop-blur-glass">
+        <div data-save-bar className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-app border-t border-border bg-glass shadow-float backdrop-blur-glass">
           <div className="flex items-center gap-3 px-4 pb-safe pt-3">
             <p className="min-w-0 flex-1 text-small text-text-muted">{t(dirty ? "manage.panel.unsaved" : "manage.panel.settingsSaved")}</p>
             <Button onClick={() => void save()} disabled={!dirty || saving}>
