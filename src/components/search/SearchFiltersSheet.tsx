@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { BottomSheet } from "@/components/base/BottomSheet";
 import { Button } from "@/components/base/Button";
+import { useLocations } from "@/composables/useLocations";
 import { Chip } from "@/components/base/Chip";
 import { SearchField } from "@/components/base/SearchField";
 import { Select } from "@/components/base/Select";
@@ -31,8 +31,11 @@ export function SearchFiltersSheet({
   onApply,
   onClose,
 }: SearchFiltersSheetProps) {
-  const navigate = useNavigate();
   const [draft, setDraft] = useState<DiscoveryFilters>(filters);
+  // Neighborhoods follow the draft city, so switching city never offers
+  // the previous city's areas (the applied city's list comes from props).
+  const { neighborhoods: liveNeighborhoods } = useLocations(draft.cityId);
+  const neighborhoodItems = draft.cityId === filters.cityId ? neighborhoods : liveNeighborhoods;
   const patch = (value: Partial<DiscoveryFilters>) => setDraft((current) => ({ ...current, ...value }));
   const mode = draft.mode ?? (draft.onlineBooking ? "booking" : "all");
   const cityOptions = cities.some((city) => city.id === draft.cityId)
@@ -86,19 +89,15 @@ export function SearchFiltersSheet({
           label={t("profile.location.cityLabel")}
           options={cityOptions}
           value={draft.cityId}
-          onChange={() => undefined}
-          disabled
-          helperText={t("search.cityProfileHint")}
+          onChange={(value) => patch({ cityId: value, neighborhoodId: undefined })}
+          helperText={t("search.citySearchHint")}
         />
-        <Button variant="soft" size="sm" onClick={() => navigate("/profile/location")}>
-          {t("profile.account.location")}
-        </Button>
 
         <Select
           label={t("search.neighborhoodLabel")}
           options={[
             { value: "", label: t("search.allNeighborhoods") },
-            ...neighborhoods.map((item) => ({ value: item.id, label: item.name })),
+            ...neighborhoodItems.map((item) => ({ value: item.id, label: item.name })),
           ]}
           value={draft.neighborhoodId ?? ""}
           onChange={(value) => patch({ neighborhoodId: value || undefined })}

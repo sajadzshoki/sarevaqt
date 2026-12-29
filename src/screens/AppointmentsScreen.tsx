@@ -1,4 +1,4 @@
-import { IconCalendarEvent, IconClock } from "@tabler/icons-react";
+import { IconCalendarEvent, IconClock, IconStarFilled } from "@tabler/icons-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/base/Button";
@@ -10,6 +10,7 @@ import appointmentsEmptyImage from "@/assets/media/empty-state/appointments.png"
 import { ErrorState } from "@/components/base/ErrorState";
 import { PageHeader } from "@/components/profile/PageHeader";
 import { Pagination } from "@/components/base/Pagination";
+import { Rating } from "@/components/base/Rating";
 import { Select } from "@/components/base/Select";
 import { Tabs } from "@/components/base/Tabs";
 import { Skeleton } from "@/components/base/Skeleton";
@@ -19,14 +20,14 @@ import { ReviewForm } from "@/components/reviews/ReviewForm";
 import { useAppointments } from "@/composables/useAppointments";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
-import { formatNumber, formatTime } from "@/lib/format";
+import { formatDecimal, formatNumber, formatTime } from "@/lib/format";
 import { formatJalaliFullDate } from "@/lib/jalali";
 import { filterAppointments, type AppointmentDatePreset } from "@/lib/appointmentFilters";
 import { bookingDurationMinutes, bookingItems, tehranDayKey } from "@/lib/booking";
 import { canCustomerCancel, showVenueBalance } from "@/lib/bookingOperations";
 import { mediaUrl } from "@/lib/media";
 import { bookingService, discoveryService } from "@/services";
-import type { Booking, Category } from "@/types/models";
+import type { Booking, Category, ProfileReview } from "@/types/models";
 
 const PAGE_SIZE = 5;
 
@@ -53,6 +54,7 @@ export function AppointmentsScreen() {
   const navigate = useNavigate();
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [reviewTarget, setReviewTarget] = useState<Booking | null>(null);
+  const [viewedReview, setViewedReview] = useState<ProfileReview | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -62,7 +64,9 @@ export function AppointmentsScreen() {
   const [page, setPage] = useState(1);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryByBusiness, setCategoryByBusiness] = useState<Map<string, string | undefined>>(new Map());
-  const reviewedBookingIds = new Set(reviews.map((review) => review.bookingId));
+  const reviewByBooking = new Map(
+    reviews.filter((review) => review.bookingId).map((review) => [review.bookingId!, review]),
+  );
   const now = new Date();
 
   useEffect(() => {
@@ -152,9 +156,9 @@ export function AppointmentsScreen() {
               label={t("appointments.dateFilter")}
               items={[
                 { id: "all", label: t("appointments.allDates") },
+                { id: "past", label: t("appointments.past") },
                 { id: "today", label: t("appointments.today") },
                 { id: "upcoming", label: t("appointments.upcoming") },
-                { id: "past", label: t("appointments.past") },
               ]}
               value={preset}
               onChange={(id) => { setPreset(id as AppointmentDatePreset); setPage(1); }}
@@ -236,8 +240,15 @@ export function AppointmentsScreen() {
                     </Button>
                   ) : null}
                   {booking.status === "completed" && (
-                    reviewedBookingIds.has(booking.id) ? (
-                      <p className="text-small text-text-muted">{t("appointments.reviewed")}</p>
+                    reviewByBooking.has(booking.id) ? (
+                      <Button
+                        variant="soft"
+                        size="sm"
+                        iconStart={<IconStarFilled className="icon-sm text-rating" aria-hidden="true" />}
+                        onClick={() => setViewedReview(reviewByBooking.get(booking.id) ?? null)}
+                      >
+                        {t("appointments.viewReview")}
+                      </Button>
                     ) : (
                       <Button variant="soft" size="sm" onClick={() => setReviewTarget(booking)}>
                         {t("appointments.writeReview")}
@@ -285,6 +296,24 @@ export function AppointmentsScreen() {
             source="booking"
             onCreated={() => { setReviewTarget(null); reload(); }}
           />
+        )}
+      </Dialog>
+      <Dialog
+        open={viewedReview != null}
+        onOpenChange={(open) => { if (!open) setViewedReview(null); }}
+        title={t("appointments.yourReview")}
+        description={viewedReview?.businessName}
+      >
+        {viewedReview && (
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <Rating>{formatDecimal(viewedReview.rating)}</Rating>
+              <span className="text-small text-text-muted">
+                {formatJalaliFullDate(new Date(viewedReview.createdAt))}
+              </span>
+            </div>
+            <p className="text-body leading-7 text-text">{viewedReview.text}</p>
+          </div>
         )}
       </Dialog>
     </>

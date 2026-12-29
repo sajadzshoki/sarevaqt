@@ -54,14 +54,18 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
   const requestVersion = useRef(0);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  const cityId = searchParams.get("cityId") || session.cityId || "tehran";
+  const cityParam = searchParams.get("cityId");
+  const cityId = cityParam || session.cityId || "tehran";
+  // A non-profile city changes only the search scope; profile coordinates
+  // must not leak into distances or distance sorting for another city.
+  const isProfileCity = !cityParam || cityId === session.cityId;
   const { cities, neighborhoods: locationNeighborhoods } = useLocations(cityId);
   const filters = useMemo<DiscoveryFilters>(() => parseDiscoveryFilters(
     new URLSearchParams(queryString),
     cityId,
-    session.lat ?? undefined,
-    session.lng ?? undefined,
-  ), [queryString, cityId, session.lat, session.lng]);
+    isProfileCity ? session.lat ?? undefined : undefined,
+    isProfileCity ? session.lng ?? undefined : undefined,
+  ), [queryString, cityId, isProfileCity, session.lat, session.lng]);
 
   useEffect(() => {
     resultRef.current = result;
@@ -280,7 +284,7 @@ export function SearchScreen({ onOpenBusiness }: { onOpenBusiness: (id: string) 
                     isOpen={item.isOpen}
                     rating={formatDecimal(item.rating)}
                     ratingLabel={t("common.ratingLabel", { rating: formatDecimal(item.rating) })}
-                    distance={session.lat != null && session.lng != null
+                    distance={isProfileCity && session.lat != null && session.lng != null
                       ? t("common.distance", { value: formatDecimal(item.distanceKm) })
                       : neighborhoods.find((neighborhood) => neighborhood.id === item.neighborhoodId)?.name ?? ""}
                     favorite={favorites.has(item.id)}
