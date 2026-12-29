@@ -110,7 +110,7 @@ export function FoundingCard({ businessId }: { businessId: string }) {
         />
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
           <h2 className="text-title font-extrabold">
-            {t("manage.founding.cardTitle")}
+            {t("manage.founding.cardTitle", { limit: info.limit })}
           </h2>
           <p className="text-small leading-6 text-on-primary/85">
             {t("manage.founding.cardBody", { limit: info.limit })}
