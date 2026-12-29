@@ -334,7 +334,11 @@
       "services": "خدمات",
       "schedule": "زمان‌بندی",
       "staff": "همکاران",
-      "payments": "پرداخت‌ها"
+      "payments": "پرداخت‌ها",
+      "servicesHint": "قیمت و جزئیات خدمات",
+      "scheduleHint": "ساعات کاری و تعطیلات",
+      "staffHint": "اعضای تیم و دسترسی‌ها",
+      "paymentsHint": "تراکنش‌ها و تسویه‌حساب"
     },
     "today": {
       "title": "نوبت‌های امروز",
