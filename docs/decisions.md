@@ -838,6 +838,24 @@ status; historical decisions are not proof that a release gate passed.
   Whenever the UI needs a loading spinner (not a skeleton), use `src/assets/loader.svg`. Do not
   replace current loading UI until a later task asks. Page/list loading keeps `Skeleton`.
 
+## 2026-12-30 — Integration branch and phase branches (D152)
+
+- **D152 — `stage` is the integration branch; `master` stays untouched.** After B1 approval,
+  `stage` was created from `backend/b1-foundation` and pushed. Each later backend phase gets its
+  own branch from `stage` and merges into `stage` only after the owner approves that phase.
+  `master` is not updated unless the owner asks.
+
+## 2026-12-30 — B2 auth, sessions, and profile (D153)
+
+- **D153 — B2 session transport and identity.** Web login uses an HttpOnly `sid` cookie plus a
+  readable `csrf` cookie and `x-csrf-token`. Android (`x-client-platform: android`) receives a
+  Bearer token stored with `@aparajita/capacitor-secure-storage`. Phone and role come from the
+  server session, never from a client identity field. Dev and tests use `FakeSmsSender` and
+  `DEV_FIXED_OTP=1234`; production requires `KAVENEGAR_API_KEY` and Verify Lookup. User
+  `city_id` / `neighborhood_id` / `business_id` stay text without FKs until B3. Logout-all and
+  admin audit logs stay later work. `@node-rs/argon2` hashes passwords. These choices do not
+  approve real SMS delivery, store packaging, or device verification.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 The two unnumbered Stage 1–2 notes that stood here were moved to `docs/archive/decisions-superseded.md` on 2026-12-28 (the first is superseded by D107; the trade-offs pointer to design-system.md §10 is preserved there).

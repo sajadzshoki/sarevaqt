@@ -7,10 +7,91 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum UserRole {
+  customer
+  business
+  staff
+  admin
+}
+
+enum OtpPurpose {
+  login
+  password
+  admin
+  staff_invite
+}
+
 /// B1 connectivity marker. Domain tables land with their phases from docs/backend/schema.md.
 model SchemaMeta {
   id        String   @id
   appliedAt DateTime @default(now()) @map("applied_at") @db.Timestamptz(6)
 
   @@map("schema_meta")
+}
+
+model User {
+  id             String    @id
+  phone          String    @unique
+  name           String    @default("")
+  role           UserRole
+  cityId         String    @default("tehran") @map("city_id")
+  citySelected   Boolean   @default(false) @map("city_selected")
+  neighborhoodId String?   @map("neighborhood_id")
+  avatarUrl      String?   @map("avatar_url")
+  addressText    String    @default("") @map("address_text")
+  lat            Float?
+  lng            Float?
+  passwordHash   String?   @map("password_hash")
+  referralCode   String    @unique @map("referral_code")
+  businessId     String?   @map("business_id")
+  businessMode   String?   @map("business_mode")
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sessions       Session[]
+  adminAccount   AdminAccount?
+
+  @@index([role])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model Session {
+  id                  String    @id
+  userId              String?   @map("user_id")
+  tokenHash           String    @unique @map("token_hash")
+  adminAuthenticated  Boolean   @default(false) @map("admin_authenticated")
+  verifiedPhone       String?   @map("verified_phone")
+  expiresAt           DateTime  @map("expires_at") @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  revokedAt           DateTime? @map("revoked_at") @db.Timestamptz(6)
+  user                User?     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model OtpChallenge {
+  id           String     @id
+  phone        String
+  purpose      OtpPurpose
+  codeHmac     String     @map("code_hmac")
+  expiresAt    DateTime   @map("expires_at") @db.Timestamptz(6)
+  consumedAt   DateTime?  @map("consumed_at") @db.Timestamptz(6)
+  attemptCount Int        @default(0) @map("attempt_count")
+
+  @@index([phone])
+  @@index([expiresAt])
+  @@map("otp_challenges")
+}
+
+model AdminAccount {
+  userId      String  @id @map("user_id")
+  adminRole   String? @map("admin_role")
+  active      Boolean @default(true)
+  permissions Json
+  user        User    @relation(fields: [userId], references: [id])
+
+  @@map("admin_accounts")
 }

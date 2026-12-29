@@ -128,12 +128,13 @@ apply the filters and the D63 privacy projection server-side as well.
 
 Status labels are mapped to Persian in the UI, never stored as display strings.
 
-## API contract (proposed; server not implemented)
+## API contract (proposed; domain server incomplete)
 
-The paths below are a **proposed REST-shaped contract**, not a list of verified server endpoints or a
-claim that the backend exists. The implemented frontend clients are the source of truth for current
-paths and payloads (`src/services/*/api.ts`); server authorization, persistence and privacy enforcement
-remain OQ-23. Paths are shown without the clients' `/api` prefix for readability:
+The paths below are a REST-shaped contract. B2 implemented auth, sessions and `GET/PATCH /me`.
+Other paths are not a claim that those endpoints exist. The implemented frontend clients remain the
+source of truth for current paths and payloads (`src/services/*/api.ts`); remaining server
+authorization, persistence and privacy enforcement stay OQ-23. Paths are shown without the clients'
+`/api` prefix for readability:
 
 ```
 POST /auth/otp/request { phone } → { requestId, expiresIn }

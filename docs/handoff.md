@@ -1,12 +1,13 @@
 # Handoff — Sar Vaght
 
-Updated 2026-12-29 (B1 foundation on `backend/b1-foundation`; gate numbers rerun this date). This is the current
+Updated 2026-12-30 (B2 auth on `backend/b2-auth`; gate numbers rerun this date). This is the current
 handoff; older reports/screenshots are historical unless revalidated here.
 
 ## Current revision
 
-- Branch: `backend/b1-foundation`, based on `master` at `a9264b71f79f5780485d83132823580250625f2b`.
-  `master` stays unchanged until the owner merges.
+- Branch: `backend/b2-auth`, from `stage` (`c2473d2`, originally `backend/b1-foundation`).
+  `master` stays unchanged. `stage` is the integration branch; a phase merges into `stage` only
+  after owner approval. B2 is not merged into `stage`.
 - `artifacts/` screenshots/logs are local verification files, not app assets. Superseded 2026-12-24
   sections are archived in [docs/archive/handoff-2026-12-24.md](archive/handoff-2026-12-24.md).
 
@@ -14,7 +15,8 @@ handoff; older reports/screenshots are historical unless revalidated here.
 
 Persian RTL appointment booking for customers, owners, staff, admins; mobile-first customer app, separate desktop admin; light/dark, Jalali dates, mock persistence, typed API clients.
 Stack: React 19, TypeScript strict, Vite 7, Tailwind CSS 4, React Router 7, Radix UI, Tabler icons, Capacitor 8, Vitest, ESLint. No Nuxt/Vue in this repo (D1).
-B1 server foundation lives in `server/` (NestJS, Prisma 6, PostgreSQL 16, Redis 7). Domain endpoints start in B2.
+B1/B2 server lives in `server/` (NestJS, Prisma 6, PostgreSQL 16, Redis 7). Auth, sessions and
+`GET/PATCH /me` are in B2. Catalog and booking endpoints start in B3.
 B0 design docs: [backend-rules.md](backend-rules.md), [backend/schema.md](backend/schema.md), [backend/api.md](backend/api.md).
 
 ## Run, test, build, and deploy
@@ -23,7 +25,7 @@ B0 design docs: [backend-rules.md](backend-rules.md), [backend/schema.md](backen
 npm ci
 npm run dev          # mock mode; Vite prints the local URL
 docker compose up -d
-copy .env.example .env   # repo root; the API loads this in dev; real env vars win
+copy .env.example .env   # repo root; the API loads this in dev; real env vars win. Do not keep a second server/.env.
 npm ci --prefix server
 npx prisma generate         # from server/
 npx prisma migrate deploy   # from server/
@@ -39,9 +41,10 @@ npm run preview      # serve a previous build
 
 Builds: `npm run build` (API), `npm run build:myket`, `npm run build:bazaar` (API-family store builds), `npm run cap:sync` (mock bundle + Capacitor sync), `npm run build:android` (needs JDK/Android SDK). No native APK/store package was produced here. Vercel (`vercel.json`) uses `build:preview` — intentionally mock mode, not a real deployment.
 
-## Mock test accounts (mock only)
+## Mock and local API test accounts
 
-OTP `1234` for all mock logins; test-only, never for real API/store reviewer accounts.
+OTP `1234` for mock logins and for local API when `DEV_FIXED_OTP=1`. Test-only; never for
+production, real SMS, or store reviewer accounts.
 
 | Role | Phone | Extra credential | Identity |
 |---|---|---|---|
@@ -51,21 +54,23 @@ OTP `1234` for all mock logins; test-only, never for real API/store reviewer acc
 | Staff | `09120000003` | — | `staff-aria`; staff record `staff-ali` |
 | Admin | `09120000004` | Password `admin-test` + OTP `1234` | `admin-1`; dual-factor admin login |
 
-## Verification actually rerun (2026-12-29)
+## Verification actually rerun (2026-12-30)
 
 - `tsc --noEmit` PASS (frontend); server `npm run typecheck --prefix server` PASS; `vitest run` PASS (51 files, 236 tests); `build:preview` PASS; `git diff --check` PASS.
-- `eslint .` PASS: 0 problems (0 errors, 0 warnings) across 385 files.
-- `npm run test:server` PASS (3 files, 6 tests). Live `GET /api/health` returned `{"ok":true,"db":true,"redis":true}`. Unknown route returned `{error:{code:"http: 404",...}}`. HTTP logs omit query strings.
-- Mock browser: home, `/search`, and `/business/aria-beauty` loaded. Domain API routes are not in B1.
-- Mock/local results only — not real payments, publication, legal, store-account, or device verification. Full 19-item browser re-acceptance: backlog P0.2.
+- `eslint .` PASS: 0 problems (0 errors, 0 warnings).
+- `npm run test:server` PASS (4 files, 14 tests). Live `GET /api/health` returned `{"ok":true,"db":true,"redis":true}`. CORS allowed `https://localhost` and `capacitor://localhost`.
+- Mock browser: OTP login `09120000001` / `1234` opened the customer profile.
+- `dev:api` browser: OTP login set an HttpOnly `sid` cookie, profile showed the server user, a reload kept the session, name save persisted, logout returned to login.
+- Mock/local results only — not real payments, publication, legal, store-account, SMS, or device verification. Full 19-item browser re-acceptance: backlog P0.2.
 
 ## Known bugs, unverified areas, and open decisions
 
 - Favorites equal 112px card-photo measurement (360/390/470px) still unverified (Home/Search verified).
 - API/Myket/Bazaar artifact and credential scans not rerun for this handoff; only the mock preview build passed.
 - Literal black header color not implemented (current `#15113A` text token, not `#000000`). See OQ-25.
-- Not done: domain API, authorization/persistence (OQ-23), payments/refunds/settlement, push/FCM, physical-device verification, store publication, legal deployment/account lifecycle. OQ-17 package contents undecided; OQ-10/OQ-11 push/device open. B2 waits for owner approval.
-- Shared HTTP client is in place. Server does not issue sessions yet. Pay redirect is D150 and lands in B5. See [backend/api.md](backend/api.md).
+- Not done: catalog/booking/payment APIs, remaining authorization (OQ-23), payments/refunds/settlement, push/FCM, physical-device verification, store publication, legal deployment/account lifecycle. OQ-17 package contents undecided; OQ-10/OQ-11 push/device open. B3 waits for owner approval of B2.
+- Web session is an HttpOnly cookie with CSRF. Android token storage is implemented; physical-device login was not verified. Pay redirect is D150 and lands in B5. See [backend/api.md](backend/api.md).
+- Local `dev:api` home/search/booking still call unimplemented domain routes (B3+). Auth and profile identity/logout are the B2 client scope.
 - Old browser reports/screenshots do not substitute for rerunning checks after future code changes.
 
 ## Product rules that must never be broken

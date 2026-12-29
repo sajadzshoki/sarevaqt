@@ -20,7 +20,7 @@
 - [ ] 🟡 L-08 قوانین مخصوص طرف دوم (مثلاً صاحبان کسب‌وکار: کمیسیون، تسویه، تعلیق) — متن اختصاصی و پذیرش آن برای صاحب کسب‌وکار پیاده نشده است.
 
 ## ۲. حساب کاربری و داده
-- [~] 🔴 A-01 خروج از حساب — `src/screens/profile/ProfileScreen.tsx`, `src/composables/session.tsx`: خروج و پاک‌سازی session وجود دارد؛ رفتار mock/API و دستگاه واقعی باید در مسیر انتشار نهایی دوباره تست شود.
+- [~] 🔴 A-01 خروج از حساب — mock و B2 API نشست را باطل می‌کنند؛ دستگاه واقعی در مسیر انتشار باید دوباره تست شود.
 - [ ] 🔴 A-02 درخواست حذف حساب و داده‌ها (مشخص باشد چه چیزی می‌ماند، مثل سوابق مالی) — جریان حذف حساب/داده و سیاست نگهداری در کد وجود ندارد.
 - [~] 🔴 A-03 ویرایش اطلاعات شخصی — `src/screens/profile/ProfileScreen.tsx`, `src/components/profile/AvatarUpload.tsx`: نام/آواتار editable است؛ تغییر شماره و تمام فیلدهای شخصی کامل نیست.
 - [ ] 🟡 A-04 مدیریت نشست‌ها و خروج از همه‌ی دستگاه‌ها — مدیریت نشست‌های دیگر و logout-all در کد وجود ندارد.
@@ -54,8 +54,8 @@
 - [ ] 🟡 M-06 ارسال اعلان همگانی — broadcast notification در پنل ادمین وجود ندارد.
 
 ## ۶. امنیت و فنی (بیشتر در بک‌اند)
-- [~] 🔴 S-01 کنترل دسترسی در سرور، نه فقط UI — guardهای mock و projectionهای `src/lib/businessAccess.ts` / `src/lib/businessPrivacy.ts` وجود دارد؛ B1 فقط اسکلت سرور و health را آورد و enforcement دامنه از B2 شروع می‌شود.
-- [~] 🔴 S-02 محدودیت ارسال OTP و تلاش ورود — OTP mock در `src/services/auth/` وجود دارد؛ rate limiting/server attempt protection باقی است.
+- [~] 🔴 S-01 کنترل دسترسی در سرور، نه فقط UI — guardهای mock و projectionهای `src/lib/businessAccess.ts` / `src/lib/businessPrivacy.ts` وجود دارد؛ B2 هویت نشست و `/me` را روی سرور اعمال می‌کند؛ بقیهٔ دامنه‌ها باقی است.
+- [x] 🔴 S-02 محدودیت ارسال OTP و تلاش ورود — B2 محدودیت Redis برای ارسال OTP و تلاش رمز، سقف ۵ تلاش OTP، و تست‌های مربوط را دارد. پیامک واقعی و بررسی production جداست.
 - [~] 🔴 S-03 نبود کلید، رمز، داده‌ی mock و پنل dev در خروجی نهایی — `vite.config.ts`, `src/App.tsx`: guardهای API-family وجود دارد؛ اسکن‌های قدیمی API/Myket/Bazaar برای این handoff اجرا نشدند و باید قبل از انتشار دوباره اجرا شوند.
 - [ ] 🔴 S-04 پشتیبان‌گیری خودکار و تست بازیابی — backup و restore test در repo/backend وجود ندارد.
 - [~] 🔴 S-05 HTTPS و اعتبارسنجی فایل‌های آپلودی — validation سمت client در `src/components/management/BusinessLogoInput.tsx` و uploadهای admin وجود دارد؛ HTTPS deployment و validation سرور باقی است.

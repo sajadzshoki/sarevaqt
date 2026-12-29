@@ -5,8 +5,8 @@ Compared on 2026-12-29 against every `src/services/*/api.ts` and `mock.ts`, plus
 truth. [data-model.md](../data-model.md) still says the server is unimplemented and its path list
 is abbreviated. Schema: [schema.md](schema.md). Rules: [backend-rules.md](../backend-rules.md).
 
-B1 added a Nest server with health and the shared error shape. Domain routes start in B2.
-Mock enforcement is not server enforcement (OQ-23).
+B1 added a Nest server with health and the shared error shape. B2 added auth, sessions and
+`GET/PATCH /me`. Other domain routes start in B3. Mock enforcement is not server enforcement (OQ-23).
 
 ## Transport
 
@@ -15,7 +15,7 @@ B1 added `src/services/http.ts`. Every `src/services/*/api.ts` client uses it.
 | Topic | B1 client | Server still to do |
 |---|---|---|
 | Base URL | `VITE_API_BASE_URL`, default same-origin `/api`. `dev:api` proxies `/api` to `127.0.0.1:3000`. | Domain routes from B2 on. |
-| Auth token | `credentials: "include"`; optional Bearer from sessionStorage; CSRF header if a `csrf` cookie exists. | Issue HttpOnly cookies / Android Bearer in B2. |
+| Auth token | `credentials: "include"`; Android Bearer from secure storage; CSRF header from the `csrf` cookie. | B2 issues HttpOnly `sid` on web and a Bearer token for `x-client-platform: android`. |
 | Errors | Reads `{ error: { code, message } }` and throws `Error` with that `code`. | Keep the same codes. |
 | Unknown fields | Unchanged. | Validate every input; reject unknown fields. |
 | Pagination | Only discovery sends `offset`/`limit`. Other lists expect a full array (D148). | Keep those payloads through B6. |

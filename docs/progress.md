@@ -1,26 +1,28 @@
 # Progress
 
-**State (2026-12-29):** Mock front-end is implemented for the approved BIZ/ADM/FIN scope and the
-Phase 7 front-end scope. B0 docs and B1 foundation are on `backend/b1-foundation`.
-Domain API, payments, push, store publication and physical-device verification remain open
-(OQ-23, OQ-17, REL-2; see backlog/roadmap). B2 waits for approval.
+**State (2026-12-30):** Mock front-end is implemented for the approved BIZ/ADM/FIN scope and the
+Phase 7 front-end scope. B0–B1 are on `stage`. B2 auth is on `backend/b2-auth` and is not merged
+into `stage`. Catalog/booking APIs, payments, push, store publication and physical-device
+verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap). B3 waits for B2 approval.
 
-## Current gates (rerun 2026-12-29)
+## Current gates (rerun 2026-12-30)
 
 - `tsc --noEmit` PASS; Vitest PASS (51 files / 236 tests); `build:preview` PASS; `git diff --check` PASS.
-- `eslint .` PASS: 0 problems (0 errors, 0 warnings) across 385 files.
-- Server: typecheck PASS; `test:server` PASS (6 tests); live health `db` and `redis` true.
+- `eslint .` PASS: 0 problems (0 errors, 0 warnings).
+- Server: typecheck PASS; `test:server` PASS (14 tests); live health `db` and `redis` true.
 
 ## Open gaps
 
 - Browser re-acceptance after code changes (P0.2).
-- OQ-25 literal black header; OQ-23 server-side enforcement; OQ-17 package contents; OQ-10/OQ-11 push/device.
+- OQ-25 literal black header; OQ-23 remaining server-side enforcement; OQ-17 package contents; OQ-10/OQ-11 push/device.
 - B0-Q2 pay redirect is closed (D150) and is built in B5. Gateway, late-payment refund, list payloads and package assignment are D148.
 - Favorites equal card-height measurement at 360/390/470px is still unverified.
-- B1 server has health/errors only. Auth cookies and domain routes start in B2.
+- B2 covers auth, sessions, OTP limits and `/me`. Catalog and booking routes start in B3. Real Kavenegar key is later.
 
 ## Recent changes
 
+- 2026-12-30 — D152/D153: `stage` integration branch; B2 OTP, sessions, CSRF cookie, Android
+  Bearer storage, fake SMS in dev, auth/profile clients in `dev:api`.
 - 2026-12-29 — D151: spinner loading (not Skeleton) is reserved to `src/assets/loader.svg`. Current
   loading UI is unchanged until asked.
 - 2026-12-29 — B1 follow-up: root `.env` in dev, 4xx error codes, unhandled-error stacks in server

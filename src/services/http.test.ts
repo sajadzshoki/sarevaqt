@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiRequest, apiUrl, setApiAccessToken } from "./http";
+import { apiRequest, apiUrl } from "./http";
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  setApiAccessToken(null);
 });
 
 describe("shared API client", () => {
@@ -19,6 +18,7 @@ describe("shared API client", () => {
       text: async () => JSON.stringify({ error: { code: "auth: invalid_otp", message: "bad" } }),
     }));
     vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("document", { cookie: "csrf=test-csrf" });
 
     await expect(apiRequest("/auth/otp/verify", { method: "POST", body: { requestId: "r", code: "0000" } }))
       .rejects.toThrow("auth: invalid_otp");

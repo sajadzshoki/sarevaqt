@@ -4,8 +4,10 @@ PostgreSQL design for the Sar Vaght API. Product money, refund, permission and p
 [booking-rules.md](../booking-rules.md) and [data-model.md](../data-model.md). Stack and DB rules:
 [backend-rules.md](../backend-rules.md). HTTP contract: [api.md](api.md).
 
-This is the target schema. B1 applied only `btree_gist` and `schema_meta`. Domain tables land with
-their phases. Mock `localStorage` is not this schema.
+This is the target schema. B1 applied `btree_gist` and `schema_meta`. B2 applied `users`,
+`sessions`, `otp_challenges` and `admin_accounts`. `users.city_id` / `neighborhood_id` /
+`business_id` have no FKs until B3 catalog tables exist. Later domain tables land with their
+phases. Mock `localStorage` is not this schema.
 
 ## Conventions
 

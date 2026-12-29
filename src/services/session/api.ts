@@ -1,9 +1,21 @@
 import type { Session } from "@/types/models";
 import type { SessionService } from "../types";
-import { apiRequest } from "../http";
+import { ApiError, apiRequest } from "../http";
+import { guestSession } from "./defaults";
 
 type ApiUser = Omit<Session, "userId"> & { id: string };
 type SessionPayload = Session | ApiUser;
+
+const PROFILE_KEYS = [
+  "name",
+  "cityId",
+  "citySelected",
+  "neighborhoodId",
+  "avatarUrl",
+  "addressText",
+  "lat",
+  "lng",
+] as const;
 
 /** The API returns User from GET /me; auth responses may already contain Session. */
 function toSession(payload: SessionPayload): Session {
@@ -12,21 +24,44 @@ function toSession(payload: SessionPayload): Session {
   return { ...user, userId: id };
 }
 
+function profilePatch(patch: Partial<Session>): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  for (const key of PROFILE_KEYS) {
+    if (key in patch) body[key] = patch[key];
+  }
+  return body;
+}
+
 async function request(init?: { method?: string; body?: unknown }): Promise<Session> {
   return toSession(await apiRequest<SessionPayload>("/me", init));
 }
 
 export const apiSessionService: SessionService = {
-  get(): Promise<Session> {
-    return request();
+  async get(): Promise<Session> {
+    try {
+      return await request();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) return guestSession();
+      throw error;
+    }
   },
 
-  update(patch: Partial<Session>): Promise<Session> {
-    return request({ method: "PATCH", body: patch });
+  async update(patch: Partial<Session>): Promise<Session> {
+    try {
+      return await request({ method: "PATCH", body: profilePatch(patch) });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) return guestSession();
+      throw error;
+    }
   },
 
-  replace(session: Session): Promise<Session> {
-    // The provider sends a complete session, including nulls for cleared fields.
-    return request({ method: "PATCH", body: session });
+  async replace(session: Session): Promise<Session> {
+    if (!session.userId) return this.get();
+    try {
+      return await request({ method: "PATCH", body: profilePatch(session) });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) return guestSession();
+      throw error;
+    }
   },
 };

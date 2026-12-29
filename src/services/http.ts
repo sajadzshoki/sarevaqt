@@ -1,6 +1,6 @@
-/** Shared API transport: base URL, credentials, optional Bearer token, stable error codes. */
+/** Shared API transport: base URL, credentials, Android Bearer token, CSRF, stable error codes. */
 
-const TOKEN_KEY = "sarevaqt.apiAccessToken";
+import { getApiAccessToken, isAndroidApp } from "./secure-token";
 
 export class ApiError extends Error {
   readonly code: string;
@@ -24,23 +24,6 @@ export function apiUrl(path: string): string {
     ? path
     : `/api${path.startsWith("/") ? path : `/${path}`}`;
   return `${apiBaseUrl()}${normalized}`;
-}
-
-export function getApiAccessToken(): string | null {
-  try {
-    return sessionStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function setApiAccessToken(token: string | null): void {
-  try {
-    if (token) sessionStorage.setItem(TOKEN_KEY, token);
-    else sessionStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // Private mode or non-browser test environments may block storage.
-  }
 }
 
 function readCookie(name: string): string | null {
@@ -75,6 +58,11 @@ function errorCode(body: unknown, status: number): string {
   return `http: ${status}`;
 }
 
+async function ensureCsrfCookie(): Promise<void> {
+  if (typeof document === "undefined" || readCookie("csrf") || isAndroidApp()) return;
+  await fetch(apiUrl("/health"), { credentials: "include" });
+}
+
 export interface ApiRequestOptions {
   method?: string;
   body?: unknown;
@@ -84,19 +72,23 @@ export interface ApiRequestOptions {
 }
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const method = options.method ?? "GET";
+  if (method !== "GET" && method !== "HEAD") await ensureCsrfCookie();
+
   const headers: Record<string, string> = { ...options.headers };
   if (options.body !== undefined && headers["content-type"] == null && headers["Content-Type"] == null) {
     headers["content-type"] = "application/json";
   }
-  const token = getApiAccessToken();
+  const token = await getApiAccessToken();
   if (token && headers.authorization == null && headers.Authorization == null) {
     headers.authorization = `Bearer ${token}`;
   }
+  if (isAndroidApp()) headers["x-client-platform"] = "android";
   const csrf = readCookie("csrf");
   if (csrf && headers["x-csrf-token"] == null) headers["x-csrf-token"] = csrf;
 
   const response = await fetch(apiUrl(path), {
-    method: options.method ?? "GET",
+    method,
     credentials: "include",
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),

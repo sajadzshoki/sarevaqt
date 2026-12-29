@@ -11,8 +11,19 @@ export class RedisService implements OnModuleDestroy {
   }
 
   async ping(): Promise<boolean> {
-    if (this.client.status === "wait") await this.client.connect();
+    await this.ensure();
     return (await this.client.ping()) === "PONG";
+  }
+
+  async incrWithTtl(key: string, ttlSeconds: number): Promise<number> {
+    await this.ensure();
+    const count = await this.client.incr(key);
+    if (count === 1) await this.client.expire(key, ttlSeconds);
+    return count;
+  }
+
+  private async ensure(): Promise<void> {
+    if (this.client.status === "wait") await this.client.connect();
   }
 
   async onModuleDestroy(): Promise<void> {

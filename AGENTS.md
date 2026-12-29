@@ -2,6 +2,7 @@
 
 Read first, before code or docs: [handoff.md](docs/handoff.md), [progress.md](docs/progress.md), [backlog.md](docs/backlog.md).
 Current branch/revision and real gate results are in handoff.md; older reports/artifacts are historical, not proof.
+Git: do not touch `master` unless the owner asks. `stage` is the integration branch (created from `backend/b1-foundation`). Each later phase gets its own branch from `stage` and merges into `stage` only after the owner approves that phase.
 Do not read [decisions.md](docs/decisions.md) or [features.md](docs/features.md) in full; search for the relevant ID or section. Agents do not read `docs/archive/` unless asked.
 App: Persian RTL appointment booking; React 19 + TypeScript + Vite 7 + Tailwind 4; mock/API services.
 Scope: [features.md](docs/features.md); hard rules: [rules.md](docs/rules.md); architecture/data/booking: [architecture.md](docs/architecture.md), [data-model.md](docs/data-model.md), [booking-rules.md](docs/booking-rules.md).
