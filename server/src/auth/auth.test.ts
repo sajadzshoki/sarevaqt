@@ -191,7 +191,9 @@ describe("B2 auth", () => {
       .send({ requestId: requested.body.requestId, code: "1234" });
     expect(verified.status).toBe(201);
     expect(verified.body.accessToken).toEqual(expect.any(String));
-    expect(verified.headers["set-cookie"]?.some((item: string) => item.startsWith("sid="))).toBeFalsy();
+    const cookies = verified.headers["set-cookie"];
+    const cookieList = Array.isArray(cookies) ? cookies : cookies ? [cookies] : [];
+    expect(cookieList.some((item) => item.startsWith("sid="))).toBe(false);
     const me = await request(app.getHttpServer())
       .get("/api/me")
       .set("authorization", `Bearer ${verified.body.accessToken}`);
