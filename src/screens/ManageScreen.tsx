@@ -81,8 +81,11 @@ function ManageDashboard({ entering }: ManageScreenProps) {
     return () => window.clearInterval(timer);
   }, [location.hash]);
 
+  const isStaff = session.role === "staff";
+  const headerTitle = isStaff ? business.name : t("manage.title");
+
   if (business.status === "pending" || business.status === "rejected" || business.status === "suspended") {
-    return <main className="flex flex-col gap-5"><PageHeader title={t("manage.title")} /><BusinessApprovalStatus business={business} /></main>;
+    return <main className="flex flex-col gap-5"><PageHeader title={headerTitle} /><BusinessApprovalStatus business={business} /></main>;
   }
 
   const dateLabel = (iso: string) => {
@@ -93,7 +96,7 @@ function ManageDashboard({ entering }: ManageScreenProps) {
   return (
     <>
       <main className="flex flex-col gap-5">
-        <PageHeader title={t("manage.title")} />
+        <PageHeader title={headerTitle} />
 
         <Card className="enter enter-1 relative flex min-h-40 overflow-hidden">
           <div className="relative z-10 flex w-3/5 flex-col items-start p-4">
@@ -113,26 +116,22 @@ function ManageDashboard({ entering }: ManageScreenProps) {
           <BrandMark shape="circle" src={business.logoUrl} className="absolute bottom-3 end-3 border-2 border-on-primary" />
         </Card>
 
-        <ul aria-label={t("manage.quick.label")} className="enter enter-2 grid grid-cols-2 gap-2">
-          {session.role !== "staff" ? (
+        {isStaff ? null : (
+          <ul aria-label={t("manage.quick.label")} className="enter enter-2 grid grid-cols-2 gap-2">
             <li>
               <QuickAccessCard tone="violet" icon={IconBriefcase} label={t("manage.quick.services")} hint={t("manage.quick.servicesHint")} onClick={() => navigate(panelPath("services"))} />
             </li>
-          ) : null}
-          <li>
-            <QuickAccessCard tone="blue" icon={IconCalendarEvent} label={t("manage.quick.schedule")} hint={t("manage.quick.scheduleHint")} onClick={() => navigate(panelPath("schedule"))} />
-          </li>
-          {session.role !== "staff" ? (
+            <li>
+              <QuickAccessCard tone="blue" icon={IconCalendarEvent} label={t("manage.quick.schedule")} hint={t("manage.quick.scheduleHint")} onClick={() => navigate(panelPath("schedule"))} />
+            </li>
             <li>
               <QuickAccessCard tone="pink" icon={IconUsers} label={t("manage.quick.staff")} hint={t("manage.quick.staffHint")} onClick={() => navigate(panelPath("staff"))} />
             </li>
-          ) : null}
-          {session.role !== "staff" ? (
             <li>
               <QuickAccessCard tone="orange" icon={IconCreditCard} label={t("manage.quick.payments")} hint={t("manage.quick.paymentsHint")} onClick={() => navigate(panelPath("finance"))} />
             </li>
-          ) : null}
-        </ul>
+          </ul>
+        )}
 
         <Card className="enter enter-3 flex items-center gap-3 p-4">
           <div className="shrink-0">

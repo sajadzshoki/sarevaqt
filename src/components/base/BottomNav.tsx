@@ -1,5 +1,5 @@
 import type { Icon } from "@tabler/icons-react";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/utils/cn";
 
 export interface NavItem {
@@ -111,6 +111,8 @@ export function createNavPath(width: number, center: number) {
  * the notch and orb together; reduced-motion users get an immediate jump.
  */
 export function BottomNav({ label, items, value, onChange, hideOnScroll = false }: BottomNavProps) {
+  const glassFillId = `nav-glass-${useId().replace(/:/g, "")}`;
+  const glassSheenId = `nav-sheen-${glassFillId}`;
   const barRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const animationFrame = useRef(0);
@@ -241,10 +243,12 @@ export function BottomNav({ label, items, value, onChange, hideOnScroll = false 
       aria-hidden={scrollHidden && hideOnScroll || undefined}
       dir="rtl"
       className={cn(
-        "pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-app px-4 pb-safe transition-motion",
+        "pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-app transition-motion",
         scrollHidden && hideOnScroll ? "nav-hidden-shift opacity-0" : "translate-y-0 opacity-100",
       )}
     >
+      <span aria-hidden="true" data-nav-fade className="nav-fade pointer-events-none absolute inset-x-0 bottom-0" />
+      <div className="relative px-4 pb-safe">
       <div
         ref={barRef}
         className={cn(
@@ -252,13 +256,12 @@ export function BottomNav({ label, items, value, onChange, hideOnScroll = false 
           scrollHidden && hideOnScroll ? "pointer-events-none" : "pointer-events-auto",
         )}
       >
-        <span aria-hidden="true" data-nav-halo className="nav-halo pointer-events-none absolute -inset-x-2 -bottom-2 top-1 rounded-full" />
         {!hasActive ? (
-          <span aria-hidden="true" className="absolute inset-0 rounded-full border border-border bg-glass" />
+          <span aria-hidden="true" className="nav-glass-face absolute inset-0 rounded-full" />
         ) : geometry.width > 0 ? (
           <svg
             aria-hidden="true"
-            className="absolute inset-0 h-full w-full overflow-visible nav-bar-shadow"
+            className="absolute inset-0 h-full w-full overflow-visible"
             width="100%"
             height="100%"
             viewBox={`0 0 ${geometry.width} ${BAR_HEIGHT}`}
@@ -266,13 +269,20 @@ export function BottomNav({ label, items, value, onChange, hideOnScroll = false 
             data-nav-width={geometry.width}
             data-nav-center={geometry.center}
           >
-            <path
-              d={createNavPath(geometry.width, geometry.center)}
-              fill="var(--color-glass)"
-              stroke="var(--nav-border)"
-              strokeWidth={1}
-              vectorEffect="non-scaling-stroke"
-            />
+            <defs>
+              <linearGradient id={glassFillId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="var(--nav-glass-top)" />
+                <stop offset="1" stopColor="var(--nav-glass-bottom)" />
+              </linearGradient>
+              <linearGradient id={glassSheenId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="var(--nav-glass-sheen)" />
+                <stop offset="0.26" stopColor="var(--nav-glass-clear)" />
+                <stop offset="0.76" stopColor="var(--nav-glass-clear)" />
+                <stop offset="1" stopColor="var(--nav-glass-shade)" />
+              </linearGradient>
+            </defs>
+            <path d={createNavPath(geometry.width, geometry.center)} fill={`url(#${glassFillId})`} />
+            <path d={createNavPath(geometry.width, geometry.center)} fill={`url(#${glassSheenId})`} />
           </svg>
         ) : null}
         <ul
@@ -318,7 +328,7 @@ export function BottomNav({ label, items, value, onChange, hideOnScroll = false 
           <span
             aria-hidden="true"
             className={cn(
-              "pointer-events-none absolute z-20 grid place-items-center rounded-full text-on-primary nav-orb-size nav-orb-shadow",
+              "pointer-events-none absolute z-20 grid place-items-center rounded-full text-on-primary nav-orb-size nav-orb-3d",
               moreActive ? "bg-gradient-nav-orb-more" : "bg-gradient-nav-orb",
             )}
             style={{
@@ -330,6 +340,7 @@ export function BottomNav({ label, items, value, onChange, hideOnScroll = false 
             <ActiveIcon className="icon-lg text-on-primary" />
           </span>
         ) : null}
+      </div>
       </div>
     </nav>
   );

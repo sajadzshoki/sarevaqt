@@ -155,7 +155,7 @@ export function Select({
   };
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={triggerId} className="text-small text-text-muted">
         {label}
       </label>

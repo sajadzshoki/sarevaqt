@@ -856,6 +856,18 @@ status; historical decisions are not proof that a release gate passed.
   admin audit logs stay later work. `@node-rs/argon2` hashes passwords. These choices do not
   approve real SMS delivery, store packaging, or device verification.
 
+## 2026-12-30 — Restored local UI work (D154–D158)
+
+- **D154 — Manage `QuickAccessCard` is glass and 3D, without extra face gradients.** The previous
+  diagonal fill, accent inner glow and corner radials read as cartoonish. Cards now use a single
+  translucent glass face, a glass icon well, and layered edge shadows. The chevron has no circle
+  background and sits on the hint row at the physical left, aligned with the subtitle, so titles
+  and hints are not truncated.
+- **D155 — Bottom nav is borderless glass with a separate fade; the active orb and booking FAB are slightly 3D.** The shared `BottomNav` (customer, owner, staff) drops the SVG border and drop shadow. The bar uses a translucent glass gradient, a notch-following top sheen and bottom shade, and 8px backdrop blur. A 14px `nav-fade` layer under the bar is short enough that the glass remains visible and replaces the old blur halo. The active orb gradient leans toward `primary` instead of orange, with inset highlight depth. The manage «ثبت نوبت» FAB uses `bg-gradient-button-primary` and `button-3d`.
+- **D156 — Staff home drops the schedule shortcut and the owner header title.** The staff dashboard no longer shows the «زمان‌بندی» quick-access card; schedule stays on the staff bottom nav. The staff home header uses the business name instead of «مدیریت کسب‌وکار».
+- **D157 — Light-mode nav sheen fades through clear white, not black transparent.** SVG and CSS `transparent` interpolates as black, which made the light glass bar look suddenly dark at the top. Light `--nav-glass-clear` is `rgba(255,255,255,0)` and the 14px light `nav-fade` ends on the page background at 0 alpha. Dark-mode nav tokens and fade stay unchanged.
+- **D158 — My appointments date and category filters sit in one row; the exact-day calendar opens as a centred modal.** Each field is `flex-1 min-w-0` so a selected Jalali date truncates on 360px. `DatePicker presentation="modal"` keeps the month grid inside the existing centred `Dialog` instead of a 20rem popover that would overflow the half-width trigger.
+
 ## Earlier (Stage 1–2, before this document existed)
 
 The two unnumbered Stage 1–2 notes that stood here were moved to `docs/archive/decisions-superseded.md` on 2026-12-28 (the first is superseded by D107; the trade-offs pointer to design-system.md §10 is preserved there).

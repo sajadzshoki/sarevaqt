@@ -9,7 +9,8 @@ verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap). B3 waits fo
 
 - `tsc --noEmit` PASS; Vitest PASS (51 files / 236 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- Server: typecheck PASS; `test:server` PASS (14 tests); live health `db` and `redis` true.
+- Server: typecheck PASS; `test:server` PASS (14 tests); live health `db` and `redis` true. Frontend
+  gates were rerun after restoring D154–D158 UI; server gates were not rerun for this UI restore.
 
 ## Open gaps
 
@@ -21,6 +22,9 @@ verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap). B3 waits fo
 
 ## Recent changes
 
+- 2026-12-30 — Restored local UI work onto `backend/b2-auth` (D154–D158): glass quick-access
+  cards, glass bottom nav, staff home, light nav sheen, appointments filters. `src/assets/loader.svg`
+  is back; loading UI is still unchanged (D151).
 - 2026-12-30 — D152/D153: `stage` integration branch; B2 OTP, sessions, CSRF cookie, Android
   Bearer storage, fake SMS in dev, auth/profile clients in `dev:api`.
 - 2026-12-29 — D151: spinner loading (not Skeleton) is reserved to `src/assets/loader.svg`. Current

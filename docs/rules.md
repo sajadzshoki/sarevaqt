@@ -63,6 +63,9 @@ by the API-style path in the data.
 - New components that are not in the design system must match the existing ones and be added to
   design-system.md.
 - No abstractions for things that are used once. No god components. No speculative abstractions.
+- Spinner/loading (not content `Skeleton`): the reserved asset is `src/assets/loader.svg` (D151).
+  Use it whenever a loading spinner is needed. Do not replace the current loading UI until a later
+  task asks. Skeleton stays the placeholder for rows/cards.
 
 ## 7. Data layer
 

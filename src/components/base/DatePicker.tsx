@@ -1,6 +1,7 @@
 import * as Popover from "@radix-ui/react-popover";
 import { IconCalendar, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { Dialog } from "@/components/base/Dialog";
 import { IconButton } from "@/components/base/IconButton";
 import { t, type MessageKey } from "@/i18n";
 import { formatNumber } from "@/lib/format";
@@ -57,6 +58,123 @@ interface DatePickerProps {
   maxDate?: Date;
   /** Optional layer/theme class for portaled content inside a modal shell. */
   contentClassName?: string;
+  /** `modal` opens a centred dialog so the calendar stays usable on narrow screens. */
+  presentation?: "popover" | "modal";
+  className?: string;
+}
+
+interface CalendarPanelProps {
+  visibleMonth: Date;
+  value: Date | null;
+  minTime: number | null;
+  maxTime: number | null;
+  currentYear: number;
+  yearOptions: number[];
+  gridDays: (Date | null)[];
+  clearable: boolean;
+  onShowMonth: (year: number, month: number) => void;
+  onShiftMonth: (delta: number) => void;
+  onSelectDay: (day: Date) => void;
+  onClear: () => void;
+}
+
+function CalendarPanel({
+  visibleMonth,
+  value,
+  minTime,
+  maxTime,
+  currentYear,
+  yearOptions,
+  gridDays,
+  clearable,
+  onShowMonth,
+  onShiftMonth,
+  onSelectDay,
+  onClear,
+}: CalendarPanelProps) {
+  return (
+    <>
+      <div className="mb-2 flex items-center gap-2">
+        <IconButton
+          label={t("ui.datePicker.previousMonth")}
+          size="sm"
+          onClick={() => onShiftMonth(-1)}
+        >
+          <IconChevronRight className="icon-md" aria-hidden="true" />
+        </IconButton>
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
+          <select
+            aria-label={t("ui.datePicker.year")}
+            value={currentYear}
+            className="ui-field min-w-0 px-2 text-small"
+            onChange={(event) => onShowMonth(Number(event.target.value), toJalali(visibleMonth).month)}
+          >
+            {yearOptions.map((year) => <option key={year} value={year}>{yearFormat.format(year)}</option>)}
+          </select>
+          <select
+            aria-label={t("ui.datePicker.month")}
+            value={toJalali(visibleMonth).month}
+            className="ui-field min-w-0 px-2 text-small"
+            onChange={(event) => onShowMonth(currentYear, Number(event.target.value))}
+          >
+            {monthKeys.map((key, index) => <option key={key} value={index + 1}>{t(key)}</option>)}
+          </select>
+        </div>
+        <IconButton
+          label={t("ui.datePicker.nextMonth")}
+          size="sm"
+          onClick={() => onShiftMonth(1)}
+        >
+          <IconChevronLeft className="icon-md" aria-hidden="true" />
+        </IconButton>
+      </div>
+      <div role="group" aria-label={t("ui.datePicker.calendar")} className="grid grid-cols-7 gap-1">
+        {weekdayKeys.map((key) => (
+          <span key={key} className="flex min-h-8 items-center justify-center text-small text-text-muted">
+            {t(key)}
+          </span>
+        ))}
+        {gridDays.map((day, index) => {
+          if (!day) return <span key={`empty-${index}`} aria-hidden="true" className="min-h-11" />;
+          const selected = value ? isSameDay(day, value) : false;
+          const today = isSameDay(day, new Date());
+          const time = day.getTime();
+          const dayDisabled =
+            (minTime !== null && time < minTime) || (maxTime !== null && time > maxTime);
+          return (
+            <button
+              key={day.toISOString()}
+              type="button"
+              aria-pressed={selected}
+              aria-current={today ? "date" : undefined}
+              disabled={dayDisabled}
+              onClick={() => onSelectDay(day)}
+              className={cn(
+                "pressable flex min-h-11 min-w-0 items-center justify-center rounded-md text-small transition-motion",
+                dayDisabled
+                  ? "bg-surface-2 text-text-muted opacity-60"
+                  : selected
+                    ? "bg-primary font-bold text-on-primary"
+                    : "text-text",
+                !dayDisabled && !selected && today && "border border-primary",
+              )}
+            >
+              {formatNumber(toJalali(day).day)}
+            </button>
+          );
+        })}
+      </div>
+      {clearable && value ? (
+        <button
+          type="button"
+          onClick={onClear}
+          className="pressable mt-2 min-h-11 w-full rounded-md text-small text-primary"
+        >
+          {t("ui.datePicker.clear")}
+        </button>
+      ) : null}
+    </>
+  );
 }
 
 /** Jalali date picker with direct year/month selection and a Saturday-first day grid. */
@@ -73,6 +191,8 @@ export function DatePicker({
   minDate,
   maxDate,
   contentClassName,
+  presentation = "popover",
+  className,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState<Date>(() => value ?? minDate ?? new Date());
@@ -109,116 +229,69 @@ export function DatePicker({
     setOpen(false);
   };
 
+  const calendar: ReactNode = (
+    <CalendarPanel
+      visibleMonth={visibleMonth}
+      value={value}
+      minTime={minTime}
+      maxTime={maxTime}
+      currentYear={currentYear}
+      yearOptions={yearOptions}
+      gridDays={grid.days}
+      clearable={clearable}
+      onShowMonth={showMonth}
+      onShiftMonth={(delta) => setVisibleMonth(shiftJalaliMonth(visibleMonth, delta))}
+      onSelectDay={selectDay}
+      onClear={() => {
+        onChange(null);
+        setOpen(false);
+      }}
+    />
+  );
+
+  const trigger = (
+    <button
+      id={triggerId}
+      type="button"
+      disabled={disabled}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error || helperText ? descriptionId : undefined}
+      className="ui-field flex w-full items-center gap-2 text-start"
+      onClick={presentation === "modal" ? () => handleOpenChange(true) : undefined}
+    >
+      <IconCalendar className="icon-md shrink-0 text-primary" aria-hidden="true" />
+      <span className={cn("min-w-0 flex-1 truncate", !value && "text-text-muted")}>
+        {value ? formatJalaliFullDate(value) : placeholder}
+      </span>
+    </button>
+  );
+
   return (
-    <div className="flex flex-col gap-1">
+    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
       <label htmlFor={triggerId} className="text-small text-text-muted">
         {label}
       </label>
-      <Popover.Root open={open} onOpenChange={handleOpenChange}>
-        <Popover.Trigger asChild>
-          <button
-            id={triggerId}
-            type="button"
-            disabled={disabled}
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error || helperText ? descriptionId : undefined}
-            className="ui-field flex w-full items-center gap-2 text-start"
-          >
-            <IconCalendar className="icon-md shrink-0 text-primary" aria-hidden="true" />
-            <span className={cn("min-w-0 flex-1 truncate", !value && "text-text-muted")}>
-              {value ? formatJalaliFullDate(value) : placeholder}
-            </span>
-          </button>
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Content className={cn("ui-popover-content w-80 p-3", contentClassName)} align="start" sideOffset={4}>
-            <div className="mb-2 flex items-center gap-2">
-              <IconButton
-                label={t("ui.datePicker.previousMonth")}
-                size="sm"
-                onClick={() => setVisibleMonth(shiftJalaliMonth(visibleMonth, -1))}
-              >
-                <IconChevronRight className="icon-md" aria-hidden="true" />
-              </IconButton>
-              <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
-                <select
-                  aria-label={t("ui.datePicker.year")}
-                  value={currentYear}
-                  className="ui-field min-w-0 px-2 text-small"
-                  onChange={(event) => showMonth(Number(event.target.value), toJalali(visibleMonth).month)}
-                >
-                  {yearOptions.map((year) => <option key={year} value={year}>{yearFormat.format(year)}</option>)}
-                </select>
-                <select
-                  aria-label={t("ui.datePicker.month")}
-                  value={toJalali(visibleMonth).month}
-                  className="ui-field min-w-0 px-2 text-small"
-                  onChange={(event) => showMonth(currentYear, Number(event.target.value))}
-                >
-                  {monthKeys.map((key, index) => <option key={key} value={index + 1}>{t(key)}</option>)}
-                </select>
-              </div>
-              <IconButton
-                label={t("ui.datePicker.nextMonth")}
-                size="sm"
-                onClick={() => setVisibleMonth(shiftJalaliMonth(visibleMonth, 1))}
-              >
-                <IconChevronLeft className="icon-md" aria-hidden="true" />
-              </IconButton>
-            </div>
-            <div role="group" aria-label={t("ui.datePicker.calendar")} className="grid grid-cols-7 gap-1">
-              {weekdayKeys.map((key) => (
-                <span key={key} className="flex min-h-8 items-center justify-center text-small text-text-muted">
-                  {t(key)}
-                </span>
-              ))}
-              {grid.days.map((day, index) => {
-                if (!day) return <span key={`empty-${index}`} aria-hidden="true" className="min-h-11" />;
-                const selected = value ? isSameDay(day, value) : false;
-                const today = isSameDay(day, new Date());
-                const time = day.getTime();
-                const dayDisabled =
-                  (minTime !== null && time < minTime) || (maxTime !== null && time > maxTime);
-                return (
-                  <button
-                    key={day.toISOString()}
-                    type="button"
-                    aria-pressed={selected}
-                    aria-current={today ? "date" : undefined}
-                    disabled={dayDisabled}
-                    onClick={() => selectDay(day)}
-                    className={cn(
-                      "pressable flex min-h-11 items-center justify-center rounded-md text-small transition-motion",
-                      dayDisabled
-                        ? "bg-surface-2 text-text-muted opacity-60"
-                        : selected
-                          ? "bg-primary font-bold text-on-primary"
-                          : "text-text",
-                      !dayDisabled && !selected && today && "border border-primary",
-                    )}
-                  >
-                    {formatNumber(toJalali(day).day)}
-                  </button>
-                );
-              })}
-            </div>
-            {clearable && value ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onChange(null);
-                  setOpen(false);
-                }}
-                className="pressable mt-2 min-h-11 w-full rounded-md text-small text-primary"
-              >
-                {t("ui.datePicker.clear")}
-              </button>
-            ) : null}
-          </Popover.Content>
-        </Popover.Portal>
-      </Popover.Root>
+      {presentation === "modal" ? (
+        <>
+          {trigger}
+          <Dialog open={open} onOpenChange={handleOpenChange} title={label}>
+            {calendar}
+          </Dialog>
+        </>
+      ) : (
+        <Popover.Root open={open} onOpenChange={handleOpenChange}>
+          <Popover.Trigger asChild>
+            {trigger}
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content className={cn("ui-popover-content w-80 p-3", contentClassName)} align="start" sideOffset={4}>
+              {calendar}
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
+      )}
       {error || helperText ? (
         <p
           id={descriptionId}

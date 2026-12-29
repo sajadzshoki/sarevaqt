@@ -291,7 +291,7 @@ to the route target. Everything still works.
 | `AppErrorBoundary` | catches resource/render errors so the route fallback and dev panel can remain usable. |
 | `Input` | labelled token field with helper, error and disabled states. |
 | `Select` | searchable Radix-popover combobox with options, no-results, disabled and error states. |
-| `DatePicker` | Jalali month grid, Saturday-first weeks, selected/today/disabled days and inline errors. |
+| `DatePicker` | Jalali month grid, Saturday-first weeks, selected/today/disabled days and inline errors. Default opens as a popover; `presentation="modal"` opens the same grid in a centred dialog. |
 | `TimeSlotGrid` | equal time cells with selected, disabled and error states. |
 | `BottomSheet` | Radix dialog bottom sheet with sliding motion and a fading backdrop; `fullScreen` uses the app-width fixed sheet, scrollable content and optional fixed safe-area footer. |
 | `SearchFiltersSheet` | draft-based full-screen discovery editor composed from `SearchField`, `Select` and `Chip`; applies once through the URL and keeps the selected city read-only. |
@@ -300,14 +300,16 @@ to the route target. Everything still works.
 | `BusinessCard` | flex column with a fixed 112px photo (`business-card-photo` + `--business-card-photo-height: 7rem`, no flex shrinking) so every card photo has the same height at any width, bottom shade, heart, rating, name, distance/open state and two-line services; grid/carousel items stretch to equal height. `sharedCover` marks the photo that morphs into the cover. |
 | `Switch` | 44×24px token track with an extended touch target; the unchecked light-mode track has a violet-tinted ring and the knob has a visible card shadow. |
 | `PromoBanner` | `bg-gradient-promo`; `stack` (discount, cut-out photo, sparkle + orange glow) or `inline` (upgrade). Decoration is static. |
-| `BottomNav` | controlled React/Tailwind RTL bar: 66px high, 33px pill radius, 16px side margins, safe-area offset. One filled/stroked SVG path contains an 88×34px cubic notch; `ResizeObserver` measures width and dynamic symmetric padding keeps 3–5 equal columns aligned with the 75px edge clamp. The 52px gradient orb sits at `top:-26px`; active in-bar icon is hidden and the route supplies `aria-current="page"`. Labels use 12px type/two-line space; targets are at least 44px at the 360px test width. The SVG uses translucent `glass`, with `nav-bar-backdrop` blur(8px), a violet border and shadow; the active «بیشتر» orb/label use `primary` in both themes. |
+| `BottomNav` | controlled React/Tailwind RTL bar: 66px high, 33px pill radius, 16px side margins, safe-area offset. One filled SVG path contains an 88×34px cubic notch; `ResizeObserver` measures width and dynamic symmetric padding keeps 3–5 equal columns aligned with the 75px edge clamp. The 52px primary-gradient orb sits at `top:-26px` with `nav-orb-3d`; active in-bar icon is hidden and the route supplies `aria-current="page"`. Labels use 12px type/two-line space; targets are at least 44px at the 360px test width. The bar is borderless glass with a top-sheen/bottom-shade 3D face and `nav-bar-backdrop` blur(8px); a separate 14px `nav-fade` sits underneath. The active «بیشتر» orb/label use `primary` in both themes. |
 | `Avatar` / `Photo` / `Thumb` | fixed person/photo box; uploaded images fade in, while photo-less avatars use a stable per-user gradient and initial. |
 | `Sparkline` | smooth line + area; draws once on first visit. Time runs left → right. |
 | `CloudBackdrop` | hero cloud spheres. |
 | `Logo`, `BrandMark`, `Rating`, `IconGradients` | small helpers. |
 
-Management `QuickAccessCard` uses the existing tonal gradients, raised icon well, border/highlight,
-static decorative circles and pressed depth; it adds no animation library. `BusinessMorePanel` keeps
+Management `QuickAccessCard` is a translucent glass tile with 3D edge shadows (top sheen, inner
+thickness, lift). The face has no extra gradients or corner glows; the tone accent tints only the
+icon. The chevron has no background and sits on the hint row at the physical left so the title and
+hint keep the full text width. It adds no animation library. `BusinessMorePanel` keeps
 Packages and Settings as route-backed destinations while the owner BottomNav exposes More.
 
 Position components from the outside (a wrapper), not by passing `absolute` into a component that

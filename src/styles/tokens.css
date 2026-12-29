@@ -36,8 +36,9 @@
   --glass-glow-violet: rgba(139, 108, 255, 0.34);
   --glass-glow-orange: rgba(255, 163, 82, 0.3);
   /* Quick-access glass faces: pale glass + dark ink in light, deep glass + white in dark. */
-  --quick-card-bg-a: rgba(255, 255, 255, 0.78);
-  --quick-card-bg-b: rgba(235, 230, 253, 0.62);
+  --quick-card-bg: rgba(255, 255, 255, 0.36);
+  --quick-card-border: rgba(255, 255, 255, 0.82);
+  --quick-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -10px 16px -10px rgba(91, 52, 230, 0.2), 0 2px 4px rgba(91, 52, 230, 0.08), 0 16px 28px -14px rgba(91, 52, 230, 0.36);
   --quick-fg: #1b1640;
   --quick-fg-muted: rgba(27, 22, 64, 0.6);
   --quick-sheen: rgba(255, 255, 255, 0.8);
@@ -140,11 +141,17 @@
   /* Space the last content needs to scroll clear of the raised nav orb and sticky CTA. */
   --nav-clearance: 7.5rem;
   --cta-clearance: 6.5rem;
-  --nav-border: color-mix(in srgb, var(--color-primary) 32%, var(--color-border));
-  --gradient-nav-orb: linear-gradient(135deg, var(--color-accent) 0%, #c45fb5 45%, var(--color-primary) 100%);
-  --gradient-nav-orb-more: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-strong) 100%);
-  --elevation-nav-orb: 0 8px 22px rgba(124, 77, 255, 0.45);
-  --nav-bar-shadow: drop-shadow(0 8px 18px rgba(91, 52, 230, 0.18));
+  --nav-fade-height: 14px;
+  --nav-glass-top: rgba(255, 255, 255, 0.85);
+  --nav-glass-bottom: rgba(247, 244, 254, 0.90);
+  --nav-glass-sheen: rgba(255, 255, 255, 0.5);
+  --nav-glass-shade: rgba(91, 52, 230, 0.12);
+  /* Fade the light sheen to clear white, not `transparent` (black 0), so the bar top stays smooth. */
+  --nav-glass-clear: rgba(255, 255, 255, 0);
+  --nav-fade: linear-gradient(to top, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 55%, var(--nav-glass-clear)) 58%, var(--nav-glass-clear) 100%);
+  --gradient-nav-orb: linear-gradient(160deg, color-mix(in srgb, var(--color-primary) 42%, white) 0%, var(--color-primary) 54%, var(--color-primary-strong) 100%);
+  --gradient-nav-orb-more: linear-gradient(160deg, color-mix(in srgb, var(--color-primary) 42%, white) 0%, var(--color-primary) 54%, var(--color-primary-strong) 100%);
+  --elevation-nav-orb: inset 0 1px 0 rgba(255, 255, 255, 0.46), inset 0 -7px 12px rgba(42, 18, 110, 0.22), 0 8px 16px rgba(91, 52, 230, 0.28);
 
   --elevation-card: 0 1px 2px rgba(91, 52, 230, 0.06), 0 8px 24px rgba(91, 52, 230, 0.1);
   --elevation-float: 0 2px 6px rgba(91, 52, 230, 0.08), 0 14px 36px rgba(91, 52, 230, 0.2);
@@ -210,7 +217,7 @@
 
 [data-theme="dark"] {
   /* Page canvas lightened 10% toward white (D142); surfaces keep their steps above it. */
-  --color-bg: #2a2a2c;
+  --color-bg: #242426;
   --color-surface: #1b1b20;
   --color-surface-2: #26262b;
   --color-border: rgba(196, 181, 253, 0.16);
@@ -236,8 +243,9 @@
   --glass-tile-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.55), 0 8px 22px rgba(91, 52, 230, 0.22);
   --glass-glow-violet: rgba(124, 92, 255, 0.34);
   --glass-glow-orange: rgba(255, 146, 48, 0.24);
-  --quick-card-bg-a: rgba(46, 38, 86, 0.82);
-  --quick-card-bg-b: rgba(20, 17, 44, 0.88);
+  --quick-card-bg: rgba(36, 32, 62, 0.46);
+  --quick-card-border: rgba(255, 255, 255, 0.18);
+  --quick-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -10px 16px -10px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.24), 0 16px 28px -12px rgba(0, 0, 0, 0.55);
   --quick-fg: #ffffff;
   --quick-fg-muted: rgba(255, 255, 255, 0.6);
   --quick-sheen: rgba(255, 255, 255, 0.14);
@@ -250,8 +258,13 @@
   --color-icon-from: #b7a4ff;
   --color-icon-to: #7c5cff;
   --color-backdrop: #252629;
-  --nav-border: color-mix(in srgb, var(--color-primary) 38%, var(--color-border));
-  --nav-bar-shadow: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.45));
+  --nav-glass-top: rgba(56, 56, 66, 0.95);
+  --nav-glass-bottom: rgba(27, 27, 32, 0.90);
+  --nav-glass-sheen: rgba(255, 255, 255, 0.18);
+  --nav-glass-shade: rgba(0, 0, 0, 0.32);
+  --nav-glass-clear: transparent;
+  --nav-fade: linear-gradient(to top, var(--color-bg) 54%, color-mix(in srgb, var(--color-bg) 84%, transparent) 78%, transparent);
+  --elevation-nav-orb: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -7px 12px rgba(0, 0, 0, 0.32), 0 8px 16px rgba(0, 0, 0, 0.36);
 
   /* Top highlight + dark drop + a faint violet tint, so surfaces lift off charcoal. */
   --elevation-card: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 10px 28px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(91, 52, 230, 0.10);
@@ -446,15 +459,19 @@
   -webkit-backdrop-filter: blur(var(--blur-nav));
   backdrop-filter: blur(var(--blur-nav));
 }
-/* Soft blurred glow halo behind/under the floating nav bar. */
+@utility nav-glass-face {
+  background-image:
+    linear-gradient(180deg, var(--nav-glass-sheen) 0%, var(--nav-glass-clear) 26%, var(--nav-glass-clear) 76%, var(--nav-glass-shade) 100%),
+    linear-gradient(180deg, var(--nav-glass-top), var(--nav-glass-bottom));
+}
+/* Separate fade under the floating bar so scrolled content does not wash out the labels. */
+@utility nav-fade {
+  height: calc(var(--nav-fade-height) + var(--safe-bottom));
+  background-image: var(--nav-fade);
+}
 /* Off-canvas shift for the search nav's scroll-away state. */
 @utility nav-hidden-shift {
   transform: translateY(135%);
-}
-@utility nav-halo {
-  background: color-mix(in srgb, var(--color-primary) 38%, transparent);
-  filter: blur(var(--blur-glass));
-  opacity: 0.55;
 }
 /* Frosted category tile: translucent top-to-bottom sheen (borderless) +
    bright top highlight + violet-tinted shadow. Deliberately no backdrop-filter
@@ -470,37 +487,22 @@
 @utility business-card-3d {
   box-shadow: var(--business-card-shadow);
 }
-/* Manage quick-access cards: theme-aware glass faces (pale glass + dark
-   ink in light mode, deep purple glass + white ink in dark) with one soft
-   accent hue each (--quick-accent, set by a quick-accent-* utility):
-   violet, blue, pink, orange. Accent mixes stay faint — the glass and the
-   corner radials carry the colour, never a saturated fill. */
+/* Manage quick-access cards: translucent glass with a 3D edge (top sheen,
+   inner thickness, lift shadow). One accent hue tints only the icon
+   (--quick-accent from quick-accent-*). No face gradients or corner glows. */
 @utility quick-card {
-  border: 1px solid color-mix(in srgb, var(--quick-accent) 20%, transparent);
-  background: linear-gradient(140deg, var(--quick-card-bg-a), var(--quick-card-bg-b));
-  box-shadow:
-    inset 0 1px 0 var(--quick-sheen),
-    inset 0 -10px 18px -12px color-mix(in srgb, var(--quick-accent) 16%, transparent),
-    0 14px 28px -18px color-mix(in srgb, var(--quick-accent) 26%, transparent),
-    0 3px 10px rgba(10, 6, 30, 0.2);
+  border: 1px solid var(--quick-card-border);
+  background: var(--quick-card-bg);
+  box-shadow: var(--quick-card-shadow);
   backdrop-filter: blur(var(--blur-glass));
 }
-@utility quick-glow {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--quick-accent) 20%, transparent), transparent);
-}
 @utility quick-icon-well {
-  border: 1px solid color-mix(in srgb, var(--quick-accent) 32%, var(--quick-sheen));
-  background: linear-gradient(150deg, color-mix(in srgb, var(--quick-accent) 20%, transparent), color-mix(in srgb, var(--quick-accent) 6%, transparent));
-  box-shadow:
-    inset 0 1px 0 var(--quick-sheen),
-    inset 0 -6px 10px -6px color-mix(in srgb, var(--quick-accent) 20%, transparent),
-    0 8px 20px -10px color-mix(in srgb, var(--quick-accent) 38%, transparent);
-  backdrop-filter: blur(6px);
+  border: 1px solid var(--quick-card-border);
+  background: color-mix(in srgb, var(--quick-sheen) 42%, transparent);
+  box-shadow: inset 0 1px 0 var(--quick-sheen), 0 4px 10px -6px rgba(10, 6, 30, 0.16);
 }
-@utility quick-arrow {
-  border: 1px solid color-mix(in srgb, var(--quick-fg) 14%, transparent);
-  background: color-mix(in srgb, var(--quick-fg) 7%, transparent);
-  box-shadow: inset 0 1px 0 var(--quick-sheen);
+@utility quick-icon {
+  color: var(--quick-accent);
 }
 @utility quick-fg {
   color: var(--quick-fg);
@@ -532,10 +534,7 @@
 @utility category-glow-orange {
   background: radial-gradient(closest-side, var(--glass-glow-orange), transparent);
 }
-@utility nav-bar-shadow {
-  filter: var(--nav-bar-shadow);
-}
-@utility nav-orb-shadow {
+@utility nav-orb-3d {
   box-shadow: var(--elevation-nav-orb);
 }
 @utility bg-gradient-cloud {

@@ -163,22 +163,28 @@ export function AppointmentsScreen() {
               value={preset}
               onChange={(id) => { setPreset(id as AppointmentDatePreset); setPage(1); }}
             />
-            <DatePicker
-              label={t("appointments.dateFilter")}
-              value={exactDay}
-              placeholder={t("appointments.exactDayPlaceholder")}
-              clearable
-              onChange={(date) => { setExactDay(date); setPage(1); }}
-            />
-            <Select
-              label={t("appointments.categoryFilter")}
-              options={[
-                { value: "all", label: t("search.allCategories") },
-                ...presentCategories.map((category) => ({ value: category.id, label: category.name })),
-              ]}
-              value={categoryId ?? "all"}
-              onChange={(value) => { setCategoryId(value === "all" ? null : value); setPage(1); }}
-            />
+            <div className="flex items-end gap-3">
+              <DatePicker
+                className="flex-1"
+                presentation="modal"
+                label={t("appointments.dateFilter")}
+                value={exactDay}
+                placeholder={t("appointments.exactDayPlaceholder")}
+                clearable
+                onChange={(date) => { setExactDay(date); setPage(1); }}
+              />
+              <div className="min-w-0 flex-1">
+                <Select
+                  label={t("appointments.categoryFilter")}
+                  options={[
+                    { value: "all", label: t("search.allCategories") },
+                    ...presentCategories.map((category) => ({ value: category.id, label: category.name })),
+                  ]}
+                  value={categoryId ?? "all"}
+                  onChange={(value) => { setCategoryId(value === "all" ? null : value); setPage(1); }}
+                />
+              </div>
+            </div>
           </section>
           {filtered.length === 0 ? (
             <EmptyState

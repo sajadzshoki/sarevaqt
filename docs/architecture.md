@@ -15,6 +15,7 @@ src/
   mocks/                   API-shaped JSON, scenarios, persistence and dev fixtures
   types/                   shared entity types (from data-model.md)
   assets/media/**          images, addressed by API-style paths in the data
+  assets/loader.svg        reserved spinner loading asset (D151); not wired yet
   lib/                     format (Jalali/money/digits), media, chart, motion, hooks
   components/base/         shared UI components and foundation states (the approved look)
   components/dev/          lazy dev panel and `/dev/ui` UI-kit gallery (mock/dev modes only)

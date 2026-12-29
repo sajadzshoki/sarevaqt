@@ -176,4 +176,9 @@ and instead of the current "best in <category>" rows, show only two, chosen by t
 
    Guests: the same button opens a menu with only "Log in" and the theme switch.
 
+## New request (2026-12-29)
+
+- **Spinner loading asset (D151).** Whenever a loading spinner is needed (not Skeleton), use
+  `src/assets/loader.svg`. Do not replace current loading UI until asked.
+
 ---
