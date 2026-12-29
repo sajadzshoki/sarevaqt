@@ -38,9 +38,8 @@ interface DevPanelProps {
 }
 
 function workspaceFor(role: Role, session: Session): string {
-  if (role === "business" && session.businessId) {
-    return `/business/${encodeURIComponent(session.businessId)}/manage/settings`;
-  }
+  // Switching to business lands on the panel home (homeForRole → /business),
+  // matching the header role switch; staff keep their schedule workspace.
   if (role === "staff" && session.businessId) {
     return `/business/${encodeURIComponent(session.businessId)}/manage/schedule`;
   }
