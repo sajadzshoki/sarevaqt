@@ -1,6 +1,6 @@
 import { invalidateBusinessCache } from "@/lib/businessCache";
 import { invalidateHomeCache } from "@/lib/homeCache";
-import type { Booking, BusinessCustomer, BusinessDetail, FinanceData, FinancePeriod, SettlementRequest } from "@/types/models";
+import type { Booking, BusinessCustomer, BusinessDetail, FinanceData, FinancePeriod, FoundingInfo, SettlementRequest } from "@/types/models";
 import type {
   AddBusinessCustomerInput,
   BusinessManagementService,
@@ -64,4 +64,5 @@ export const apiBusinessManagementService: BusinessManagementService = {
   ),
   getSettlements: (businessId) => request(`${path(businessId)}/settlements`),
   requestSettlement: (businessId, input) => request<SettlementRequest>(`${path(businessId)}/settlements/requests`, "POST", input),
+  getFoundingInfo: (businessId) => request<FoundingInfo | null>(`${path(businessId)}/founding`),
 };

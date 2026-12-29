@@ -48,7 +48,7 @@ export function BusinessReferralCard({ businessId }: { businessId: string }) {
   };
 
   return (
-    <Card className="flex flex-col gap-3 p-4">
+    <Card id="business-referral-card" className="flex flex-col gap-3 p-4">
       <div className="flex items-center gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2">
           <IconGift className="icon-lg text-primary" aria-hidden="true" />

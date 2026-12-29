@@ -1,4 +1,6 @@
 import { readPolicy } from "@/mocks/policyStore";
+import { foundingSettingsFor } from "@/lib/founding";
+import { foundingRecordFor } from "@/mocks/foundingStore";
 import { findBusinessDetail, listBusinessDetails } from "@/mocks/businessDirectory";
 import { readBookings, withBookingMutationLock, writeBookings } from "@/mocks/bookingStore";
 import { readBusinessCustomers, writeBusinessCustomers } from "@/mocks/reviewStore";
@@ -57,7 +59,7 @@ import {
 } from "@/mocks/smsStore";
 import { businessStatus, canBookBusiness } from "@/lib/businessStatus";
 import { invalidateHomeCache } from "@/lib/homeCache";
-import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, ScheduleBreak, ScheduleRule, Service, Session, Staff, SettlementRequest } from "@/types/models";
+import type { Booking, BusinessCustomer, BusinessDetail, FinancePeriod, ScheduleBreak, ScheduleRule, Service, Session, Staff, SettlementRequest, FoundingInfo } from "@/types/models";
 import type {
   AddBusinessCustomerInput,
   BusinessManagementService,
@@ -869,6 +871,20 @@ const mockBusinessManagementServiceImpl: BusinessManagementService = {
     const bookings = readBookings().filter((booking) => booking.businessId === businessId);
     const entries = readScenario() === "empty" ? [] : ensureLedgerForBookings(bookings);
     return settlementDataForBusiness(detail, entries, bookings);
+  },
+
+  async getFoundingInfo(businessId: string): Promise<FoundingInfo | null> {
+    await ready();
+    const detail = ownedBusiness(businessId);
+    assertBookingMode(detail);
+    // D144: records are permanent — suspension/category edits never clear this.
+    const record = foundingRecordFor(detail.id);
+    if (!record) return null;
+    return {
+      rank: record.rank,
+      category: record.category,
+      limit: foundingSettingsFor(readPolicy()).limitPerCategory,
+    };
   },
 
   async requestSettlement(businessId: string, input: { method: "card" | "iban"; destination: string }): Promise<SettlementRequest> {

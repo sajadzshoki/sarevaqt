@@ -34,6 +34,7 @@ import { useSession } from "@/composables/session";
 import { bookingStatusLabel, bookingStatusTone } from "@/components/management/bookingPresentation";
 import { BusinessApprovalStatus } from "@/components/management/BusinessApprovalStatus";
 import { BusinessReferralCard } from "@/components/management/BusinessReferralCard";
+import { FoundingCard } from "@/components/management/FoundingCard";
 import { t } from "@/i18n";
 import {
   formatDecimal,
@@ -161,6 +162,7 @@ function ManageDashboard({ entering }: ManageScreenProps) {
           </div>
         </section>
 
+        {session.role !== "staff" ? <FoundingCard businessId={business.id} /> : null}
         {session.role !== "staff" ? <BusinessReferralCard businessId={business.id} /> : null}
 
         {session.role !== "staff" ? (

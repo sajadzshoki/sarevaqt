@@ -23,6 +23,8 @@ import type {
   FinancePeriod,
   AdminSettlementOverview,
   AdminActivityEntry,
+  FoundingInfo,
+  FoundingOverview,
   PayoutMethod,
   SettlementData,
   SettlementRequest,
@@ -248,6 +250,8 @@ export interface BusinessManagementService {
   getSettlements(businessId: string): MaybePromise<SettlementData>;
   /** D143: owner submits a payout request (card or IBAN) for the eligible total. */
   requestSettlement(businessId: string, input: SettlementRequestInput): MaybePromise<SettlementRequest>;
+  /** D144: the owner's founding state (rank/limit) or null when not a founder. */
+  getFoundingInfo(businessId: string): MaybePromise<FoundingInfo | null>;
 }
 
 export interface StaffInvitationService {
@@ -592,6 +596,8 @@ export interface AdminService {
   getSettlements(): MaybePromise<AdminSettlementOverview>;
   recordSettlement(input: RecordSettlementInput): MaybePromise<AdminSettlementOverview>;
   reverseSettlement(input: ReverseSettlementInput): MaybePromise<AdminSettlementOverview>;
+  /** D144: founding usage per category for the settings screen. */
+  getFoundingStats(): MaybePromise<FoundingOverview>;
   getPolicy(): MaybePromise<PlatformPolicy>;
   updatePolicy(patch: Partial<PlatformPolicy>): MaybePromise<PlatformPolicy>;
 }

@@ -1,5 +1,5 @@
 import { IconDeviceFloppy } from "@tabler/icons-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   AdminButton,
   AdminPageHeader,
@@ -16,7 +16,7 @@ import { AdminState } from "@/components/admin/AdminState";
 import { useAdminData } from "@/composables/useAdminData";
 import { t } from "@/i18n";
 import { adminService } from "@/services";
-import type { PlatformPolicy } from "@/types/models";
+import type { FoundingOverview, PlatformPolicy } from "@/types/models";
 import { adminErrorMessage } from "./adminErrors";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -24,6 +24,29 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     <h2 className="text-sm font-extrabold">{title}</h2>
     {children}
   </AdminPanel>;
+}
+
+/** Per-category founding usage (D144); saved settings drive the numbers. */
+function FoundingStats() {
+  const [overview, setOverview] = useState<FoundingOverview | null>(null);
+  useEffect(() => {
+    let active = true;
+    Promise.resolve(adminService.getFoundingStats())
+      .then((value) => { if (active) setOverview(value); })
+      .catch(() => { if (active) setOverview(null); });
+    return () => { active = false; };
+  }, []);
+  if (!overview || overview.categories.length === 0) return null;
+  return <div className="grid gap-2 md:grid-cols-2">
+    {overview.categories.map((row) => (
+      <div key={row.category} className="flex items-center justify-between gap-3 rounded-xl border border-admin-line bg-admin-soft px-4 py-3 text-xs">
+        <span className="font-bold">{row.category}</span>
+        <span className="text-admin-muted">
+          {t("admin.policy.foundingUsed")}: {row.used} · {t("admin.policy.foundingRemaining")}: {row.remaining}
+        </span>
+      </div>
+    ))}
+  </div>;
 }
 
 function PolicyForm({ policy, onSaved }: { policy: PlatformPolicy; onSaved: () => void }) {
@@ -62,6 +85,9 @@ function PolicyForm({ policy, onSaved }: { policy: PlatformPolicy; onSaved: () =
     if (value.referralMaxDiscountAmount != null
       && (!Number.isInteger(value.referralMaxDiscountAmount) || value.referralMaxDiscountAmount < 0)) {
       nextErrors.referralMaxDiscountAmount = t("admin.policy.title");
+    }
+    if (!Number.isInteger(value.foundingLimitPerCategory ?? 100) || (value.foundingLimitPerCategory ?? 100) < 1 || (value.foundingLimitPerCategory ?? 100) > 10000) {
+      nextErrors.foundingLimitPerCategory = t("admin.policy.title");
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -172,6 +198,27 @@ function PolicyForm({ policy, onSaved }: { policy: PlatformPolicy; onSaved: () =
           dir="ltr"
         />
       </div>
+    </Section>
+    <Section title={t("admin.policy.foundingSection")}>
+      <div className="grid gap-4 md:grid-cols-2">
+        <AdminSwitch
+          label={t("admin.policy.foundingEnabled")}
+          checked={value.foundingEnabled ?? true}
+          onChange={(next) => patch({ foundingEnabled: next })}
+        />
+        <AdminTextInput
+          label={t("admin.policy.foundingLimit")}
+          type="number"
+          min={1}
+          max={10000}
+          value={value.foundingLimitPerCategory ?? 100}
+          onChange={(next) => patch({ foundingLimitPerCategory: Number(next) })}
+          error={errors.foundingLimitPerCategory}
+          hint={t("admin.policy.foundingHint")}
+          dir="ltr"
+        />
+      </div>
+      <FoundingStats />
     </Section>
     <div>
       <AdminButton onClick={() => void save()} disabled={saving}>

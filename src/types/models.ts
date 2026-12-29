@@ -206,6 +206,10 @@ export interface PlatformPolicy {
   paymentHoldMinutes: number;
   /** Referral rewards master switch (REF-2, D138); absent on legacy policies means on. */
   referralRewardsEnabled?: boolean;
+  /** Founding-business program switch (D144); absent on legacy policies means on. */
+  foundingEnabled?: boolean;
+  /** Founding places per category; default 100. Lowering never removes founders. */
+  foundingLimitPerCategory?: number;
   /** Deposit discount percent granted by a referral coupon; default 20. */
   referralDiscountPercent?: number;
   /** Qualified invites needed to mint one coupon; default 2. */
@@ -532,6 +536,8 @@ export interface BusinessDetail {
   status?: BusinessStatus;
   /** Approval metadata is admin-only; rejectionReason is required for rejected records. */
   rejectionReason?: string;
+  /** Admin-list projection only (D144): founding rank when this business holds a place. */
+  foundingRank?: number;
   approvedAt?: string;
   approvedBy?: string;
   createdAt?: string;
@@ -826,6 +832,35 @@ export interface Entitlements {
   features: string[];
   limits: PackageLimits;
   assignments: BusinessPackage[];
+  /** D144 central founding hook: rank when the business holds a founding place. */
+  foundingRank?: number;
+}
+
+/** One permanent founding place (D144): category and rank freeze at assignment. */
+export interface FoundingRecord {
+  businessId: string;
+  category: string;
+  rank: number;
+  assignedAt: string;
+}
+
+/** Owner-facing founding state for the dashboard card (D144); never public. */
+export interface FoundingInfo {
+  rank: number;
+  category: string;
+  limit: number;
+}
+
+export interface FoundingCategoryStats {
+  category: string;
+  used: number;
+  remaining: number;
+}
+
+export interface FoundingOverview {
+  enabled: boolean;
+  limit: number;
+  categories: FoundingCategoryStats[];
 }
 
 export type AdminAccess = "none" | "view" | "edit";

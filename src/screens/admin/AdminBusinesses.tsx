@@ -182,6 +182,7 @@ function BusinessesContent({ businesses, users, bookings, categories, locations,
             <div className="flex items-center gap-1.5">
               <p className="min-w-0 truncate text-xs font-bold">{business.name}</p>
               <BrandMark src={business.logoUrl} size="sm" className="size-6 shrink-0 border border-border shadow-none" />
+              {business.foundingRank != null ? <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-micro font-bold text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">{t("admin.common.foundingFilter")} #{business.foundingRank}</span> : null}
             </div>
             <p className="mt-0.5 truncate text-micro text-admin-muted">{business.category} · {owner?.name ?? business.ownerId ?? t("admin.businesses.unknownOwner")}</p>
           </div>
@@ -251,6 +252,7 @@ function BusinessesContent({ businesses, users, bookings, categories, locations,
       filters={[
         { key: "status", label: t("admin.common.status"), value: (business) => statusOf(business), options: [{ value: "pending", label: t(statusNames.pending) }, { value: "approved", label: t(statusNames.approved) }, { value: "rejected", label: t(statusNames.rejected) }, { value: "suspended", label: t(statusNames.suspended) }] },
         { key: "category", label: t("admin.businesses.category"), value: (business) => business.category, options: categoryNames.map((name) => ({ value: name, label: name })) },
+        { key: "founding", label: t("admin.common.foundingFilter"), value: (business) => business.foundingRank != null ? "yes" : "no", options: [{ value: "yes", label: t("admin.common.foundingFilter") }] },
       ]}
       actions={actionsFor}
       bulkActions={() => [{ label: t("admin.businesses.approveSelected"), icon: IconCircleCheck, run: (rows) => { void bulkApprove(rows); } }]}

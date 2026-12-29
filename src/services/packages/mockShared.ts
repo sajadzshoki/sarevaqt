@@ -1,6 +1,7 @@
 import { readBusinessPackages, readPackages, writeBusinessPackages } from "@/mocks/packageStore";
 import { scenarioNow } from "@/mocks/scenario";
 import { buildEntitlements, withinEntitlementLimit } from "@/lib/entitlements";
+import { foundingRankFor } from "@/mocks/foundingStore";
 import type { BusinessPackage, Entitlements } from "@/types/models";
 
 function expired(assignment: BusinessPackage, now: Date): boolean {
@@ -27,6 +28,7 @@ export function resolveEntitlements(businessId: string): Entitlements {
     currentAssignments(),
     readPackages(),
     scenarioNow().toISOString(),
+    foundingRankFor(businessId),
   );
 }
 

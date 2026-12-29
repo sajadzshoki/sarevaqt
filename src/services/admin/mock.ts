@@ -30,6 +30,8 @@ import { readScenario, scenarioNow } from "@/mocks/scenario";
 import { commissionRateForBusiness } from "@/lib/booking";
 import { categoryImageUrl, categoryTones } from "@/lib/categoryArtwork";
 import { businessStatus } from "@/lib/businessStatus";
+import { assignFoundingPlace, foundingSettingsFor } from "@/lib/founding";
+import { ensureFoundingBackfill, readFoundingRecords, writeFoundingRecords } from "@/mocks/foundingStore";
 import { listAllNotifications, publishAnnouncement, publishBusinessStatusNotification } from "@/lib/notifications";
 import { refundLedgerEntries, summarizeLedger as summarizeLedgerEntries } from "@/lib/ledger";
 import { applyReferralBookingEffects } from "@/mocks/referralEffects";
@@ -47,6 +49,7 @@ import type {
   CancellationPolicy,
   Category,
   ContentPage,
+  FoundingOverview,
   AppVersion,
   FeedbackCategory,
   FeedbackItem,
@@ -130,6 +133,9 @@ function validatePolicy(policy: PlatformPolicy): PlatformPolicy {
   if (policy.referralMaxDiscountAmount !== undefined && policy.referralMaxDiscountAmount !== null
     && (!Number.isInteger(policy.referralMaxDiscountAmount) || policy.referralMaxDiscountAmount < 0)) invalid("admin:invalid_policy");
   if (policy.referralLimitToCommission !== undefined && typeof policy.referralLimitToCommission !== "boolean") invalid("admin:invalid_policy");
+  if (policy.foundingEnabled !== undefined && typeof policy.foundingEnabled !== "boolean") invalid("admin:invalid_policy");
+  if (policy.foundingLimitPerCategory !== undefined
+    && (!Number.isInteger(policy.foundingLimitPerCategory) || policy.foundingLimitPerCategory < 1 || policy.foundingLimitPerCategory > 10000)) invalid("admin:invalid_policy");
   return policy;
 }
 
@@ -335,7 +341,16 @@ function isActiveSuperAdmin(account: MockAccount): boolean {
 
 export const mockAdminService: AdminService = {
   getBusinesses(): MaybePromise<BusinessDetail[]> {
-    return ready(() => readScenario() === "empty" ? [] : listBusinessDetails(), "businesses", "view");
+    return ready(() => {
+      if (readScenario() === "empty") return [];
+      const records = ensureFoundingBackfill();
+      const ranks = new Map(records.map((record) => [record.businessId, record.rank]));
+      // foundingRank exists only on this admin projection (D144), never publicly.
+      return listBusinessDetails().map((business) => ({
+        ...business,
+        foundingRank: ranks.get(business.id),
+      }));
+    }, "businesses", "view");
   },
 
   createBusiness(input: AdminBusinessCreateInput): MaybePromise<BusinessDetail> {
@@ -387,6 +402,15 @@ export const mockAdminService: AdminService = {
       };
       const detail = validBusinessPatch(base, input);
       writeCustomBusiness(detail);
+      // D144: newly created businesses are approved inline, so the founding
+      // place is assigned in the same write transaction (never on backfill).
+      const founding = assignFoundingPlace(
+        readFoundingRecords(),
+        detail,
+        foundingSettingsFor(readPolicy()),
+        scenarioNow().toISOString(),
+      );
+      if (founding.record) writeFoundingRecords(founding.records);
       invalidateBusinessCache();
       invalidateHomeCache();
       recordBusinessDecision(detail, "business.approved");
@@ -436,6 +460,17 @@ export const mockAdminService: AdminService = {
         commissionRate: commissionRateForBusiness({ ...patched, commissionRateOverride: override }, readPolicy()),
       };
       writeBusinessDetail(updated);
+      // D144: approval is the atomic assignment moment; re-approvals keep
+      // the permanent record, and already-recorded founders are untouched.
+      if (status === "approved" && previousStatus !== "approved") {
+        const founding = assignFoundingPlace(
+          readFoundingRecords(),
+          updated,
+          foundingSettingsFor(readPolicy()),
+          scenarioNow().toISOString(),
+        );
+        if (founding.record) writeFoundingRecords(founding.records);
+      }
       invalidateBusinessCache();
       invalidateHomeCache();
       if (status !== previousStatus || rejectionReason !== current.rejectionReason) {
@@ -988,6 +1023,24 @@ export const mockAdminService: AdminService = {
       logActivity("admins", existing ? "admin.updated" : "admin.created", next.id, name);
       return listMockAccounts().filter((item) => item.role === "admin").map(adminAccountPayload);
     }, "admins", "edit");
+  },
+
+  getFoundingStats(): MaybePromise<FoundingOverview> {
+    return ready(() => {
+      const settings = foundingSettingsFor(readPolicy());
+      const records = ensureFoundingBackfill();
+      const used = new Map<string, number>();
+      for (const record of records) used.set(record.category, (used.get(record.category) ?? 0) + 1);
+      const categories = [...new Set([
+        ...used.keys(),
+        ...listBusinessDetails().map((business) => business.category),
+      ])].sort((a, b) => a.localeCompare(b, "fa")).map((category) => ({
+        category,
+        used: used.get(category) ?? 0,
+        remaining: Math.max(0, settings.limitPerCategory - (used.get(category) ?? 0)),
+      }));
+      return { enabled: settings.enabled, limit: settings.limitPerCategory, categories };
+    }, "settings", "view");
   },
 
   getPolicy(): MaybePromise<PlatformPolicy> {
