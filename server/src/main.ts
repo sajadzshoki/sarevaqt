@@ -16,7 +16,8 @@ async function bootstrap(): Promise<void> {
   app.enableCors({ origin: env.corsOrigins, credentials: true });
   app.useGlobalFilters(new ApiExceptionFilter());
   app.use((req: { method: string; url: string }, _res: unknown, next: () => void) => {
-    Logger.log(`${req.method} ${req.url}`, "HTTP");
+    const pathOnly = req.url.split("?")[0] ?? req.url;
+    Logger.log(`${req.method} ${pathOnly}`, "HTTP");
     next();
   });
 

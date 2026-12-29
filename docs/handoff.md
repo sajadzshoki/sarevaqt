@@ -23,7 +23,9 @@ B0 design docs: [backend-rules.md](backend-rules.md), [backend/schema.md](backen
 npm ci
 npm run dev          # mock mode; Vite prints the local URL
 docker compose up -d
+copy .env.example .env   # repo root; the API loads this in dev; real env vars win
 npm ci --prefix server
+npx prisma generate         # from server/
 npx prisma migrate deploy   # from server/
 npm run dev:server   # Nest API on :3000; GET /api/health
 npm run dev:api      # API mode; Vite proxies /api to 127.0.0.1:3000
@@ -51,9 +53,9 @@ OTP `1234` for all mock logins; test-only, never for real API/store reviewer acc
 
 ## Verification actually rerun (2026-12-29)
 
-- `tsc --noEmit` PASS (frontend and `server/tsconfig.json`); `vitest run` PASS (51 files, 236 tests); `build:preview` PASS; `git diff --check` PASS.
-- `eslint .` PASS: 0 problems (0 errors, 0 warnings) across 383 files.
-- `npm run test:server` PASS (1 file, 2 tests). Live `GET /api/health` returned `{"ok":true,"db":true,"redis":true}`. Unknown route returned `{error:{code:"http: 404",...}}`.
+- `tsc --noEmit` PASS (frontend); server `npm run typecheck --prefix server` PASS; `vitest run` PASS (51 files, 236 tests); `build:preview` PASS; `git diff --check` PASS.
+- `eslint .` PASS: 0 problems (0 errors, 0 warnings) across 385 files.
+- `npm run test:server` PASS (3 files, 6 tests). Live `GET /api/health` returned `{"ok":true,"db":true,"redis":true}`. Unknown route returned `{error:{code:"http: 404",...}}`. HTTP logs omit query strings.
 - Mock browser: home, `/search`, and `/business/aria-beauty` loaded. Domain API routes are not in B1.
 - Mock/local results only — not real payments, publication, legal, store-account, or device verification. Full 19-item browser re-acceptance: backlog P0.2.
 
@@ -62,8 +64,8 @@ OTP `1234` for all mock logins; test-only, never for real API/store reviewer acc
 - Favorites equal 112px card-photo measurement (360/390/470px) still unverified (Home/Search verified).
 - API/Myket/Bazaar artifact and credential scans not rerun for this handoff; only the mock preview build passed.
 - Literal black header color not implemented (current `#15113A` text token, not `#000000`). See OQ-25.
-- Not done: domain API, authorization/persistence (OQ-23), payments/refunds/settlement, push/FCM, physical-device verification, store publication, legal deployment/account lifecycle. OQ-17 package contents undecided; OQ-10/OQ-11 push/device open. B0-Q2 pay redirect is still open. B2 waits for owner approval.
-- Shared HTTP client is in place. Server does not issue sessions yet. `pay` still has no gateway redirect until B5. See [backend/api.md](backend/api.md).
+- Not done: domain API, authorization/persistence (OQ-23), payments/refunds/settlement, push/FCM, physical-device verification, store publication, legal deployment/account lifecycle. OQ-17 package contents undecided; OQ-10/OQ-11 push/device open. B2 waits for owner approval.
+- Shared HTTP client is in place. Server does not issue sessions yet. Pay redirect is D150 and lands in B5. See [backend/api.md](backend/api.md).
 - Old browser reports/screenshots do not substitute for rerunning checks after future code changes.
 
 ## Product rules that must never be broken

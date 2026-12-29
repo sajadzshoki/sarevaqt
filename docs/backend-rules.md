@@ -50,7 +50,7 @@ abstractions with a single implementation. A new dependency needs a one-line rea
 - Admin: password plus OTP, shorter session, every change written to an audit log.
 - Uploads: check real file type and size, random names. Business licenses are private files.
 - CORS allow-list, security headers, body size limit, HTTPS only.
-- Secrets only in env vars; commit `.env.example`, never `.env`. Never log OTPs, tokens, passwords, card or IBAN numbers; mask phones.
+- Secrets only in env vars; commit `.env.example`, never `.env`. Dev loads the repo-root `.env`; real env vars win. Never log OTPs, tokens, passwords, card or IBAN numbers, or query strings; mask phones.
 
 ## SMS (Kavenegar)
 - Send OTP with the Verify Lookup service (`verify/lookup`) and an approved template, not plain send.

@@ -8,19 +8,24 @@ Domain API, payments, push, store publication and physical-device verification r
 ## Current gates (rerun 2026-12-29)
 
 - `tsc --noEmit` PASS; Vitest PASS (51 files / 236 tests); `build:preview` PASS; `git diff --check` PASS.
-- `eslint .` PASS: 0 problems (0 errors, 0 warnings) across 383 files.
-- Server: `tsc` PASS; `test:server` PASS (2 tests); live health `db` and `redis` true.
+- `eslint .` PASS: 0 problems (0 errors, 0 warnings) across 385 files.
+- Server: typecheck PASS; `test:server` PASS (6 tests); live health `db` and `redis` true.
 
 ## Open gaps
 
 - Browser re-acceptance after code changes (P0.2).
 - OQ-25 literal black header; OQ-23 server-side enforcement; OQ-17 package contents; OQ-10/OQ-11 push/device.
-- B0-Q2 pay redirect contract. Gateway, late-payment refund, list payloads and package assignment are D148.
+- B0-Q2 pay redirect is closed (D150) and is built in B5. Gateway, late-payment refund, list payloads and package assignment are D148.
 - Favorites equal card-height measurement at 360/390/470px is still unverified.
 - B1 server has health/errors only. Auth cookies and domain routes start in B2.
 
 ## Recent changes
 
+- 2026-12-29 — D151: spinner loading (not Skeleton) is reserved to `src/assets/loader.svg`. Current
+  loading UI is unchanged until asked.
+- 2026-12-29 — B1 follow-up: root `.env` in dev, 4xx error codes, unhandled-error stacks in server
+  logs, no query strings in HTTP logs, Compose bound to localhost, CI prisma generate + server tsc.
+  B0-Q2 closed (D150).
 - 2026-12-29 — B1 foundation: Nest server, Prisma/Postgres, Redis, health, error shape, CI, shared
   frontend HTTP client. Mock UI still uses local data.
 - 2026-12-29 — B0 docs only: compared every `src/services/*/api.ts` and `mock.ts` with the data-model

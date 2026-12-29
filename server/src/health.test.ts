@@ -31,7 +31,7 @@ describe("GET /api/health", () => {
   it("returns the shared error shape for unknown routes", async () => {
     const response = await request(app.getHttpServer()).get("/api/missing");
     expect(response.status).toBe(404);
-    expect(response.body.error.code).toBeTruthy();
+    expect(response.body.error.code).toBe("http: 404");
     expect(response.body.error.message).toBeTruthy();
     expect(JSON.stringify(response.body)).not.toMatch(/stack|sql/i);
   });

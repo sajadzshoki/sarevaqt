@@ -18,8 +18,8 @@ export class ApiExceptionFilter implements ExceptionFilter {
       ? exception.getStatus()
       : HttpStatus.INTERNAL_SERVER_ERROR;
 
-    let code = status === 404 ? "http: 404" : "internal";
-    let message = status === 500 ? "Internal server error" : "Request failed";
+    let code = defaultErrorCode(status);
+    let message = status >= 500 ? "Internal server error" : "Request failed";
 
     if (exception instanceof HttpException) {
       const payload = exception.getResponse();
@@ -32,9 +32,18 @@ export class ApiExceptionFilter implements ExceptionFilter {
         else if (typeof body.message === "string") message = body.message;
       }
     } else {
-      this.logger.error("Unhandled error");
+      this.logger.error(
+        "Unhandled error",
+        exception instanceof Error ? exception.stack : undefined,
+      );
     }
 
     response.status(status).json({ error: { code, message } });
   }
+}
+
+function defaultErrorCode(status: number): string {
+  if (status >= 500) return "internal";
+  if (status >= 400) return `http: ${status}`;
+  return "internal";
 }

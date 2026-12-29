@@ -813,8 +813,7 @@ status; historical decisions are not proof that a release gate passed.
   the live gateway. If payment succeeds after the hold expired, do not confirm the booking and refund
   the amount actually paid in full. Through B6, list endpoints keep the current full-array payloads
   except discovery, which already paginates; add pagination later when a list is too large. Package
-  sales stay admin assignment without a real charge until OQ-17 and a live gateway exist. The pay
-  redirect contract (B0-Q2) is still open.
+  sales stay admin assignment without a real charge until OQ-17 and a live gateway exist.
 
 ## 2026-12-29 — B1 foundation dependencies (D149)
 
@@ -823,6 +822,21 @@ status; historical decisions are not proof that a release gate passed.
   `tsx` runs the TypeScript server in dev. Nest `useSecurityHeaders()` replaces a separate helmet
   package. Vitest and Supertest run the health integration tests. These exist only for the `server/`
   foundation.
+
+## 2026-12-29 — Pay redirect contract (D150)
+
+- **D150 — B5 pay returns a gateway URL; the server verifies.** Closed B0-Q2. In B5,
+  `POST /bookings/:id/pay` returns `{ payment, booking, redirectUrl }` pointing at Zarinpal or the
+  local Dev simulator. The gateway callback hits the server, which verifies with the gateway and
+  then redirects to the web app, or to an Android deep link. The client never trusts redirect query
+  params and reads payment status from the server (`GET /bookings/:id/payment`). A pending payment
+  with no callback is still re-checked by the server. Mock `pay` stays until B5.
+
+## 2026-12-29 — Reserved spinner loading asset (D151)
+
+- **D151 — Spinner loading uses `src/assets/loader.svg`; Skeleton stays for content placeholders.**
+  Whenever the UI needs a loading spinner (not a skeleton), use `src/assets/loader.svg`. Do not
+  replace current loading UI until a later task asks. Page/list loading keeps `Skeleton`.
 
 ## Earlier (Stage 1–2, before this document existed)
 

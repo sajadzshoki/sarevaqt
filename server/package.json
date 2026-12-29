@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start:dev": "tsx watch src/main.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "prisma:generate": "prisma generate",

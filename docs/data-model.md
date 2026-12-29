@@ -162,7 +162,10 @@ GET  /businesses/:id/availability?serviceIds&date?&staffId? → {
   takenSlots: [{ startsAt, endsAt, staffId? }]
 } # Jalali-day strip + available/disabled-taken cells; breaks are omitted (CUS-23/D98)
 POST /bookings { businessId, serviceIds, serviceId?, startsAt, staffId? } → Booking
-POST /bookings/:id/pay → { payment, booking }                # deposit flow; remainder at business
+POST /bookings/:id/pay → { payment, booking, redirectUrl }   # B5: Zarinpal or Dev simulator URL (D150)
+GET  /bookings/:id/payment → { payment, booking }            # client reads status; never trusts redirect params
+# Gateway callback hits the server, which verifies, then redirects to the web app or an Android deep link.
+# A pending payment with no callback is still re-checked by the server. Mock pay stays until B5.
 GET  /bookings?mine=true → Booking[]                         # own customer bookings
 POST /bookings/:id/cancel { by } → { booking, refundedAmount, ledger[] }
 GET  /businesses/:id/slots?serviceId&date&staffId? → BookingSlot[]

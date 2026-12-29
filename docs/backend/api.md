@@ -51,10 +51,12 @@ Staff and admin roles are never self-assigned.
 `POST /bookings/:id/pay` today has no body and returns `{ payment, booking }` immediately.
 The mock reads a local `paymentOutcome`. `BookingSheet` treats that as the final result.
 
-A real gateway needs a start URL, a browser/app return, and server-side verification. Redirect
-query params never confirm payment. Gateway is Zarinpal with a local Dev simulator (D148).
-The pay redirect contract is still B0-Q2. Callback handling is idempotent. A success after
-hold expiry does not confirm the booking and refunds the paid amount in full (D148).
+B5 `pay` returns `{ payment, booking, redirectUrl }` for Zarinpal or the Dev simulator (D150).
+The gateway callback hits the server, which verifies, then redirects to the web app or an
+Android deep link. The client never trusts redirect params and reads `GET /bookings/:id/payment`.
+A pending payment with no callback is still re-checked by the server. Callback handling is
+idempotent. A success after hold expiry does not confirm the booking and refunds the paid
+amount in full (D148).
 
 ## Contract vs `data-model.md`
 
@@ -197,4 +199,4 @@ SMS send failure: `auth:sms_failed` (new; client does not handle it yet).
 
 ## Defaults recorded for later phases
 
-See D147 and D148. Open owner question: B0-Q2 in [open-questions.md](../open-questions.md).
+See D147, D148 and D150. B0 owner questions for payment and lists are closed.
