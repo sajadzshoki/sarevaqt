@@ -32,15 +32,15 @@ export function QuickAccessCard({ icon: Glyph, label, hint, tone, onClick }: Qui
       type="button"
       onClick={onClick}
       className={cn(
-        "pressable quick-card group relative min-h-24 w-full overflow-hidden rounded-2xl p-3 text-start transition-motion hover:-translate-y-1",
+        "pressable quick-card group relative min-h-20 w-full overflow-hidden rounded-lg p-3 text-start transition-motion hover:-translate-y-1",
         accents[tone],
       )}
     >
       <span aria-hidden="true" className="quick-glow pointer-events-none absolute -top-10 -start-8 size-28 rounded-full" />
       <span aria-hidden="true" className="quick-glow pointer-events-none absolute -bottom-12 -end-6 size-24 rounded-full opacity-60" />
       <span className="relative flex items-center gap-3">
-        <span className="quick-icon-well grid size-12 shrink-0 place-items-center rounded-full">
-          <Glyph className="icon-xl text-on-primary" aria-hidden="true" />
+        <span className="quick-icon-well grid size-11 shrink-0 place-items-center rounded-full">
+          <Glyph className="icon-lg text-on-primary" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-section font-bold leading-6 text-on-primary">{label}</span>
