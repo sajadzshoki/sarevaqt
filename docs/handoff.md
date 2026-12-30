@@ -1,6 +1,6 @@
 # Handoff — Sar Vaght
 
-Updated 2026-12-30 (B3a review fixes on `backend/b3a-catalog`). This is the
+Updated 2026-12-30 (B3a create-only seed and location coordinates on `backend/b3a-catalog`). This is the
 current handoff; older reports/screenshots are historical unless revalidated here.
 
 ## Current revision
@@ -55,14 +55,15 @@ production, real SMS, or store reviewer accounts.
 
 ## Verification actually rerun (2026-12-30)
 
-- `tsc --noEmit` PASS (frontend); server `npx tsc -p tsconfig.json --noEmit` PASS; `vitest run` PASS (53 files, 241 tests); `build:preview` PASS; `git diff --check` PASS.
+- `tsc --noEmit` PASS (frontend); server `npx tsc -p tsconfig.json --noEmit` PASS; `vitest run` PASS (53 files, 242 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- `npm run test:server` PASS (6 files, 45 tests), including B3a review: approximate public distance, home cap, Persian search, public field omission, reference seed and import CLI.
+- `npm run test:server` PASS (6 files, 49 tests), including create-only reference seed, optional location coordinates, a city without coordinates, and import lat/lng.
 - Mock browser: OTP login `09120000001` / `1234` opened the customer profile.
 - Mock browser after UI restore: customer appointments date+category share one row; exact-day calendar opens as a centred modal and filters the list. Owner home shows glass quick-access cards; services card opens `/business/aria-beauty/manage/services`. Staff home header is the business name, has no schedule shortcut card, and schedule remains on the staff bottom nav. Light and dark bottom nav use the restored glass face without the old halo.
 - `dev:api` browser: OTP login set an HttpOnly `sid` cookie, profile showed the server user, a reload kept the session, name save persisted, logout returned to login. B2 `dev:api` flows were not re-clicked after this UI restore.
 - B3a `dev:api` browser: home and Tehran search loaded seeded businesses; Aria detail hid phone; Sport Life kept showcase contact; pending `admin-business-01` showed not-found; Shiraz search listed 12 approved rows; location city/neighborhood lists loaded. Mock home on `:5173` still rendered.
 - B3a review: mock and `dev:api` search for «سالن زيبايي» returned Aria; profile location required neighborhood for Tehran/Shiraz; API home nearby stayed a short list; public Aria detail still hid phone.
+- B3a seed/coords: mock home map listed nearby businesses after «نمایش روی نقشه»; `dev:api` home nearby and Arabic-Yeh search returned Aria; `/api/locations/cities` included lat/lng.
 - Mock/local results only — not real payments, publication, legal, store-account, SMS, or device verification. Full 19-item browser re-acceptance: backlog P0.2.
 
 ## Known bugs, unverified areas, and open decisions

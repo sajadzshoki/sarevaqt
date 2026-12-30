@@ -22,8 +22,8 @@ describe("reference data import", () => {
   });
 
   afterAll(async () => {
-    await prisma.neighborhood.deleteMany({ where: { id: "import-hood" } });
-    await prisma.city.deleteMany({ where: { id: "import-city" } });
+    await prisma.neighborhood.deleteMany({ where: { id: { in: ["import-hood"] } } });
+    await prisma.city.deleteMany({ where: { id: { in: ["import-city", "import-city-2"] } } });
     await prisma.province.deleteMany({ where: { id: "province-import" } });
     await prisma.category.deleteMany({ where: { id: "import-category" } });
     await prisma.$disconnect();
@@ -65,6 +65,28 @@ describe("reference data import", () => {
 
     const tehran = await prisma.city.findUnique({ where: { id: "tehran" } });
     expect(tehran).toBeTruthy();
+  });
+
+  it("imports optional city and neighborhood coordinates and rejects a lone lat", async () => {
+    const file = path.join(dir, "coords.json");
+    writeFileSync(file, JSON.stringify({
+      provinces: [{ id: "province-import", name: "استان آزمایش" }],
+      cities: [{ id: "import-city", provinceId: "province-import", name: "شهر آزمایش", lat: 35.7, lng: 51.4 }],
+      neighborhoods: [{ id: "import-hood", cityId: "import-city", name: "محله آزمایش", lat: 35.71, lng: 51.41 }],
+    }));
+    const applied = await importReferenceFile(prisma, file, false);
+    expect(applied.applied).toBe(true);
+    expect(await prisma.city.findUnique({ where: { id: "import-city" } })).toMatchObject({ lat: 35.7, lng: 51.4 });
+    expect(await prisma.neighborhood.findUnique({ where: { id: "import-hood" } })).toMatchObject({ lat: 35.71, lng: 51.41 });
+
+    const bad = path.join(dir, "bad-coords.json");
+    writeFileSync(bad, JSON.stringify({
+      cities: [{ id: "import-city-2", provinceId: "province-import", name: "شهر ناقص", lat: 35.7 }],
+    }));
+    const rejected = await importReferenceFile(prisma, bad, false);
+    expect(rejected.applied).toBe(false);
+    expect(rejected.errors.some((error) => error.sheet === "cities" && error.row === 1)).toBe(true);
+    expect(await prisma.city.findUnique({ where: { id: "import-city-2" } })).toBeNull();
   });
 
   it("reads XLSX templates and reports spreadsheet row numbers", async () => {

@@ -29,18 +29,24 @@ acceptance criteria; no unchecked item is silently closed.
    client. B2 added auth, sessions, OTP limits and `/me`. B3a enforces public catalog privacy and
    hides unapproved businesses, uses approximate booking-mode distance, and omits unused public
    fields. Remaining domain enforcement continues in B3b/B4.
-6. **Real payment, refund, and settlement flow.**
+6. **B4 bookings must return `categoryId`.**
+   The appointments category filter currently looks up category from the first 50 businesses of
+   the city (`AppointmentsScreen` discovery search). Bookings in B4 must include `categoryId` so
+   the filter does not depend on that capped city list.
+   Acceptance: each booking payload has `categoryId`; the appointments category filter uses that
+   field and still works when the booked business is outside the first 50 city results.
+7. **Real payment, refund, and settlement flow.**
    Acceptance: approved gateway/provider, server-side transaction/reconciliation, deposit-only refunds,
    proportional commission reversal, official receipt/history requirements, and financial-owner review are
    complete. Mock simulations do not satisfy this.
-7. **Push/FCM and notification permissions.**
+8. **Push/FCM and notification permissions.**
    Acceptance: approved push provider, device token/permission flow, recipient scoping, delivery/retry tests,
    and privacy disclosure; local inbox alone is insufficient.
-8. **Physical Android/PWA and store readiness.**
+9. **Physical Android/PWA and store readiness.**
    Acceptance: real installation, deep links/back, safe areas, SMS/share/geolocation prompts, performance,
    signed package/versioning, reviewer account, store listings, and Myket/Bazaar review are verified. No
    publication is claimed now.
-9. **Legal/public deployment and account-data lifecycle.**
+10. **Legal/public deployment and account-data lifecycle.**
    Acceptance: approved privacy/terms/cancellation/refund text and versioned acceptance, real support channel,
     public HTTPS URLs, account deletion/retention policy, complete profile/phone/session controls, and required
     legal/financial review. See the itemized criteria below.

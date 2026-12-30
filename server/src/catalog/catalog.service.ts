@@ -50,6 +50,15 @@ export interface DiscoveryQuery {
 type BusinessListRow = Business & {
   services: Service[];
   amenities: { amenityKey: string }[];
+  city: { lat: number | null; lng: number | null };
+  neighborhood: { lat: number | null; lng: number | null } | null;
+};
+
+const BUSINESS_LIST_INCLUDE = {
+  services: { where: { active: true }, orderBy: { id: "asc" as const } },
+  amenities: true,
+  city: { select: { lat: true, lng: true } },
+  neighborhood: { select: { lat: true, lng: true } },
 };
 
 @Injectable()
@@ -72,7 +81,7 @@ export class CatalogService {
     this.logCount("locations/cities");
     return this.prisma.city.findMany({
       where: { active: true },
-      select: { id: true, name: true, provinceId: true, active: true },
+      select: { id: true, name: true, provinceId: true, lat: true, lng: true, active: true },
       orderBy: [{ id: "asc" }],
     });
   }
@@ -81,7 +90,7 @@ export class CatalogService {
     this.logCount("locations/neighborhoods");
     return this.prisma.neighborhood.findMany({
       where: { cityId, active: true },
-      select: { id: true, name: true, cityId: true, active: true },
+      select: { id: true, name: true, cityId: true, lat: true, lng: true, active: true },
       orderBy: [{ id: "asc" }],
     });
   }
@@ -142,10 +151,7 @@ export class CatalogService {
       this.prisma.business.count({ where }),
       this.prisma.business.findMany({
         where,
-        include: {
-          services: { where: { active: true }, orderBy: { id: "asc" } },
-          amenities: true,
-        },
+        include: BUSINESS_LIST_INCLUDE,
         orderBy: [{ rating: "desc" }, { reviewCount: "desc" }, { id: "asc" }],
         skip: page.offset,
         take: page.limit,
@@ -161,8 +167,7 @@ export class CatalogService {
     const row = await this.prisma.business.findFirst({
       where: { id, status: "approved" },
       include: {
-        services: { where: { active: true }, orderBy: { id: "asc" } },
-        amenities: true,
+        ...BUSINESS_LIST_INCLUDE,
         gallery: { orderBy: { sortOrder: "asc" } },
       },
     });
@@ -239,10 +244,7 @@ export class CatalogService {
     const rows = ids.length
       ? await this.prisma.business.findMany({
         where: { id: { in: ids } },
-        include: {
-          services: { where: { active: true }, orderBy: { id: "asc" } },
-          amenities: true,
-        },
+        include: BUSINESS_LIST_INCLUDE,
       })
       : [];
     const byId = new Map(rows.map((row) => [row.id, row]));
@@ -300,7 +302,7 @@ export class CatalogService {
       this.discoveryCategories(),
       this.prisma.neighborhood.findMany({
         where: { cityId: filters.cityId, active: true },
-        select: { id: true, name: true, cityId: true, active: true },
+        select: { id: true, name: true, cityId: true, lat: true, lng: true, active: true },
         orderBy: [{ id: "asc" }],
       }),
     ]);
@@ -308,10 +310,7 @@ export class CatalogService {
     const rows = ids.length
       ? await this.prisma.business.findMany({
         where: { id: { in: ids } },
-        include: {
-          services: { where: { active: true }, orderBy: { id: "asc" } },
-          amenities: true,
-        },
+        include: BUSINESS_LIST_INCLUDE,
       })
       : [];
     const byId = new Map(rows.map((row) => [row.id, row]));
@@ -456,6 +455,10 @@ export class CatalogService {
       categoryId: row.categoryId,
       neighborhoodId: row.neighborhoodId,
       cityId: row.cityId,
+      cityLat: row.city.lat,
+      cityLng: row.city.lng,
+      neighborhoodLat: row.neighborhood?.lat ?? null,
+      neighborhoodLng: row.neighborhood?.lng ?? null,
       mode: row.mode,
       isVerified: row.isVerified,
       isOpen: row.isOpen,
@@ -468,10 +471,20 @@ export class CatalogService {
   }
 
   private publicDistanceKm(
-    row: Pick<Business, "mode" | "lat" | "lng" | "cityId" | "neighborhoodId" | "distanceKm">,
+    row: BusinessListRow,
     origin?: { lat: number; lng: number } | null,
   ): number {
-    const point = publicDistanceCoordinates(row);
+    const point = publicDistanceCoordinates({
+      mode: row.mode,
+      lat: row.lat,
+      lng: row.lng,
+      cityId: row.cityId,
+      neighborhoodId: row.neighborhoodId,
+      cityLat: row.city.lat,
+      cityLng: row.city.lng,
+      neighborhoodLat: row.neighborhood?.lat ?? null,
+      neighborhoodLng: row.neighborhood?.lng ?? null,
+    });
     if (origin && point) return haversineKm(origin.lat, origin.lng, point.lat, point.lng);
     return row.distanceKm.toNumber();
   }

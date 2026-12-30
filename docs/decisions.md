@@ -898,6 +898,36 @@ status; historical decisions are not proof that a release gate passed.
   `SEED_DEV_USERS=1`. Public `GET /businesses/:id/reviews` returns an empty list until B6
   so the business page can open. No cache. Writes, approval and uploads stay in B3b.
 
+## 2026-12-30 — Object storage for uploads (D162)
+
+- **D162 — S3-compatible object storage; implement in B3b, not before.** Images and documents live
+  in S3-compatible object storage behind one small `ObjectStorage` interface (same pattern as
+  `SmsSender`). Endpoint, keys and bucket names come from env so the provider can be swapped.
+  MinIO community edition is archived and unmaintained (GitHub `minio/minio` archived 2026-04-25);
+  do not use it. Local-dev server: **SeaweedFS** (Apache-2.0, maintained, S3 gateway,
+  presigned URLs, bucket policies) in Compose, bound to localhost — owner approved 2026-12-30.
+  Production provider is deferred until near deploy (OQ-26); do not pick one in B3b. Two buckets: public for logos, covers, gallery, avatars
+  and category images; private for business licenses and receipts, served only after a permission
+  check with GET signed URLs that expire in 5 minutes. The DB stores object keys, never data URLs
+  or full URLs; avatars move off data URLs. API responses may assemble a public URL or a signed
+  URL from the key. The server checks real file type and size (images: JPEG/PNG/WebP; logos 2 MB
+  in and longest edge 256, matching the current client; avatars 5 MB in and longest edge 256;
+  gallery/covers/category images 5 MB in and longest edge 1280; all images re-encoded with EXIF
+  stripped; documents: PDF/JPEG/PNG, 5 MB, keep bytes after type check). Random object names. After the DB write of the new key
+  commits, delete the replaced object; a failed delete retries and does not roll back the new
+  write. B7 backups include object storage with a tested restore. Tests use a fake store. `@aws-sdk/client-s3`
+  (and the presigner) is the client; reason: one S3 API for every compatible provider.
+
+## 2026-12-30 — B3a seed is create-only; location coordinates (D163)
+
+- **D163 — Reference seed never updates; public approximate point uses location coordinates.**
+  Production reference seed creates missing provinces, cities, neighborhoods and categories only.
+  It never overwrites imported or admin-edited names or active flags, and it reads
+  `server/reference/*.json`, not frontend mock JSON. Cities and neighborhoods may store optional
+  `lat`/`lng`. The public approximate point uses neighborhood coordinates, otherwise city
+  coordinates; a city without coordinates still lists and simply has no public map point.
+  Import templates document a filled example row. Nationwide Iranian coordinates are not invented.
+
 ## 2026-12-30 — Restored local UI work (D154–D158)
 
 - **D154 — Manage `QuickAccessCard` is glass and 3D, without extra face gradients.** The previous

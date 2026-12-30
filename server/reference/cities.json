@@ -1,0 +1,5 @@
+[
+  { "id": "tehran", "name": "تهران", "provinceId": "province-tehran", "lat": 35.7, "lng": 51.4 },
+  { "id": "shiraz", "name": "شیراز", "provinceId": "province-shiraz", "lat": 29.6, "lng": 52.54 },
+  { "id": "isfahan", "name": "اصفهان", "provinceId": "province-isfahan", "lat": 32.65, "lng": 51.67 }
+]

@@ -1,0 +1,10 @@
+[
+  { "id": "tehran-central", "name": "مرکزی", "cityId": "tehran" },
+  { "id": "tehran-north", "name": "شمالی", "cityId": "tehran" },
+  { "id": "tehran-south", "name": "جنوبی", "cityId": "tehran" },
+  { "id": "shariati", "name": "شریعتی", "cityId": "tehran" },
+  { "id": "vanak", "name": "ونک", "cityId": "tehran" },
+  { "id": "fardowsi", "name": "فردوسی", "cityId": "shiraz" },
+  { "id": "shiraz-central", "name": "مرکزی", "cityId": "shiraz" },
+  { "id": "isfahan-central", "name": "مرکزی", "cityId": "isfahan" }
+]

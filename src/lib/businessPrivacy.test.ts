@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canViewBusinessContact, projectBusinessPrivacy, projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
+import { approximateBusinessPosition, canViewBusinessContact, projectBusinessPrivacy, projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
 import type { BusinessDetail, BusinessSummary, BookingStatus, ModeBooking, Session } from "@/types/models";
 
 const detail: BusinessDetail = {
@@ -110,6 +110,8 @@ describe("business contact privacy", () => {
       isFavorite: false,
       cityId: "tehran",
       neighborhoodId: "central",
+      cityLat: 35.7,
+      cityLng: 51.4,
       mode: "booking",
       lat: detail.lat,
       lng: detail.lng,
@@ -122,6 +124,10 @@ describe("business contact privacy", () => {
     expect(projected.mapLat).not.toBe(detail.lat);
     expect(projected.mapLng).not.toBe(detail.lng);
     expect(projectBusinessSummaryPrivacy(summary)).toEqual(projected);
+  });
+
+  it("omits the public map point when the city has no coordinates", () => {
+    expect(approximateBusinessPosition({ cityId: "nocoord", neighborhoodId: "central" })).toBeNull();
   });
 
   it("projects booking summaries to public fields while preserving showcase summaries", () => {

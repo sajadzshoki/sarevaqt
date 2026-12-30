@@ -3,6 +3,9 @@
 Anything undecided. Never invent product rules — put them here and ask. Newest on top.
 Anything with a **proposed default** is waiting for a yes/no before the phase that needs it.
 
+- **OQ-26 — Production object-storage provider (D162).** Files will live in S3-compatible
+  storage. MinIO community edition is archived. Local-dev is SeaweedFS (owner, 2026-12-30).
+  Production provider is deferred until near deploy; ask again then. Do not pick one in B3b.
 - **OQ-25 — Literal black Home header wordmark.** The current light header uses `text` (`#15113A`),
   not pure black. Confirm whether the earlier black-color request means literal `#000000` or the
   existing dark-navy text token; the header must remain static.

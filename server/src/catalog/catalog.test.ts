@@ -10,6 +10,9 @@ import { seedCatalog } from "./catalog-seed.js";
 import { approximateBusinessPosition } from "./privacy.js";
 import { seedReferenceData } from "./reference-seed.js";
 import { haversineKm } from "./distance.js";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 describe("B3a catalog reads", () => {
   let app: INestApplication;
@@ -193,7 +196,16 @@ describe("B3a catalog reads", () => {
   it("computes public booking distance from the approximate neighborhood point", async () => {
     const aria = await prisma.business.findUnique({ where: { id: "aria-beauty" } });
     expect(aria?.lat).toBe(35.7001);
-    const approx = approximateBusinessPosition({ cityId: "tehran", neighborhoodId: "shariati" });
+    const city = await prisma.city.findUnique({ where: { id: "tehran" } });
+    const neighborhood = await prisma.neighborhood.findUnique({ where: { id: "shariati" } });
+    const approx = approximateBusinessPosition({
+      cityId: "tehran",
+      neighborhoodId: "shariati",
+      cityLat: city?.lat,
+      cityLng: city?.lng,
+      neighborhoodLat: neighborhood?.lat,
+      neighborhoodLng: neighborhood?.lng,
+    });
     expect(approx).toBeTruthy();
     const origin = { lat: 35.7001, lng: 51.4001 };
     const expected = Number(haversineKm(origin.lat, origin.lng, approx!.mapLat, approx!.mapLng).toFixed(1));
@@ -222,11 +234,59 @@ describe("B3a catalog reads", () => {
       .toEqual(persian.body.businesses.map((item: { id: string }) => item.id));
   });
 
+  it("seeds reference data from server/reference without reading frontend mocks", () => {
+    const seedSource = readFileSync(
+      path.resolve(path.dirname(fileURLToPath(import.meta.url)), "reference-seed.ts"),
+      "utf8",
+    );
+    expect(seedSource).not.toMatch(/src\/mocks/);
+    expect(seedSource).toMatch(/reference/);
+  });
+
   it("re-runs the production reference seed without duplicating rows", async () => {
     const before = await prisma.province.count();
     await seedReferenceData(prisma);
     await seedReferenceData(prisma);
     expect(await prisma.province.count()).toBe(before);
     expect(await prisma.category.count()).toBeGreaterThan(0);
+  });
+
+  it("does not overwrite existing reference names or active flags", async () => {
+    const original = await prisma.city.findUnique({ where: { id: "tehran" } });
+    expect(original).toBeTruthy();
+    await prisma.city.update({
+      where: { id: "tehran" },
+      data: { name: "تهران ویرایش‌شده", active: false },
+    });
+    try {
+      await seedReferenceData(prisma);
+      const city = await prisma.city.findUnique({ where: { id: "tehran" } });
+      expect(city?.name).toBe("تهران ویرایش‌شده");
+      expect(city?.active).toBe(false);
+    } finally {
+      await prisma.city.update({
+        where: { id: "tehran" },
+        data: { name: original!.name, active: original!.active },
+      });
+    }
+  });
+
+  it("keeps a city without coordinates usable", async () => {
+    await prisma.province.create({ data: { id: "province-nocoord", name: "بدون مختصات", active: true } });
+    await prisma.city.create({
+      data: { id: "nocoord", provinceId: "province-nocoord", name: "شهر بدون مختصات", active: true },
+    });
+    try {
+      const cities = await request(app.getHttpServer()).get("/api/locations/cities");
+      expect(cities.status).toBe(200);
+      expect(cities.body.some((item: { id: string; lat: number | null }) => item.id === "nocoord" && item.lat == null)).toBe(true);
+      const discovery = await request(app.getHttpServer()).get("/api/discovery?cityId=nocoord&limit=15");
+      expect(discovery.status).toBe(200);
+      expect(discovery.body.businesses).toEqual([]);
+      expect(approximateBusinessPosition({ cityId: "nocoord", neighborhoodId: null })).toBeNull();
+    } finally {
+      await prisma.city.delete({ where: { id: "nocoord" } });
+      await prisma.province.delete({ where: { id: "province-nocoord" } });
+    }
   });
 });

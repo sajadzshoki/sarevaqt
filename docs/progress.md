@@ -7,9 +7,9 @@ publication and physical-device verification remain open (OQ-23, OQ-17, REL-2; s
 
 ## Current gates (rerun 2026-12-30)
 
-- `tsc --noEmit` PASS; Vitest PASS (53 files / 241 tests); `build:preview` PASS; `git diff --check` PASS.
+- `tsc --noEmit` PASS; Vitest PASS (53 files / 242 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- Server: typecheck PASS; `test:server` PASS (6 files / 45 tests) including B3a review fixes and import CLI.
+- Server: typecheck PASS; `test:server` PASS (6 files / 49 tests) including create-only seed and location coordinates.
 
 ## Open gaps
 
@@ -19,10 +19,14 @@ publication and physical-device verification remain open (OQ-23, OQ-17, REL-2; s
 - Favorites equal card-height measurement at 360/390/470px is still unverified.
 - B2 covers auth, sessions, OTP limits and `/me`. B3a covers catalog reads. Booking routes start in B4. Real Kavenegar key is later.
 - B2 is on `stage`. B3a is on `backend/b3a-catalog` and is not merged. B3b has not started.
-- Nationwide location import waits for owner-provided files; current seed keeps the 3 mock cities.
+- Nationwide location import waits for owner-provided files; current seed keeps the 3 current cities and never overwrites existing rows.
+- B4 must return `categoryId` on bookings; see backlog item 6.
 
 ## Recent changes
 
+- 2026-12-30 — B3a create-only reference seed from `server/reference/`; optional city/neighborhood
+  lat/lng drive the public approximate point. D163.
+- 2026-12-30 — Recorded S3-compatible object storage for B3b; local SeaweedFS, production provider deferred. D162.
 - 2026-12-30 — B3a review on `backend/b3a-catalog`: approximate public distance, capped lists,
   production reference seed, Persian search, public field omission, ADM-3a import CLI, and
   neighborhood required only when the city has active neighborhoods. D161.

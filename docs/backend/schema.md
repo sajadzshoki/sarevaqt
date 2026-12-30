@@ -8,7 +8,8 @@ This is the target schema. B1 applied `btree_gist` and `schema_meta`. B2 applied
 `sessions`, `otp_challenges` and `admin_accounts`. B3a applied locations, categories,
 businesses, gallery, amenities, services and `home_banner`, and added FKs from
 `users.city_id` / `neighborhood_id` / `business_id`. The B3a review migration made
-`businesses.neighborhood_id` optional and added `map_lat`/`map_lng`/`search_text`. Documents, staff, schedules, founding
+`businesses.neighborhood_id` optional and added `map_lat`/`map_lng`/`search_text`. A later B3a
+migration added optional `cities.lat`/`lng` and `neighborhoods.lat`/`lng`. Documents, staff, schedules, founding
 and later domain tables land with their phases. Mock `localStorage` is not this schema.
 
 ## Conventions
@@ -96,10 +97,10 @@ Legacy business statuses `active` / `inactive` are accepted only at an import bo
 
 **`provinces`** `id` PK, `name` NOT NULL, `active` boolean NOT NULL DEFAULT true
 
-**`cities`** `id` PK, `province_id` FK → `provinces` NOT NULL, `name`, `active`
+**`cities`** `id` PK, `province_id` FK → `provinces` NOT NULL, `name`, `lat` NULL, `lng` NULL, `active`
 - Index: `province_id`
 
-**`neighborhoods`** `id` PK, `city_id` FK → `cities` NOT NULL, `name`, `active`
+**`neighborhoods`** `id` PK, `city_id` FK → `cities` NOT NULL, `name`, `lat` NULL, `lng` NULL, `active`
 - Index: `city_id`
 
 **`categories`**

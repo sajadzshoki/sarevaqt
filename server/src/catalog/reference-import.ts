@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import ExcelJS from "exceljs";
 import type { PrismaService } from "../prisma.service.js";
+import { refreshBusinessMapPoints } from "./map-points.js";
 
 export const IMPORT_MAX_BYTES = 1_000_000;
 export const IMPORT_MAX_ROWS = 5_000;
@@ -14,8 +15,8 @@ export interface ImportRowError {
 
 export interface ReferenceImportData {
   provinces: Array<{ id: string; name: string; active: boolean }>;
-  cities: Array<{ id: string; provinceId: string; name: string; active: boolean }>;
-  neighborhoods: Array<{ id: string; cityId: string; name: string; active: boolean }>;
+  cities: Array<{ id: string; provinceId: string; name: string; lat: number | null; lng: number | null; active: boolean }>;
+  neighborhoods: Array<{ id: string; cityId: string; name: string; lat: number | null; lng: number | null; active: boolean }>;
   categories: Array<{
     id: string;
     name: string;
@@ -56,6 +57,29 @@ function parseIntField(value: unknown, fallback: number): number | null {
   if (value == null || value === "") return fallback;
   const parsed = Number(value);
   return Number.isInteger(parsed) ? parsed : null;
+}
+
+function parseOptionalCoordPair(
+  latValue: unknown,
+  lngValue: unknown,
+  sheet: string,
+  row: number,
+  errors: ImportRowError[],
+): { lat: number | null; lng: number | null } | null {
+  const latEmpty = latValue == null || latValue === "";
+  const lngEmpty = lngValue == null || lngValue === "";
+  if (latEmpty && lngEmpty) return { lat: null, lng: null };
+  if (latEmpty || lngEmpty) {
+    errors.push({ sheet, row, message: "lat و lng باید با هم باشند." });
+    return null;
+  }
+  const lat = Number(latValue);
+  const lng = Number(lngValue);
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+    errors.push({ sheet, row, message: "مختصات نامعتبر است." });
+    return null;
+  }
+  return { lat, lng };
 }
 
 function requireId(value: unknown, sheet: string, row: number, errors: ImportRowError[]): string | null {
@@ -141,14 +165,15 @@ function parseJsonPayload(raw: unknown, errors: ImportRowError[]): ReferenceImpo
     const provinceId = requireId(record.provinceId, "cities", row, errors);
     const name = requireName(record.name, "cities", row, errors);
     const active = parseActive(record.active);
+    const coords = parseOptionalCoordPair(record.lat, record.lng, "cities", row, errors);
     if (active == null) errors.push({ sheet: "cities", row, message: "active نامعتبر است." });
-    if (!id || !provinceId || !name || active == null) return;
+    if (!id || !provinceId || !name || active == null || !coords) return;
     if (seen.cities.has(id)) {
       errors.push({ sheet: "cities", row, message: "کد تکراری در فایل است." });
       return;
     }
     seen.cities.add(id);
-    data.cities.push({ id, provinceId, name, active });
+    data.cities.push({ id, provinceId, name, lat: coords.lat, lng: coords.lng, active });
   });
 
   const neighborhoods = Array.isArray(root.neighborhoods) ? root.neighborhoods : [];
@@ -166,14 +191,15 @@ function parseJsonPayload(raw: unknown, errors: ImportRowError[]): ReferenceImpo
     const cityId = requireId(record.cityId, "neighborhoods", row, errors);
     const name = requireName(record.name, "neighborhoods", row, errors);
     const active = parseActive(record.active);
+    const coords = parseOptionalCoordPair(record.lat, record.lng, "neighborhoods", row, errors);
     if (active == null) errors.push({ sheet: "neighborhoods", row, message: "active نامعتبر است." });
-    if (!id || !cityId || !name || active == null) return;
+    if (!id || !cityId || !name || active == null || !coords) return;
     if (seen.neighborhoods.has(id)) {
       errors.push({ sheet: "neighborhoods", row, message: "کد تکراری در فایل است." });
       return;
     }
     seen.neighborhoods.add(id);
-    data.neighborhoods.push({ id, cityId, name, active });
+    data.neighborhoods.push({ id, cityId, name, lat: coords.lat, lng: coords.lng, active });
   });
 
   const categories = Array.isArray(root.categories) ? root.categories : [];
@@ -296,14 +322,20 @@ async function applyImport(prisma: PrismaService, data: ReferenceImportData): Pr
     for (const city of data.cities) {
       await tx.city.upsert({
         where: { id: city.id },
-        update: { name: city.name, provinceId: city.provinceId, active: city.active },
+        update: { name: city.name, provinceId: city.provinceId, lat: city.lat, lng: city.lng, active: city.active },
         create: city,
       });
     }
     for (const neighborhood of data.neighborhoods) {
       await tx.neighborhood.upsert({
         where: { id: neighborhood.id },
-        update: { name: neighborhood.name, cityId: neighborhood.cityId, active: neighborhood.active },
+        update: {
+          name: neighborhood.name,
+          cityId: neighborhood.cityId,
+          lat: neighborhood.lat,
+          lng: neighborhood.lng,
+          active: neighborhood.active,
+        },
         create: neighborhood,
       });
     }
@@ -323,6 +355,11 @@ async function applyImport(prisma: PrismaService, data: ReferenceImportData): Pr
       });
     }
   });
+  const cityIds = [...new Set([
+    ...data.cities.map((city) => city.id),
+    ...data.neighborhoods.map((neighborhood) => neighborhood.cityId),
+  ])];
+  if (cityIds.length) await refreshBusinessMapPoints(prisma, cityIds);
 }
 
 export async function importReferenceBuffer(

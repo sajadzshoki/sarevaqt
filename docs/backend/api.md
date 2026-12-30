@@ -109,7 +109,7 @@ Paths below include the `/api` prefix the clients use.
 | `getHome` | `GET /api/home?cityId&lat?&lng?` — nearby capped at 15; booking-mode distance uses the approximate point |
 | `search` | `GET /api/discovery?...` — always paginated (default 15, max 50); client never loops all pages; Persian query is normalized |
 | `getBusinessDetail` | `GET /api/businesses/:id` — 404 → `null`. Public payloads omit `ownerId`, `status` and `referralCode`. Client loads `/me` and `/bookings?mine=true` to project privacy |
-| locations | `GET /api/locations/provinces\|cities\|neighborhoods?cityId=` |
+| locations | `GET /api/locations/provinces\|cities\|neighborhoods?cityId=` — cities and neighborhoods may include optional `lat`/`lng` |
 | favorites | `GET /api/me/favorites`, `POST /api/me/favorites/:businessId` (toggle) |
 
 Server must apply CUS-29 filters and D63 privacy itself. Client projection is defense in depth only.

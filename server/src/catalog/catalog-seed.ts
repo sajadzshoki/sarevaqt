@@ -232,9 +232,23 @@ async function upsertBusiness(prisma: PrismaService, business: SeedBusiness, tak
   const referralCode = deterministicReferralCode(`business:${business.id}`, taken);
   taken.add(referralCode);
   const status = business.status ?? "approved";
+  const city = await prisma.city.findUnique({
+    where: { id: business.cityId },
+    select: { lat: true, lng: true },
+  });
+  const neighborhood = business.neighborhoodId
+    ? await prisma.neighborhood.findUnique({
+      where: { id: business.neighborhoodId },
+      select: { lat: true, lng: true },
+    })
+    : null;
   const approximate = approximateBusinessPosition({
     cityId: business.cityId,
     neighborhoodId: business.neighborhoodId,
+    cityLat: city?.lat ?? null,
+    cityLng: city?.lng ?? null,
+    neighborhoodLat: neighborhood?.lat ?? null,
+    neighborhoodLng: neighborhood?.lng ?? null,
   });
   const data: Prisma.BusinessUncheckedCreateInput = {
     id: business.id,

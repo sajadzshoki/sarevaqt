@@ -139,6 +139,8 @@ model City {
   id            String         @id
   provinceId    String         @map("province_id")
   name          String
+  lat           Float?
+  lng           Float?
   active        Boolean        @default(true)
   province      Province       @relation(fields: [provinceId], references: [id])
   neighborhoods Neighborhood[]
@@ -153,6 +155,8 @@ model Neighborhood {
   id         String     @id
   cityId     String     @map("city_id")
   name       String
+  lat        Float?
+  lng        Float?
   active     Boolean    @default(true)
   city       City       @relation(fields: [cityId], references: [id])
   users      User[]

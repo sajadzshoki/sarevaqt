@@ -29,7 +29,7 @@ Notification: Event definition → message template → recipient resolver → a
 |---|---|
 | **Session** | `role`, `userId`, `adminAuthenticated?`, `cityId`, `citySelected?`, `neighborhoodId`, `phone?`, `name?`, `avatarUrl?`, `addressText?`, `lat?`, `lng?`, `passwordSet?`, `businessId?`, `businessMode?` |
 | **MockAccount (mock only)** | `id`, `name`, `role`, `cityId`, `citySelected?`, `phone`, `businessId?`, `businessMode?`, `password?`, `neighborhoodId?`, `avatarUrl?`, `addressText?`, `lat?`, `lng?`, `active?`, `createdAt?`, `adminPermissions?`; favorites are stored by the favorites service, not a `favoriteBusinessIds` field |
-| **Province / City / Neighborhood** | `id`, `name`, `provinceId?` (city), `cityId` (neighborhood; required), `active?` (admin-managed, ADM-3) |
+| **Province / City / Neighborhood** | `id`, `name`, `provinceId?` (city), `cityId` (neighborhood; required), optional `lat`/`lng` on city and neighborhood, `active?` (admin-managed, ADM-3) |
 | **PlatformPolicy** | `cancellationFreeHours` (seed 6), `depositRefundPercent` (0), `noShowRefundPercent` (0), `commissionRateDefault`, `paymentHoldMinutes` (seed 10), `depositMinPercent`/`depositMaxPercent` and `depositMinFixed`/`depositMaxFixed`, `businessDocumentRequired` — admin-editable data, never constants (D26/D98) |
 | **BusinessDetail** | `id`, `name`, `logoUrl?`, `category`, `isVerified`, `rating`, `reviewCount`, `address`, `distanceKm`, `isOpen`, `gallery` (`coverUrl`, `count`, optional `images[]`), `documents?`, `contactVisibility?` (`full` \| `public`), `about`, `serviceCount`, `services`, `amenities`, `mode?`, `ownerId?`, `provinceId?`, `cityId?`, `neighborhoodId?`, `status?`, `rejectionReason?`, `approvedAt?`, `approvedBy?`, `createdAt?`, `updatedAt?`, `commissionRateOverride?`, `bookingHorizonDays?`, `phone?`, `addressText?`, `mapPin?`, `lat?`, `lng?`, `scheduleRules?`, `breaks?`, `bookings?`, `reviews?`, `staff?`, `serverTime?`, `cancellationPolicy?`, `commissionRate?` |
 | **Service** | `id`, `businessId?`, `name`, `durationMinutes?` and `price?` (optional in showcase catalog; booking creation requires an active service with duration and a price), `imageUrl?`, `active?`, **`paymentMode?`** (`none` \| `deposit`, booking mode only), **`depositKind?`** (`percent` \| `fixed`), **`depositValue?`** — optional deposit, never above `price`; only the deposit is charged online and the remainder is paid at the business (D21/D37) |
@@ -86,7 +86,8 @@ Notification: Event definition → message template → recipient resolver → a
 `categoryId`, `mode` (with legacy `onlineBooking` compatibility), `minRating`, `minReviews`,
 `verified`, `open`, `amenities` and `sort`. `lat`/`lng` are optional user-origin coordinates used
 only for distance sorting; they are not business contact fields. Services calculate distance before
-projecting summaries: booking-mode distance uses the approximate neighborhood point, exact
+projecting summaries: booking-mode distance uses the approximate point from neighborhood
+coordinates, otherwise city coordinates; a city without coordinates still lists, exact
 coordinates and extra contact fields are omitted, while
 showcase summaries retain their existing payload. The URL uses `q`, `neighborhood`,
 `category`, `mode` (or legacy `online`), `minRating`, `minReviews`, `verified`, `open`, `amenities`

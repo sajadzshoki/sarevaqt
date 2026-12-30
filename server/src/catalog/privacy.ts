@@ -2,13 +2,16 @@ import type { SessionView } from "../session-view.js";
 
 export type BusinessContactVisibility = "full" | "public";
 
-const approximateCityCenters: Record<string, { lat: number; lng: number }> = {
-  tehran: { lat: 35.7, lng: 51.4 },
-  shiraz: { lat: 29.6, lng: 52.54 },
-  isfahan: { lat: 32.65, lng: 51.67 },
-};
+export interface ApproximateCenterSource {
+  cityId: string;
+  neighborhoodId: string | null;
+  cityLat?: number | null;
+  cityLng?: number | null;
+  neighborhoodLat?: number | null;
+  neighborhoodLng?: number | null;
+}
 
-export interface SummarySource {
+export interface SummarySource extends ApproximateCenterSource {
   id: string;
   name: string;
   coverUrl: string;
@@ -17,8 +20,6 @@ export interface SummarySource {
   reviewCount: number;
   distanceKm: number;
   categoryId: string;
-  neighborhoodId: string | null;
-  cityId: string;
   mode: "booking" | "showcase";
   isVerified: boolean;
   isOpen: boolean;
@@ -97,9 +98,7 @@ export function publicDistanceCoordinates(row: {
   mode: "booking" | "showcase";
   lat?: number | null;
   lng?: number | null;
-  cityId: string;
-  neighborhoodId: string | null;
-}): { lat: number; lng: number } | null {
+} & ApproximateCenterSource): { lat: number; lng: number } | null {
   if (row.mode === "showcase" && row.lat != null && row.lng != null) {
     return { lat: row.lat, lng: row.lng };
   }
@@ -107,11 +106,21 @@ export function publicDistanceCoordinates(row: {
   return approximate ? { lat: approximate.mapLat, lng: approximate.mapLng } : null;
 }
 
+function finiteCoord(value: number | null | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 export function approximateBusinessPosition(
-  summary: Pick<SummarySource, "cityId" | "neighborhoodId">,
+  summary: ApproximateCenterSource,
 ): { mapLat: number; mapLng: number } | null {
-  const center = summary.cityId ? approximateCityCenters[summary.cityId] : undefined;
-  if (!center) return null;
+  const neighborhoodCenter = finiteCoord(summary.neighborhoodLat) && finiteCoord(summary.neighborhoodLng)
+    ? { lat: summary.neighborhoodLat, lng: summary.neighborhoodLng }
+    : null;
+  const cityCenter = finiteCoord(summary.cityLat) && finiteCoord(summary.cityLng)
+    ? { lat: summary.cityLat, lng: summary.cityLng }
+    : null;
+  const center = neighborhoodCenter ?? cityCenter;
+  if (!center || !summary.cityId) return null;
   const hash = locationHash(
     summary.neighborhoodId ? `${summary.cityId}:${summary.neighborhoodId}` : summary.cityId,
   );

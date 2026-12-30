@@ -138,6 +138,11 @@ export interface BusinessSummary {
   neighborhoodId?: string;
   /** Public city scope; approximate map fields are derived separately. */
   cityId?: string;
+  /** Optional city/neighborhood centers used only to derive the public map point. */
+  cityLat?: number | null;
+  cityLng?: number | null;
+  neighborhoodLat?: number | null;
+  neighborhoodLng?: number | null;
   /** Deterministic neighborhood-level position for the public nearest map. */
   mapLat?: number;
   mapLng?: number;
@@ -767,6 +772,8 @@ export interface City {
   id: string;
   name: string;
   provinceId?: string;
+  lat?: number | null;
+  lng?: number | null;
   active?: boolean;
 }
 
@@ -774,6 +781,8 @@ export interface Neighborhood {
   id: string;
   name: string;
   cityId: string;
+  lat?: number | null;
+  lng?: number | null;
   active?: boolean;
 }
 

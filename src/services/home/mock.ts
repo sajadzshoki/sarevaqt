@@ -4,7 +4,7 @@ import { readHomeBanner } from "@/mocks/homeBannerStore";
 import { listBusinessDetails } from "@/mocks/businessDirectory";
 import { readBusinessMode } from "@/mocks/modeStore";
 import { readScenario, scenarioDelay } from "@/mocks/scenario";
-import { projectBusinessSummaryPrivacy, withPublicMapPoint } from "@/lib/businessPrivacy";
+import { projectBusinessSummaryPrivacy, withLocationCenters, withPublicMapPoint } from "@/lib/businessPrivacy";
 import { isBusinessVisible } from "@/lib/businessStatus";
 import { sortByPublicDistance } from "@/lib/distance";
 import { HOME_NEARBY_LIMIT } from "@/lib/discoveryLimits";
@@ -53,7 +53,7 @@ function payload(cityId: string, origin?: HomeOrigin | null): HomeData {
       amenities: detail.amenities,
     })),
   ].filter((item) => isBusinessVisible(details.find((detail) => detail.id === item.id) ?? { status: undefined }))
-    .map(withPublicMapPoint);
+    .map((item) => withPublicMapPoint(withLocationCenters(item, readAdminLocations())));
   // Sort with the public point (approximate for booking mode), then project.
   const scoped = nearbyBusinesses.filter((item) => item.cityId == null || item.cityId === cityId);
   const sortedBusinesses = origin ? sortByPublicDistance(scoped, origin) : scoped;

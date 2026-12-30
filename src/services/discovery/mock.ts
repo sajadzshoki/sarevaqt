@@ -5,7 +5,7 @@ import { listBusinessDetails } from "@/mocks/businessDirectory";
 import { readCustomBusinesses } from "@/mocks/businessStore";
 import { readBusinessMode } from "@/mocks/modeStore";
 import { sortByPublicDistance } from "@/lib/distance";
-import { projectBusinessSummaryPrivacy, withPublicMapPoint } from "@/lib/businessPrivacy";
+import { projectBusinessSummaryPrivacy, withLocationCenters, withPublicMapPoint } from "@/lib/businessPrivacy";
 import { DISCOVERY_MAX_PAGE_SIZE, DISCOVERY_PAGE_SIZE } from "@/lib/discoveryLimits";
 import { normalizePersianSearch, searchDocument } from "@/lib/persianSearch";
 import { isBusinessVisible } from "@/lib/businessStatus";
@@ -140,7 +140,7 @@ export const mockDiscoveryService = {
       .filter((item) => !filters.amenities?.length
         || filters.amenities.every((key) => item.amenities?.includes(key) === true))
       .filter((item) => !query || searchDocument(item.name, item.serviceNames).includes(query))
-      .map(withPublicMapPoint);
+      .map((item) => withPublicMapPoint(withLocationCenters(item, locations)));
     if (filters.sort === "distance" && filters.lat != null && filters.lng != null) {
       businesses = sortByPublicDistance(businesses, { lat: filters.lat, lng: filters.lng });
     } else {
