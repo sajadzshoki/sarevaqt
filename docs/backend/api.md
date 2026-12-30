@@ -6,7 +6,9 @@ truth. [data-model.md](../data-model.md) still says the server is unimplemented 
 is abbreviated. Schema: [schema.md](schema.md). Rules: [backend-rules.md](../backend-rules.md).
 
 B1 added a Nest server with health and the shared error shape. B2 added auth, sessions and
-`GET/PATCH /me`. Other domain routes start in B3. Mock enforcement is not server enforcement (OQ-23).
+`GET/PATCH /me`. B3a added public catalog reads: locations, categories, businesses, services,
+discovery and home. Writes, approval and uploads start in B3b. Mock enforcement is not
+server enforcement (OQ-23).
 
 ## Transport
 
@@ -18,7 +20,7 @@ B1 added `src/services/http.ts`. Every `src/services/*/api.ts` client uses it.
 | Auth token | `credentials: "include"`; Android Bearer from secure storage; CSRF header from the `csrf` cookie. | B2 issues HttpOnly `sid` on web (`SameSite=Lax`) and a Bearer token for `x-client-platform: android`. Production web and API are same-origin. CSRF is required when a `sid` cookie is present. |
 | Errors | Reads `{ error: { code, message } }` and throws `Error` with that `code`. | Keep the same codes. |
 | Unknown fields | Unchanged. | Validate every input; reject unknown fields. |
-| Pagination | Only discovery sends `offset`/`limit`. Other lists expect a full array (D148). | Keep those payloads through B6. |
+| Pagination | Only discovery sends `offset`/`limit`. Other lists expect a full array (D148). | B3a paginates discovery/business/category/service lists (default 15, max 50). Location lists stay full arrays. The discovery client pages through when `limit` is omitted. |
 
 Public endpoints (no session): OTP request/verify, password login, admin login, onboarding,
 locations, home, discovery, public business detail, public reviews, content, support, published
@@ -104,10 +106,10 @@ Paths below include the `/api` prefix the clients use.
 
 | Client | Method |
 |---|---|
-| `getHome` | `GET /api/home?cityId&lat?&lng?` — client re-applies D63 summary privacy |
-| `search` | `GET /api/discovery?...` — client re-applies privacy; mock paginates only when `limit` is set |
-| `getBusinessDetail` | `GET /api/businesses/:id` — 404 → `null`. Client loads `/me` and `/bookings?mine=true` to project privacy |
-| locations | `GET /api/locations/provinces\|cities\|neighborhoods?cityId=` |
+| `getHome` | `GET /api/home?cityId&lat?&lng?` — nearby capped at 15; booking-mode distance uses the approximate point |
+| `search` | `GET /api/discovery?...` — always paginated (default 15, max 50); client never loops all pages; Persian query is normalized |
+| `getBusinessDetail` | `GET /api/businesses/:id` — 404 → `null`. Public payloads omit `ownerId`, `status` and `referralCode`. Client loads `/me` and `/bookings?mine=true` to project privacy |
+| locations | `GET /api/locations/provinces\|cities\|neighborhoods?cityId=` — cities and neighborhoods may include optional `lat`/`lng` |
 | favorites | `GET /api/me/favorites`, `POST /api/me/favorites/:businessId` (toggle) |
 
 Server must apply CUS-29 filters and D63 privacy itself. Client projection is defense in depth only.

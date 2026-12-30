@@ -218,6 +218,17 @@ export class AuthService {
     if (patch.neighborhoodId === null || typeof patch.neighborhoodId === "string") {
       data.neighborhoodId = patch.neighborhoodId;
     }
+    const nextCityId = data.cityId ?? (await this.prisma.user.findUnique({
+      where: { id: current.userId },
+      select: { cityId: true },
+    }))?.cityId;
+    if (typeof data.neighborhoodId === "string") {
+      const neighborhood = await this.prisma.neighborhood.findFirst({
+        where: { id: data.neighborhoodId, cityId: nextCityId, active: true },
+        select: { id: true },
+      });
+      if (!neighborhood) throw apiError(400, "http: 400", "Invalid neighborhood");
+    }
     if (patch.avatarUrl === null || typeof patch.avatarUrl === "string") data.avatarUrl = patch.avatarUrl;
     if (typeof patch.addressText === "string") data.addressText = patch.addressText;
     if (patch.lat === null || typeof patch.lat === "number") data.lat = patch.lat;

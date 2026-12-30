@@ -22,6 +22,8 @@ describe("API home payload contract", () => {
               isFavorite: false,
               mode: "booking",
               neighborhoodId: "shariati",
+              mapLat: 35.71234,
+              mapLng: 51.41234,
               lat: 35.7001,
               lng: 51.4001,
               phone: "02188776655",

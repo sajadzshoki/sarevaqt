@@ -8,6 +8,7 @@ import {
   rebookBusinessIds,
 } from "@/lib/homeActivity";
 import type { Booking, BusinessSummary, DiscoveryResult, Neighborhood } from "@/types/models";
+import { HOME_DISCOVERY_LIMIT } from "@/lib/discoveryLimits";
 import { useSession } from "./session";
 
 export interface TodayFreeSlot {
@@ -57,7 +58,7 @@ export function useHomeDiscovery() {
           ? bookingService.listMine()
           : [];
         return Promise.all([
-          discoveryService.search({ cityId: session.cityId }),
+          discoveryService.search({ cityId: session.cityId, limit: HOME_DISCOVERY_LIMIT }),
           ownBookings,
         ]);
       })

@@ -3,12 +3,6 @@ import type { BusinessDetail, BusinessSummary, ModeBooking, Session } from "@/ty
 
 export type BusinessContactVisibility = "full" | "public";
 
-const approximateCityCenters: Record<string, { lat: number; lng: number }> = {
-  tehran: { lat: 35.7, lng: 51.4 },
-  shiraz: { lat: 29.6, lng: 52.54 },
-  isfahan: { lat: 32.65, lng: 51.67 },
-};
-
 function locationHash(value: string): number {
   let hash = 2166136261;
   for (let index = 0; index < value.length; index += 1) {
@@ -22,12 +16,50 @@ function locationHash(value: string): number {
  * A stable, deliberately coarse position for a public map. It is based only on
  * city and neighborhood, never on the business's exact coordinates or pin.
  */
+export function withLocationCenters<T extends Pick<BusinessSummary, "cityId" | "neighborhoodId">>(
+  summary: T,
+  locations: {
+    cities: Array<{ id: string; lat?: number | null; lng?: number | null }>;
+    neighborhoods: Array<{ id: string; lat?: number | null; lng?: number | null }>;
+  },
+): T & Pick<BusinessSummary, "cityLat" | "cityLng" | "neighborhoodLat" | "neighborhoodLng"> {
+  const city = locations.cities.find((item) => item.id === summary.cityId);
+  const neighborhood = summary.neighborhoodId
+    ? locations.neighborhoods.find((item) => item.id === summary.neighborhoodId)
+    : undefined;
+  return {
+    ...summary,
+    cityLat: city?.lat ?? null,
+    cityLng: city?.lng ?? null,
+    neighborhoodLat: neighborhood?.lat ?? null,
+    neighborhoodLng: neighborhood?.lng ?? null,
+  };
+}
+
+export function withPublicMapPoint<T extends Pick<BusinessSummary, "cityId" | "neighborhoodId" | "cityLat" | "cityLng" | "neighborhoodLat" | "neighborhoodLng">>(
+  summary: T,
+): T & Pick<BusinessSummary, "mapLat" | "mapLng"> {
+  return { ...summary, ...(approximateBusinessPosition(summary) ?? {}) };
+}
+
+function finiteCoord(value: number | null | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 export function approximateBusinessPosition(
-  summary: Pick<BusinessSummary, "cityId" | "neighborhoodId">,
+  summary: Pick<BusinessSummary, "cityId" | "neighborhoodId" | "cityLat" | "cityLng" | "neighborhoodLat" | "neighborhoodLng">,
 ): Pick<BusinessSummary, "mapLat" | "mapLng"> | null {
-  const center = summary.cityId ? approximateCityCenters[summary.cityId] : undefined;
-  if (!center || !summary.neighborhoodId) return null;
-  const hash = locationHash(`${summary.cityId}:${summary.neighborhoodId}`);
+  const neighborhoodCenter = finiteCoord(summary.neighborhoodLat) && finiteCoord(summary.neighborhoodLng)
+    ? { lat: summary.neighborhoodLat, lng: summary.neighborhoodLng }
+    : null;
+  const cityCenter = finiteCoord(summary.cityLat) && finiteCoord(summary.cityLng)
+    ? { lat: summary.cityLat, lng: summary.cityLng }
+    : null;
+  const center = neighborhoodCenter ?? cityCenter;
+  if (!center || !summary.cityId) return null;
+  const hash = locationHash(
+    summary.neighborhoodId ? `${summary.cityId}:${summary.neighborhoodId}` : summary.cityId,
+  );
   const latOffset = ((hash % 2001) - 1000) / 10000;
   const lngOffset = (((hash >>> 11) % 2001) - 1000) / 10000;
   return {
@@ -67,10 +99,25 @@ export function canViewBusinessContact(
  * details remain available only through the authorized business-detail path.
  * Showcase keeps its established public payload unchanged.
  */
+function publicMapPoint(summary: BusinessSummary): Pick<BusinessSummary, "mapLat" | "mapLng"> | null {
+  const computed = approximateBusinessPosition(summary);
+  if (computed) return computed;
+  if (typeof summary.mapLat === "number" && Number.isFinite(summary.mapLat)
+    && typeof summary.mapLng === "number" && Number.isFinite(summary.mapLng)) {
+    return { mapLat: summary.mapLat, mapLng: summary.mapLng };
+  }
+  return null;
+}
+
 export function projectBusinessSummaryPrivacy(summary: BusinessSummary): BusinessSummary {
-  const approximate = approximateBusinessPosition(summary);
+  const approximate = publicMapPoint(summary);
   if ((summary.mode ?? "booking") === "showcase") {
-    return { ...summary, ...(approximate ?? {}) };
+    const projected = { ...summary, ...(approximate ?? {}) };
+    delete projected.cityLat;
+    delete projected.cityLng;
+    delete projected.neighborhoodLat;
+    delete projected.neighborhoodLng;
+    return projected;
   }
   return {
     id: summary.id,
@@ -100,11 +147,22 @@ export function projectBusinessPrivacy(
   session: Session,
   bookings: readonly ModeBooking[],
 ): BusinessDetail {
-  const mayViewDocuments = businessAccess(detail, session).owner;
+  const access = businessAccess(detail, session);
+  const admin = session.role === "admin" && Boolean(session.userId);
+  const privileged = access.allowed || admin;
+  const mayViewDocuments = access.owner;
+  const stripInternal = (payload: BusinessDetail): BusinessDetail => {
+    if (privileged) return payload;
+    const next = { ...payload };
+    delete next.ownerId;
+    delete next.status;
+    delete next.referralCode;
+    return next;
+  };
   if (canViewBusinessContact(detail, session, bookings)) {
     const full: BusinessDetail = { ...detail, contactVisibility: "full" };
     if (!mayViewDocuments) delete full.documents;
-    return full;
+    return stripInternal(full);
   }
   const projected: BusinessDetail = { ...detail, contactVisibility: "public" };
   delete projected.phone;
@@ -115,5 +173,5 @@ export function projectBusinessPrivacy(
   delete projected.documents;
   // `address` is the public city/neighborhood label in the business contract;
   // exact street data lives only in addressText and is removed above.
-  return projected;
+  return stripInternal(projected);
 }

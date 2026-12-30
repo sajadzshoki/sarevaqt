@@ -5,9 +5,12 @@ PostgreSQL design for the Sar Vaght API. Product money, refund, permission and p
 [backend-rules.md](../backend-rules.md). HTTP contract: [api.md](api.md).
 
 This is the target schema. B1 applied `btree_gist` and `schema_meta`. B2 applied `users`,
-`sessions`, `otp_challenges` and `admin_accounts`. `users.city_id` / `neighborhood_id` /
-`business_id` have no FKs until B3 catalog tables exist. Later domain tables land with their
-phases. Mock `localStorage` is not this schema.
+`sessions`, `otp_challenges` and `admin_accounts`. B3a applied locations, categories,
+businesses, gallery, amenities, services and `home_banner`, and added FKs from
+`users.city_id` / `neighborhood_id` / `business_id`. The B3a review migration made
+`businesses.neighborhood_id` optional and added `map_lat`/`map_lng`/`search_text`. A later B3a
+migration added optional `cities.lat`/`lng` and `neighborhoods.lat`/`lng`. Documents, staff, schedules, founding
+and later domain tables land with their phases. Mock `localStorage` is not this schema.
 
 ## Conventions
 
@@ -23,6 +26,7 @@ phases. Mock `localStorage` is not this schema.
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS btree_gist;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 ```
 
 ## Enums
@@ -93,10 +97,10 @@ Legacy business statuses `active` / `inactive` are accepted only at an import bo
 
 **`provinces`** `id` PK, `name` NOT NULL, `active` boolean NOT NULL DEFAULT true
 
-**`cities`** `id` PK, `province_id` FK → `provinces` NOT NULL, `name`, `active`
+**`cities`** `id` PK, `province_id` FK → `provinces` NOT NULL, `name`, `lat` NULL, `lng` NULL, `active`
 - Index: `province_id`
 
-**`neighborhoods`** `id` PK, `city_id` FK → `cities` NOT NULL, `name`, `active`
+**`neighborhoods`** `id` PK, `city_id` FK → `cities` NOT NULL, `name`, `lat` NULL, `lng` NULL, `active`
 - Index: `city_id`
 
 **`categories`**
@@ -121,7 +125,8 @@ Legacy business statuses `active` / `inactive` are accepted only at an import bo
 - `id` PK, `owner_id` FK → `users` NOT NULL
 - `name`, `category_id` FK → `categories`, `mode`, `status`
 - `phone`, `about`, `address` (city/neighborhood label), `address_text`, `map_pin`
-- `province_id`, `city_id`, `neighborhood_id` FKs
+- `province_id`, `city_id` FKs; `neighborhood_id` FK NULL — required only when the city has active neighborhoods
+- `map_lat`, `map_lng` public approximate point; `search_text` normalized name and service names
 - `lat`, `lng`, `logo_url`, `cover_url`
 - `booking_horizon_days` NOT NULL DEFAULT 30 CHECK (1–365)
 - `commission_rate_override` NULL
@@ -129,9 +134,13 @@ Legacy business statuses `active` / `inactive` are accepted only at an import bo
 - `rating` numeric NOT NULL DEFAULT 0, `review_count` int NOT NULL DEFAULT 0 (hot counters)
 - `referral_code` UNIQUE NOT NULL
 - `rejection_reason`, `approved_at`, `approved_by` FK → `users`
+- B3a also stores `category_label`, `is_verified`, `is_open`, `distance_km` and `service_count`
+  so public reads match the current mock cards until schedules and reviews exist
 - `created_at`, `updated_at`
 - UNIQUE (`owner_id`) — one business per owner in the current product
-- Indexes: `city_id`, `neighborhood_id`, `category_id`, `status`, `mode`, `owner_id`, `(city_id, status, mode)`
+- Indexes: `city_id`, `neighborhood_id`, `category_id`, `status`, `mode`, `owner_id`,
+  `(city_id, status, mode)`, `(city_id, status, rating, review_count, id)`, `search_text`,
+  GIN `search_text gin_trgm_ops`
 
 **`business_gallery_images`**
 - `id` PK, `business_id` FK, `url` NOT NULL, `sort_order` NOT NULL

@@ -1,5 +1,5 @@
 [
-  { "id": "tehran", "name": "تهران" },
-  { "id": "shiraz", "name": "شیراز" },
-  { "id": "isfahan", "name": "اصفهان" }
+  { "id": "tehran", "name": "تهران", "lat": 35.7, "lng": 51.4 },
+  { "id": "shiraz", "name": "شیراز", "lat": 29.6, "lng": 52.54 },
+  { "id": "isfahan", "name": "اصفهان", "lat": 32.65, "lng": 51.67 }
 ]

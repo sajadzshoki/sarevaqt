@@ -6,6 +6,7 @@ import { SectionHeader } from "@/components/base/SectionHeader";
 import { Skeleton } from "@/components/base/Skeleton";
 import { t } from "@/i18n";
 import { formatDecimal } from "@/lib/format";
+import { MAP_DISCOVERY_LIMIT } from "@/lib/discoveryLimits";
 import { discoveryService } from "@/services";
 import type { BusinessSummary } from "@/types/models";
 
@@ -74,6 +75,7 @@ export function NearestBusinessMap({ cityId, onOpenBusiness }: NearestBusinessMa
             sort: "distance",
             lat: position.coords.latitude,
             lng: position.coords.longitude,
+            limit: MAP_DISCOVERY_LIMIT,
           }))
             .then((result) => {
               const next = makePoints(result.businesses).slice(0, 6);

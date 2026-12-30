@@ -23,6 +23,7 @@ import { t } from "@/i18n";
 import { formatDecimal, formatNumber, formatTime } from "@/lib/format";
 import { formatJalaliFullDate } from "@/lib/jalali";
 import { filterAppointments, type AppointmentDatePreset } from "@/lib/appointmentFilters";
+import { APPOINTMENTS_DISCOVERY_LIMIT } from "@/lib/discoveryLimits";
 import { bookingDurationMinutes, bookingItems, tehranDayKey } from "@/lib/booking";
 import { canCustomerCancel, showVenueBalance } from "@/lib/bookingOperations";
 import { mediaUrl } from "@/lib/media";
@@ -71,7 +72,7 @@ export function AppointmentsScreen() {
 
   useEffect(() => {
     let active = true;
-    Promise.resolve(discoveryService.search({ cityId: session.cityId }))
+    Promise.resolve(discoveryService.search({ cityId: session.cityId, limit: APPOINTMENTS_DISCOVERY_LIMIT }))
       .then((result) => {
         if (!active) return;
         setCategories(result.categories.filter((category) => category.id !== "all"));

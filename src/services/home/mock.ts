@@ -4,9 +4,10 @@ import { readHomeBanner } from "@/mocks/homeBannerStore";
 import { listBusinessDetails } from "@/mocks/businessDirectory";
 import { readBusinessMode } from "@/mocks/modeStore";
 import { readScenario, scenarioDelay } from "@/mocks/scenario";
-import { projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
+import { projectBusinessSummaryPrivacy, withLocationCenters, withPublicMapPoint } from "@/lib/businessPrivacy";
 import { isBusinessVisible } from "@/lib/businessStatus";
-import { sortByDistance } from "@/lib/distance";
+import { sortByPublicDistance } from "@/lib/distance";
+import { HOME_NEARBY_LIMIT } from "@/lib/discoveryLimits";
 import { categoriesForHome, normalizeCategory } from "@/lib/categoryPresentation";
 import type { BusinessSummary, HomeData } from "@/types/models";
 import type { HomeOrigin, HomeService, MaybePromise } from "../types";
@@ -21,6 +22,8 @@ function payload(cityId: string, origin?: HomeOrigin | null): HomeData {
       const detail = details.find((business) => business.id === item.id);
       return {
         ...item,
+        cityId: detail?.cityId ?? item.cityId ?? cityId,
+        neighborhoodId: detail?.neighborhoodId ?? item.neighborhoodId,
         name: detail?.name ?? item.name,
         coverUrl: detail?.gallery.coverUrl ?? item.coverUrl,
         logoUrl: detail ? detail.logoUrl ?? undefined : item.logoUrl,
@@ -49,11 +52,12 @@ function payload(cityId: string, origin?: HomeOrigin | null): HomeData {
       serviceNames: detail.services.map((service) => service.name),
       amenities: detail.amenities,
     })),
-  ].filter((item) => isBusinessVisible(details.find((detail) => detail.id === item.id) ?? { status: undefined }));
-  // Keep coordinates internal until distance has been calculated; the public
-  // booking-summary projection removes them before the payload leaves the service.
-  const sortedBusinesses = origin ? sortByDistance(nearbyBusinesses, origin) : nearbyBusinesses;
-  const projectedBusinesses = sortedBusinesses.map(projectBusinessSummaryPrivacy);
+  ].filter((item) => isBusinessVisible(details.find((detail) => detail.id === item.id) ?? { status: undefined }))
+    .map((item) => withPublicMapPoint(withLocationCenters(item, readAdminLocations())));
+  // Sort with the public point (approximate for booking mode), then project.
+  const scoped = nearbyBusinesses.filter((item) => item.cityId == null || item.cityId === cityId);
+  const sortedBusinesses = origin ? sortByPublicDistance(scoped, origin) : scoped;
+  const projectedBusinesses = sortedBusinesses.map(projectBusinessSummaryPrivacy).slice(0, HOME_NEARBY_LIMIT);
   const allCategory = base.categories.find((item) => item.id === "all");
   const banner = readHomeBanner();
   const data: HomeData = {
@@ -68,8 +72,6 @@ function payload(cityId: string, origin?: HomeOrigin | null): HomeData {
     ]),
     nearbyBusinesses: projectedBusinesses,
   };
-  // The original nearby carousel is Tehran-only; generated records use their own city.
-  if (cityId !== base.city.id) data.nearbyBusinesses = projectedBusinesses.filter((item) => item.cityId === cityId);
   if (readScenario() === "empty") {
     return { ...data, categories: [], nearbyBusinesses: [], hasUnreadNotifications: false };
   }

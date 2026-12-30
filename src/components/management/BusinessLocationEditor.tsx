@@ -110,12 +110,14 @@ export function BusinessLocationEditor({ value, onChange }: BusinessLocationEdit
               options={visibleCities.map((item) => ({ value: item.id, label: item.name }))}
               onChange={chooseCity}
             />
-            <Select
-              label={t("frontend.business.neighborhood")}
-              value={value.neighborhoodId || null}
-              options={neighborhoods.map((item) => ({ value: item.id, label: item.name }))}
-              onChange={(neighborhoodId) => patch({ neighborhoodId })}
-            />
+            {neighborhoods.length > 0 ? (
+              <Select
+                label={t("frontend.business.neighborhood")}
+                value={value.neighborhoodId || null}
+                options={neighborhoods.map((item) => ({ value: item.id, label: item.name }))}
+                onChange={(neighborhoodId) => patch({ neighborhoodId })}
+              />
+            ) : null}
           </>
         )}
         <Input

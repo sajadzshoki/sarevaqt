@@ -13,6 +13,8 @@ const result = {
     isFavorite: false,
     mode: "booking",
     neighborhoodId: "shariati",
+    mapLat: 35.71234,
+    mapLng: 51.41234,
     lat: 35.7001,
     lng: 51.4001,
     phone: "02188776655",
@@ -73,6 +75,8 @@ describe("API discovery filter contract", () => {
       sort: "distance",
       lat: "35.7",
       lng: "51.4",
+      offset: "0",
+      limit: "15",
     });
   });
 
@@ -101,6 +105,8 @@ describe("API discovery filter contract", () => {
     if (request == null) throw new Error("fetch was not called");
     const url = new URL(request, "http://localhost");
     expect(url.searchParams.get("onlineBooking")).toBe("true");
+    expect(url.searchParams.get("offset")).toBe("0");
+    expect(url.searchParams.get("limit")).toBe("15");
     expect(url.searchParams.has("query")).toBe(false);
     expect(url.searchParams.has("amenities")).toBe(false);
   });

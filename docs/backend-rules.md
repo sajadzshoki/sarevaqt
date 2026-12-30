@@ -6,7 +6,8 @@ B0 design: [backend/schema.md](backend/schema.md), [backend/api.md](backend/api.
 ## Stack
 - `server/` folder in the same repo. NestJS, TypeScript strict, PostgreSQL, Prisma (versioned migrations).
 - Redis: OTP and rate limits. Nothing else until a need is shown.
-- Docker Compose for local Postgres and Redis. Vitest or Jest; integration tests run on a real Postgres.
+- Object storage: S3-compatible, behind one small `ObjectStorage` interface. Implement in B3b (D162).
+- Docker Compose for local Postgres, Redis, and (from B3b) the local S3 server. Vitest or Jest; integration tests run on a real Postgres.
 
 ## Do NOT add
 Microservices, GraphQL, CQRS, event sourcing, Kafka/RabbitMQ, Kubernetes, generic repository layers,
@@ -50,7 +51,7 @@ abstractions with a single implementation. A new dependency needs a one-line rea
 - Fail closed: refuse to start if `NODE_ENV` is missing or not exactly `development`, `test`, or `production`. Seed test users only when `SEED_DEV_USERS=1`. Production has no default secrets or localhost CORS origins. `TRUST_PROXY` is a hop count so rate limits cannot be bypassed with a spoofed forwarded header.
 - Production web and API are same-origin (`/api` behind a reverse proxy) (D159).
 - Admin: password plus OTP, shorter session, every change written to an audit log.
-- Uploads: check real file type and size, random names. Business licenses are private files.
+- Uploads (D162, B3b): S3-compatible storage; env holds endpoint, keys and bucket names. Public bucket: logos, covers, gallery, avatars, category images. Private bucket: licenses and receipts, only after a permission check, with 5-minute signed GET URLs. DB stores object keys only — never data URLs or full URLs. Check real file type and size, re-encode and resize images, strip EXIF, random names. After the new key is committed, delete the replaced object. Do not use archived MinIO community edition. Local-dev server: SeaweedFS. Production provider is deferred until near deploy (OQ-26).
 - CORS allow-list, security headers, body size limit, HTTPS only.
 - Secrets only in env vars; commit `.env.example`, never `.env`. Dev loads the repo-root `.env`; real env vars win. Never log OTPs, tokens, passwords, card or IBAN numbers, or query strings; mask phones.
 
@@ -84,6 +85,6 @@ Report to the owner in short Persian: what was built, how to test it by hand, wh
 - B4 Schedules, availability, booking, manual booking.
 - B5 Payment, cancellation, refund, commission, ledger, settlement.
 - B6 Reviews, favorites, notifications, referrals, campaigns, packages, rest of admin.
-- B7 Deploy, backups with a tested restore, monitoring, security review, load test of availability and search.
+- B7 Deploy, backups with a tested restore (database and object storage), monitoring, security review, load test of availability and search.
 
 Each phase from B2 on ships server endpoints AND connects the frontend for that domain.

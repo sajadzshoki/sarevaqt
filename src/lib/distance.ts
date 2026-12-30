@@ -24,6 +24,26 @@ export function haversineKm(
   return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+/** Public map/sort point: showcase keeps exact coords; booking uses the neighborhood approximation. */
+export function publicDistancePoint(item: {
+  mode?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  mapLat?: number | null;
+  mapLng?: number | null;
+}): { lat: number; lng: number } | null {
+  if ((item.mode ?? "booking") === "showcase"
+    && typeof item.lat === "number" && Number.isFinite(item.lat)
+    && typeof item.lng === "number" && Number.isFinite(item.lng)) {
+    return { lat: item.lat, lng: item.lng };
+  }
+  if (typeof item.mapLat === "number" && Number.isFinite(item.mapLat)
+    && typeof item.mapLng === "number" && Number.isFinite(item.mapLng)) {
+    return { lat: item.mapLat, lng: item.mapLng };
+  }
+  return null;
+}
+
 export function sortByDistance<T extends DistancePoint>(
   items: readonly T[],
   origin: { lat: number; lng: number } | null,
@@ -49,4 +69,20 @@ export function sortByDistance<T extends DistancePoint>(
       return a.distance - b.distance;
     })
     .map(({ item, distance }) => (distance === null ? { ...item } : { ...item, distanceKm: distance }));
+}
+
+/** Sort by the public point so booking-mode exact coordinates never affect order. */
+export function sortByPublicDistance<T extends DistancePoint & {
+  mode?: string | null;
+  mapLat?: number | null;
+  mapLng?: number | null;
+}>(
+  items: readonly T[],
+  origin: { lat: number; lng: number } | null,
+): T[] {
+  const ranked = items.map((item) => {
+    const point = publicDistancePoint(item);
+    return { ...item, lat: point?.lat ?? null, lng: point?.lng ?? null };
+  });
+  return sortByDistance(ranked, origin);
 }

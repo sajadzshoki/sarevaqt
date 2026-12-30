@@ -77,6 +77,10 @@ export function LocationForm() {
       setError(t("profile.location.cityRequired"));
       return;
     }
+    if (neighborhoods.length > 0 && !neighborhoodId) {
+      setError(t("profile.location.neighborhoodRequired"));
+      return;
+    }
     update({
       cityId,
       citySelected: true,
@@ -132,13 +136,15 @@ export function LocationForm() {
         }}
         error={!cityId ? t("profile.location.cityRequired") : undefined}
       />
-      <Select
-        label={t("profile.location.neighborhoodLabel")}
-        options={neighborhoods.map((item) => ({ value: item.id, label: item.name }))}
-        value={neighborhoodId || null}
-        onChange={setNeighborhoodId}
-        placeholder={t("profile.location.neighborhoodPlaceholder")}
-      />
+      {neighborhoods.length > 0 ? (
+        <Select
+          label={t("profile.location.neighborhoodRequiredLabel")}
+          options={neighborhoods.map((item) => ({ value: item.id, label: item.name }))}
+          value={neighborhoodId || null}
+          onChange={setNeighborhoodId}
+          placeholder={t("profile.location.neighborhoodPlaceholder")}
+        />
+      ) : null}
       <Input
         label={t("profile.location.addressLabel")}
         placeholder={t("profile.location.addressPlaceholder")}

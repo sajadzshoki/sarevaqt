@@ -8,7 +8,7 @@ docs/                      features, roadmap, progress, decisions, open-question
                            backend-rules, backend/schema, backend/api,
                            handoff.md, backlog.md, launch/review checklists
                            reference/baseline/  visual baseline (3 screens × 2 themes)
-server/                    NestJS API (health, auth/sessions, `/me`, Prisma, Redis)
+server/                    NestJS API (health, auth/sessions, `/me`, catalog reads, Prisma, Redis)
 src/
   styles/tokens.css        design tokens (raw values live only here)
   i18n/fa.json             every UI string; i18n/index.ts exports typed t()
@@ -112,3 +112,18 @@ The current mock implements a central event-driven local inbox: an **event** (fo
 `booking.created`) maps to a template and recipients, with read/unread controls and recipient scoping
 (NOT-1..3). Real FCM/push delivery, permission handling, and server-side event delivery are not
 implemented; see OQ-10 and the backlog.
+
+## Object storage (D162; implement in B3b)
+
+Uploaded files do not live in Postgres or as data URLs. The Nest server talks to S3-compatible
+storage through one `ObjectStorage` interface. Endpoint, access keys and bucket names come from
+env, so local SeaweedFS and a later production provider stay swappable. Mock mode may
+keep local preview data URLs; the real API stores keys.
+
+| Bucket | Contents | Access |
+|---|---|---|
+| public | logos, covers, gallery, avatars, category images | public read; API builds the URL from the key |
+| private | business licenses, receipts | permission check, then a 5-minute signed GET URL |
+
+The server validates real type and size, re-encodes images, strips EXIF, and writes random names.
+Replaced objects are deleted after the new key is committed. Object storage is part of B7 backups.

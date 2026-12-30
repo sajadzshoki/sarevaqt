@@ -155,8 +155,9 @@ function locationPatch(
   const province = locations.provinces.find((item) => item.id === provinceId && item.active !== false);
   const city = locations.cities.find((item) =>
     item.id === cityId && item.provinceId === provinceId && item.active !== false);
-  const neighborhood = locations.neighborhoods.find((item) =>
-    item.id === neighborhoodId && item.cityId === cityId && item.active !== false);
+  const cityNeighborhoods = locations.neighborhoods.filter((item) =>
+    item.cityId === cityId && item.active !== false);
+  const neighborhood = cityNeighborhoods.find((item) => item.id === neighborhoodId);
   const addressText = input.address?.trim() || input.addressText?.trim()
     || current.addressText?.trim() || current.address?.trim() || "";
   const mapPin = input.mapPin?.trim() || current.mapPin?.trim() || addressText;
@@ -165,10 +166,13 @@ function locationPatch(
   const validCoordinates = lat != null && lng != null
     && Number.isFinite(lat) && Number.isFinite(lng)
     && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-  if (!province || !city || !neighborhood || !addressText || !mapPin || !validCoordinates) {
+  const neighborhoodOk = cityNeighborhoods.length === 0
+    ? !neighborhoodId
+    : Boolean(neighborhood);
+  if (!province || !city || !neighborhoodOk || !addressText || !mapPin || !validCoordinates) {
     throw new Error("business:invalid_location");
   }
-  return { provinceId, cityId, neighborhoodId, addressText, mapPin, lat, lng };
+  return { provinceId, cityId, neighborhoodId: neighborhood?.id, addressText, mapPin, lat, lng };
 }
 
 export function validBusinessPatch(

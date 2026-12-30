@@ -81,4 +81,17 @@ describe("mock discovery filters", () => {
     expect(result.businesses.find((item) => item.id === "aria-beauty")).not.toHaveProperty("lat");
     expect(result.businesses.find((item) => item.id === "aria-beauty")).not.toHaveProperty("lng");
   });
+
+  it("matches Persian search after Yeh/Kaf/ZWNJ/digit normalization", () => {
+    const arabic = mockDiscoveryService.search({ cityId: "tehran", query: "سالن زيبايي" });
+    const persian = mockDiscoveryService.search({ cityId: "tehran", query: "سالن زیبایی" });
+    expect(arabic.businesses.map((item) => item.id)).toEqual(persian.businesses.map((item) => item.id));
+    expect(persian.businesses.some((item) => item.id === "aria-beauty")).toBe(true);
+  });
+
+  it("caps omitted limits and does not return an unbounded list", () => {
+    const result = mockDiscoveryService.search({ cityId: "tehran" });
+    expect(result.businesses.length).toBeLessThanOrEqual(15);
+    expect(result.limit).toBe(15);
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canViewBusinessContact, projectBusinessPrivacy, projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
+import { approximateBusinessPosition, canViewBusinessContact, projectBusinessPrivacy, projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
 import type { BusinessDetail, BusinessSummary, BookingStatus, ModeBooking, Session } from "@/types/models";
 
 const detail: BusinessDetail = {
@@ -74,6 +74,17 @@ describe("business contact privacy", () => {
     expect(projected.contactVisibility).toBe("full");
     expect(projected.phone).toBe(showcase.phone);
     expect(projected.addressText).toBe(showcase.addressText);
+    expect(projected).not.toHaveProperty("ownerId");
+    expect(projected).not.toHaveProperty("status");
+    expect(projected).not.toHaveProperty("referralCode");
+  });
+
+  it("keeps ownerId, status and referralCode for the owner", () => {
+    const owned = { ...detail, status: "approved" as const, referralCode: "ABCDE" };
+    const projected = projectBusinessPrivacy(owned, session({ role: "business", userId: "owner-1" }), []);
+    expect(projected.ownerId).toBe("owner-1");
+    expect(projected.status).toBe("approved");
+    expect(projected.referralCode).toBe("ABCDE");
   });
 
   it("retains full visibility for owner, staff and admin", () => {
@@ -99,6 +110,8 @@ describe("business contact privacy", () => {
       isFavorite: false,
       cityId: "tehran",
       neighborhoodId: "central",
+      cityLat: 35.7,
+      cityLng: 51.4,
       mode: "booking",
       lat: detail.lat,
       lng: detail.lng,
@@ -111,6 +124,10 @@ describe("business contact privacy", () => {
     expect(projected.mapLat).not.toBe(detail.lat);
     expect(projected.mapLng).not.toBe(detail.lng);
     expect(projectBusinessSummaryPrivacy(summary)).toEqual(projected);
+  });
+
+  it("omits the public map point when the city has no coordinates", () => {
+    expect(approximateBusinessPosition({ cityId: "nocoord", neighborhoodId: "central" })).toBeNull();
   });
 
   it("projects booking summaries to public fields while preserving showcase summaries", () => {

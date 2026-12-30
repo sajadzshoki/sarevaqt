@@ -1,7 +1,13 @@
 import { projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
 import { categoriesForDiscovery } from "@/lib/categoryPresentation";
+import { DISCOVERY_MAX_PAGE_SIZE, DISCOVERY_PAGE_SIZE } from "@/lib/discoveryLimits";
 import type { DiscoveryFilters, DiscoveryResult } from "@/types/models";
 import { apiRequest } from "../http";
+
+function pageLimit(limit: number | undefined): number {
+  const raw = limit == null ? DISCOVERY_PAGE_SIZE : Math.max(1, Math.floor(limit));
+  return Math.min(raw, DISCOVERY_MAX_PAGE_SIZE);
+}
 
 export const apiDiscoveryService = {
   async search(filters: DiscoveryFilters): Promise<DiscoveryResult> {
@@ -9,8 +15,8 @@ export const apiDiscoveryService = {
     for (const key of ["neighborhoodId", "query", "categoryId"] as const) {
       if (filters[key]) params.set(key, filters[key]!);
     }
-    if (filters.offset != null) params.set("offset", String(filters.offset));
-    if (filters.limit != null) params.set("limit", String(filters.limit));
+    params.set("offset", String(filters.offset ?? 0));
+    params.set("limit", String(pageLimit(filters.limit)));
     if (filters.mode) params.set("mode", filters.mode);
     else if (filters.onlineBooking) params.set("onlineBooking", "true");
     if (filters.minRating != null) params.set("minRating", String(filters.minRating));

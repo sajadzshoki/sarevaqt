@@ -69,7 +69,8 @@ describe("business approval visibility and booking invariants", () => {
   it("keeps approved businesses visible and bookable", async () => {
     await setStatus("approved");
     writeJson("session", customer);
-    expect(await mockBusinessService.getBusinessDetail("aria-beauty")).toMatchObject({ id: "aria-beauty", status: "approved" });
+    expect(await mockBusinessService.getBusinessDetail("aria-beauty")).toMatchObject({ id: "aria-beauty" });
+    expect(await mockBusinessService.getBusinessDetail("aria-beauty")).not.toHaveProperty("status");
     expect(mockDiscoveryService.search({ cityId: "tehran" }).businesses.some((item) => item.id === "aria-beauty")).toBe(true);
     const home = await mockHomeService.getHome("tehran");
     expect(home.nearbyBusinesses.some((item) => item.id === "aria-beauty")).toBe(true);

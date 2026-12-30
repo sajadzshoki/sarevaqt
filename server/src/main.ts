@@ -6,6 +6,8 @@ import type { NextFunction, Request, Response } from "express";
 import { AppModule } from "./app.module.js";
 import { ApiExceptionFilter } from "./api-exception.filter.js";
 import { seedDevUsers } from "./auth/dev-seed.js";
+import { seedCatalog } from "./catalog/catalog-seed.js";
+import { seedReferenceData } from "./catalog/reference-seed.js";
 import { applyTrustProxy, csrfProtection } from "./http-security.js";
 import { PrismaService } from "./prisma.service.js";
 
@@ -39,7 +41,11 @@ async function bootstrap(): Promise<void> {
   app.use(csrfProtection);
 
   const prisma = app.get(PrismaService);
-  if (env.seedDevUsers) await seedDevUsers(prisma);
+  await seedReferenceData(prisma);
+  if (env.seedDevUsers) {
+    await seedDevUsers(prisma);
+    await seedCatalog(prisma);
+  }
 
   await app.listen(env.port);
   Logger.log(`API listening on ${env.port}`, "Bootstrap");

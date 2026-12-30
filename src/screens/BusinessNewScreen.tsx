@@ -12,7 +12,7 @@ import { BusinessMediaInputs, type BusinessDocumentDraft } from "@/components/ma
 import { BusinessModeSelect } from "@/components/profile/BusinessModeSelect";
 import { useSession } from "@/composables/session";
 import { t } from "@/i18n";
-import { businessManagementService, discoveryService } from "@/services";
+import { businessManagementService, discoveryService, locationService } from "@/services";
 import type { BusinessMode, Category } from "@/types/models";
 
 /** Real owner-created business flow; no seeded business is assigned during onboarding. */
@@ -45,7 +45,7 @@ export function BusinessNewScreen() {
 
   useEffect(() => {
     let active = true;
-    void Promise.resolve(discoveryService.search({ cityId: session.cityId || "tehran" })).then((result) => {
+    void Promise.resolve(discoveryService.search({ cityId: session.cityId || "tehran", limit: 1 })).then((result) => {
       if (active) setCategories(result.categories.filter((item) => item.id !== "all"));
     }).catch(() => { if (active) setCategories([]); });
     return () => { active = false; };
@@ -55,13 +55,19 @@ export function BusinessNewScreen() {
     event.preventDefault();
     setError("");
     if (!name.trim() || !category.trim() || !address.trim() || !phone.trim()
-      || !location.provinceId || !location.cityId || !location.neighborhoodId
+      || !location.provinceId || !location.cityId
       || !location.mapPin.trim() || location.lat == null || location.lng == null) {
       setError(t("frontend.business.invalidLocation"));
       return;
     }
     setSaving(true);
     try {
+      const neighborhoods = await Promise.resolve(locationService.listNeighborhoods(location.cityId));
+      if (neighborhoods.length > 0 && !location.neighborhoodId) {
+        setError(t("frontend.business.invalidLocation"));
+        setSaving(false);
+        return;
+      }
       const business = await businessManagementService.createBusiness({
         name,
         category,
@@ -70,7 +76,7 @@ export function BusinessNewScreen() {
         phone,
         provinceId: location.provinceId,
         cityId: location.cityId,
-        neighborhoodId: location.neighborhoodId,
+        ...(location.neighborhoodId ? { neighborhoodId: location.neighborhoodId } : {}),
         mapPin: location.mapPin,
         addressText: address,
         lat: location.lat,
