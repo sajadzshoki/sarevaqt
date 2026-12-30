@@ -55,7 +55,7 @@
 
 ## ۶. امنیت و فنی (بیشتر در بک‌اند)
 - [~] 🔴 S-01 کنترل دسترسی در سرور، نه فقط UI — guardهای mock و projectionهای `src/lib/businessAccess.ts` / `src/lib/businessPrivacy.ts` وجود دارد؛ B2 هویت نشست و `/me` را روی سرور اعمال می‌کند؛ بقیهٔ دامنه‌ها باقی است.
-- [x] 🔴 S-02 محدودیت ارسال OTP و تلاش ورود — B2 محدودیت Redis برای ارسال OTP و تلاش رمز، سقف ۵ تلاش OTP، و تست‌های مربوط را دارد. پیامک واقعی و بررسی production جداست.
+- [x] 🔴 S-02 محدودیت ارسال OTP و تلاش ورود — B2 محدودیت Redis برای ارسال OTP، تلاش ناموفق رمز و IP، سقف ۵ تلاش OTP، و تست‌های مربوط را دارد. پیامک واقعی و بررسی production جداست.
 - [~] 🔴 S-03 نبود کلید، رمز، داده‌ی mock و پنل dev در خروجی نهایی — `vite.config.ts`, `src/App.tsx`: guardهای API-family وجود دارد؛ اسکن‌های قدیمی API/Myket/Bazaar برای این handoff اجرا نشدند و باید قبل از انتشار دوباره اجرا شوند.
 - [ ] 🔴 S-04 پشتیبان‌گیری خودکار و تست بازیابی — backup و restore test در repo/backend وجود ندارد.
 - [~] 🔴 S-05 HTTPS و اعتبارسنجی فایل‌های آپلودی — validation سمت client در `src/components/management/BusinessLogoInput.tsx` و uploadهای admin وجود دارد؛ HTTPS deployment و validation سرور باقی است.

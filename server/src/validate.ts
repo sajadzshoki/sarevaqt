@@ -25,3 +25,28 @@ export function optionalString(body: Record<string, unknown>, key: string): stri
   if (typeof value !== "string") throw apiError(400, "http: 400", "Invalid body");
   return value;
 }
+
+export function requireBoundedString(value: unknown, maxLength: number, allowEmpty = true): string {
+  if (typeof value !== "string") throw apiError(400, "http: 400", "Invalid body");
+  if (!allowEmpty && !value.trim()) throw apiError(400, "http: 400", "Invalid body");
+  if (value.length > maxLength) throw apiError(400, "http: 400", "Invalid body");
+  return value;
+}
+
+export function requireBoolean(value: unknown): boolean {
+  if (typeof value !== "boolean") throw apiError(400, "http: 400", "Invalid body");
+  return value;
+}
+
+export function requireNullableBoundedString(value: unknown, maxLength: number): string | null {
+  if (value === null) return null;
+  return requireBoundedString(value, maxLength);
+}
+
+export function requireNullableCoordinate(value: unknown, min: number, max: number): number | null {
+  if (value === null) return null;
+  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
+    throw apiError(400, "http: 400", "Invalid body");
+  }
+  return value;
+}

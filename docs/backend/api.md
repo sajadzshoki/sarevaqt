@@ -15,7 +15,7 @@ B1 added `src/services/http.ts`. Every `src/services/*/api.ts` client uses it.
 | Topic | B1 client | Server still to do |
 |---|---|---|
 | Base URL | `VITE_API_BASE_URL`, default same-origin `/api`. `dev:api` proxies `/api` to `127.0.0.1:3000`. | Domain routes from B2 on. |
-| Auth token | `credentials: "include"`; Android Bearer from secure storage; CSRF header from the `csrf` cookie. | B2 issues HttpOnly `sid` on web and a Bearer token for `x-client-platform: android`. |
+| Auth token | `credentials: "include"`; Android Bearer from secure storage; CSRF header from the `csrf` cookie. | B2 issues HttpOnly `sid` on web (`SameSite=Lax`) and a Bearer token for `x-client-platform: android`. Production web and API are same-origin. CSRF is required when a `sid` cookie is present. |
 | Errors | Reads `{ error: { code, message } }` and throws `Error` with that `code`. | Keep the same codes. |
 | Unknown fields | Unchanged. | Validate every input; reject unknown fields. |
 | Pagination | Only discovery sends `offset`/`limit`. Other lists expect a full array (D148). | Keep those payloads through B6. |
@@ -91,14 +91,14 @@ Paths below include the `/api` prefix the clients use.
 | Client | Method | Mock notes |
 |---|---|---|
 | `requestOtp` | `POST /api/auth/otp/request` `{ phone }` → `{ requestId, expiresIn, demoCode? }` | Mock TTL 5 min; `demoCode` is mock-only. Server TTL 2 min; never return the code in production. |
-| `verifyOtp` | `POST /api/auth/otp/verify` | New phone → guest session + `isNewUser`. |
+| `verifyOtp` | `POST /api/auth/otp/verify` | New phone → guest session (15 min) + `isNewUser`. A new OTP request invalidates earlier unused codes. |
 | `loginWithPassword` | `POST /api/auth/password/login` | |
 | `loginAdmin` | `POST /api/auth/admin/login` `{ requestId, phone, code, password }` | Missing from data-model list. Sets `adminAuthenticated`. |
 | `completeOnboarding` | `POST /api/auth/onboarding` | Client sends `role`. |
 | `requestPasswordOtp` | `POST /api/auth/password/otp` | Missing from data-model list. |
 | `setPassword` | `POST /api/auth/password` | Body includes `phone`, OTP, passwords. |
 | `logout` | `POST /api/auth/logout` | Mock only clears OTP records. |
-| `get` / `update` / `replace` | `GET/PATCH /api/me` | Mock merges any session field, including `role`. |
+| `get` / `update` / `replace` | `GET/PATCH /api/me` | Mock merges any session field, including `role`. Server validates type and length of each profile field (D159). |
 
 ### Discovery — `home`, `discovery`, `business`, `locations`, `favorites`
 

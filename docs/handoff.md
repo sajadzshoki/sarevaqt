@@ -1,13 +1,13 @@
 # Handoff — Sar Vaght
 
-Updated 2026-12-30 (B2 auth on `backend/b2-auth`; local UI restore D154–D158; frontend gates rerun
-this date). This is the current handoff; older reports/screenshots are historical unless revalidated here.
+Updated 2026-12-30 (B2 auth hardening D159 on `backend/b2-auth`; B2 is not approved). This is the
+current handoff; older reports/screenshots are historical unless revalidated here.
 
 ## Current revision
 
 - Branch: `backend/b2-auth`, from `stage` (`c2473d2`, originally `backend/b1-foundation`).
   `master` stays unchanged. `stage` is the integration branch; a phase merges into `stage` only
-  after owner approval. B2 is not merged into `stage`.
+  after owner approval. B2 is not approved and is not merged into `stage`.
 - `artifacts/` screenshots/logs are local verification files, not app assets. Superseded 2026-12-24
   sections are archived in [docs/archive/handoff-2026-12-24.md](archive/handoff-2026-12-24.md).
 
@@ -25,7 +25,7 @@ B0 design docs: [backend-rules.md](backend-rules.md), [backend/schema.md](backen
 npm ci
 npm run dev          # mock mode; Vite prints the local URL
 docker compose up -d
-copy .env.example .env   # repo root; the API loads this in dev; real env vars win. Do not keep a second server/.env.
+copy .env.example .env   # repo root; the API loads this in dev; real env vars win. NODE_ENV is required. Seed users only with SEED_DEV_USERS=1. Do not keep a second server/.env.
 npm ci --prefix server
 npx prisma generate         # from server/
 npx prisma migrate deploy   # from server/
@@ -56,9 +56,9 @@ production, real SMS, or store reviewer accounts.
 
 ## Verification actually rerun (2026-12-30)
 
-- `tsc --noEmit` PASS (frontend); server `npm run typecheck --prefix server` PASS; `vitest run` PASS (51 files, 236 tests); `build:preview` PASS; `git diff --check` PASS.
+- `tsc --noEmit` PASS (frontend); server `npx tsc -p tsconfig.json --noEmit` PASS; `vitest run` PASS (51 files, 236 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- `npm run test:server` PASS (4 files, 14 tests). Live `GET /api/health` returned `{"ok":true,"db":true,"redis":true}`. CORS allowed `https://localhost` and `capacitor://localhost`.
+- `npm run test:server` PASS (4 files, 31 tests). D159 hardening is covered by those tests. Live health/CORS from the earlier B2 run were not re-clicked in the browser after this hardening.
 - Mock browser: OTP login `09120000001` / `1234` opened the customer profile.
 - Mock browser after UI restore: customer appointments date+category share one row; exact-day calendar opens as a centred modal and filters the list. Owner home shows glass quick-access cards; services card opens `/business/aria-beauty/manage/services`. Staff home header is the business name, has no schedule shortcut card, and schedule remains on the staff bottom nav. Light and dark bottom nav use the restored glass face without the old halo.
 - `dev:api` browser: OTP login set an HttpOnly `sid` cookie, profile showed the server user, a reload kept the session, name save persisted, logout returned to login. B2 `dev:api` flows were not re-clicked after this UI restore.
@@ -70,7 +70,7 @@ production, real SMS, or store reviewer accounts.
 - API/Myket/Bazaar artifact and credential scans not rerun for this handoff; only the mock preview build passed.
 - Literal black header color not implemented (current `#15113A` text token, not `#000000`). See OQ-25.
 - Not done: catalog/booking/payment APIs, remaining authorization (OQ-23), payments/refunds/settlement, push/FCM, physical-device verification, store publication, legal deployment/account lifecycle. OQ-17 package contents undecided; OQ-10/OQ-11 push/device open. B3 waits for owner approval of B2.
-- Web session is an HttpOnly cookie with CSRF. Android token storage is implemented; physical-device login was not verified. Pay redirect is D150 and lands in B5. See [backend/api.md](backend/api.md).
+- Web session is an HttpOnly cookie with CSRF. Production web and API are same-origin with `SameSite=Lax` (D159). Android token storage is implemented; physical-device login was not verified. Pay redirect is D150 and lands in B5. See [backend/api.md](backend/api.md).
 - Local `dev:api` home/search/booking still call unimplemented domain routes (B3+). Auth and profile identity/logout are the B2 client scope.
 - Old browser reports/screenshots do not substitute for rerunning checks after future code changes.
 

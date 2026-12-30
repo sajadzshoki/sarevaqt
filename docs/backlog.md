@@ -104,7 +104,7 @@ acceptance criteria; no unchecked item is silently closed.
 | ID | Acceptance criterion |
 |---|---|
 | S-01 | Enforce ownership, staff scope, admin authentication and public privacy projections on the real server. B2 covers session identity and `/me`; other domains remain. |
-| S-02 | Done in B2 for local API: OTP send/attempt rate limits and login attempt protection with tests. Real SMS and production review remain later. |
+| S-02 | Done in B2 for local API: OTP send/attempt rate limits, failed-only password and IP limits, and tests. Real SMS and production review remain later. |
 | S-03 | Rerun API/Myket/Bazaar artifact scans; prove no test credentials, mock graph or dev panel remain in release output. |
 | S-04 | Implement automatic backups and a tested restore procedure. |
 | S-05 | Deploy HTTPS and enforce server-side upload/file validation in addition to client checks. |

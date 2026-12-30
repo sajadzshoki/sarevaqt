@@ -11,6 +11,7 @@ describe("GET /api/health", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL ??= "postgresql://sarevaqt:sarevaqt@127.0.0.1:5432/sarevaqt";
     process.env.REDIS_URL ??= "redis://127.0.0.1:6379";
+    process.env.NODE_ENV ??= "test";
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix("api");

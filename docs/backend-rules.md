@@ -44,9 +44,11 @@ abstractions with a single implementation. A new dependency needs a one-line rea
 - Identity, role, price, deposit and discount come from the server, never from the request body.
 - Every endpoint is private unless marked public. Check ownership on every record (business owns it, staff only own, customer only own). Write a test that another user is refused.
 - Public responses use explicit field lists (phone and exact address follow the privacy rule in `data-model.md`).
-- OTP: cryptographically random, stored as HMAC with a server secret, expires in 2 minutes, single use, max 5 attempts. Rate limit by phone and by IP, with a daily SMS cap. Fixed test code only in dev, and the server refuses to start in production with it enabled.
-- Passwords: argon2id. Login attempts are rate limited.
-- Sessions: random opaque token, only its hash stored, expiry and logout-all. Web: HttpOnly Secure cookie (with CSRF protection). Android: Bearer token in secure storage.
+- OTP: cryptographically random, stored as HMAC with a server secret, expires in 2 minutes, single use, max 5 attempts. A new code invalidates earlier unused codes for that phone and purpose. Each verify increments `attempt_count` before the code is compared. Rate limit by phone and by IP, with a daily SMS cap. Fixed test code only in dev, and the server refuses to start in production with it enabled.
+- Passwords: argon2id. Count only failed login and `currentPassword` attempts, per phone/user and per IP; reset the phone/user counter on success.
+- Sessions: random opaque token, only its hash stored, expiry and logout-all. Verified-phone guest sessions last 15 minutes. Changing the password revokes every other session. Web: HttpOnly Secure cookie, `SameSite=Lax`, CSRF on cookie sessions. Android: Bearer token in secure storage.
+- Fail closed: refuse to start if `NODE_ENV` is missing. Seed test users only when `SEED_DEV_USERS=1`. Production has no default secrets or localhost CORS origins. `TRUST_PROXY` is a hop count so rate limits cannot be bypassed with a spoofed forwarded header.
+- Production web and API are same-origin (`/api` behind a reverse proxy) (D159).
 - Admin: password plus OTP, shorter session, every change written to an audit log.
 - Uploads: check real file type and size, random names. Business licenses are private files.
 - CORS allow-list, security headers, body size limit, HTTPS only.

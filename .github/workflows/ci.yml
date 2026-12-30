@@ -49,6 +49,7 @@ jobs:
       REDIS_URL: redis://127.0.0.1:6379
       SESSION_SECRET: ci-only-secret
       DEV_FIXED_OTP: "1"
+      SEED_DEV_USERS: "1"
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v4

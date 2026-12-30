@@ -10,11 +10,16 @@ export interface AppEnv {
   corsOrigins: string[];
   sessionSecret: string;
   cookieSecure: boolean;
-  cookieSameSite: "lax" | "none";
+  cookieSameSite: "lax";
+  trustProxyHops: number;
+  seedDevUsers: boolean;
   devFixedOtp: boolean;
   kavenegarApiKey: string;
   kavenegarOtpTemplate: string;
 }
+
+const DEV_CORS_ORIGINS =
+  "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,https://localhost,capacitor://localhost";
 
 function required(name: string, fallback?: string): string {
   const value = process.env[name]?.trim() || fallback;
@@ -22,10 +27,33 @@ function required(name: string, fallback?: string): string {
   return value;
 }
 
+function requireNodeEnv(): string {
+  const nodeEnv = process.env.NODE_ENV?.trim();
+  if (!nodeEnv) throw new Error("Missing required env NODE_ENV");
+  return nodeEnv;
+}
+
+function parseTrustProxyHops(raw: string | undefined): number {
+  const value = raw?.trim();
+  if (!value || value === "0" || value.toLowerCase() === "false") return 0;
+  if (!/^[1-9]\d*$/.test(value)) {
+    throw new Error("TRUST_PROXY must be a hop count (0 or a positive integer)");
+  }
+  return Number(value);
+}
+
+function parseCorsOrigins(nodeEnv: string): string[] {
+  const raw = process.env.CORS_ORIGINS?.trim();
+  const source = raw || (nodeEnv === "production" ? "" : DEV_CORS_ORIGINS);
+  return source
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 /** Repo-root `.env`. Existing process env wins; production does not read the file. */
 export function loadRootEnvFile(filePath = rootEnvPath()): void {
-  const nodeEnv = process.env.NODE_ENV?.trim() || "development";
-  if (nodeEnv === "production") return;
+  if (process.env.NODE_ENV?.trim() === "production") return;
   if (!existsSync(filePath)) return;
 
   const text = readFileSync(filePath, "utf8");
@@ -55,23 +83,24 @@ loadRootEnvFile();
 
 export function loadEnv(): AppEnv {
   loadRootEnvFile();
-  const nodeEnv = process.env.NODE_ENV?.trim() || "development";
+  const nodeEnv = requireNodeEnv();
   if (nodeEnv === "production" && process.env.DEV_FIXED_OTP === "1") {
     throw new Error("Refusing to start: DEV_FIXED_OTP cannot be enabled in production");
+  }
+  if (nodeEnv === "production" && process.env.SEED_DEV_USERS === "1") {
+    throw new Error("Refusing to start: SEED_DEV_USERS cannot be enabled in production");
   }
   return {
     nodeEnv,
     port: Number(process.env.PORT ?? 3000),
     databaseUrl: required("DATABASE_URL", nodeEnv === "production" ? undefined : "postgresql://sarevaqt:sarevaqt@127.0.0.1:5432/sarevaqt"),
     redisUrl: required("REDIS_URL", nodeEnv === "production" ? undefined : "redis://127.0.0.1:6379"),
-    corsOrigins: (process.env.CORS_ORIGINS
-      ?? "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,https://localhost,capacitor://localhost")
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean),
+    corsOrigins: parseCorsOrigins(nodeEnv),
     sessionSecret: required("SESSION_SECRET", nodeEnv === "production" ? undefined : "dev-only-change-me"),
     cookieSecure: nodeEnv === "production",
-    cookieSameSite: nodeEnv === "production" ? "none" : "lax",
+    cookieSameSite: "lax",
+    trustProxyHops: parseTrustProxyHops(process.env.TRUST_PROXY),
+    seedDevUsers: process.env.SEED_DEV_USERS === "1" && nodeEnv !== "production",
     devFixedOtp: process.env.DEV_FIXED_OTP === "1" && nodeEnv !== "production",
     kavenegarApiKey: process.env.KAVENEGAR_API_KEY?.trim() ?? "",
     kavenegarOtpTemplate: process.env.KAVENEGAR_OTP_TEMPLATE?.trim() || "verify",

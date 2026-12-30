@@ -68,6 +68,7 @@ page → composable → Service interface (services/<domain>) → mock impl | ap
   with mock and API implementations selected by the Vite alias.
 - API implementations share `src/services/http.ts` (base URL, credentials, CSRF, Android Bearer,
   error codes). `npm run dev:api` proxies `/api` to the local Nest server. B2 serves auth and `/me`.
+  Production web and API are same-origin (`/api` behind a reverse proxy) with `SameSite=Lax` cookies (D159).
 - Mock data is realistic Persian JSON shaped like the future API: stable ids, ISO 8601 dates
   relative to today, edge cases included, money as integer Toman.
 - The mock scenario store supports normal, empty, error and slow-network cases through test setup;

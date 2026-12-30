@@ -12,11 +12,14 @@ import { SMS_SENDER, type SmsSender } from "../sms/sms-sender.js";
 
 const OTP_TTL_MS = 2 * 60 * 1000;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const GUEST_SESSION_TTL_MS = 15 * 60 * 1000;
 const ADMIN_SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const OTP_PHONE_LIMIT = 5;
 const OTP_IP_LIMIT = 20;
 const OTP_DAILY_CAP = 10;
+const OTP_ATTEMPT_LIMIT = 5;
 const PASSWORD_ATTEMPT_LIMIT = 5;
+const PASSWORD_IP_LIMIT = 20;
 const WINDOW_SECONDS = 15 * 60;
 
 export interface IssuedSession {
@@ -44,6 +47,10 @@ export class AuthService {
     const env = loadEnv();
     const requestId = randomId("otp");
     const code = env.devFixedOtp ? "1234" : randomOtpCode();
+    await this.prisma.otpChallenge.updateMany({
+      where: { phone, purpose, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
     await this.prisma.otpChallenge.create({
       data: {
         id: requestId,
@@ -72,31 +79,39 @@ export class AuthService {
     return this.issueGuestSession(challenge.phone);
   }
 
-  async loginWithPassword(phoneRaw: string, password: string): Promise<IssuedSession> {
+  async loginWithPassword(phoneRaw: string, password: string, ip: string): Promise<IssuedSession> {
     const phone = this.requirePhone(phoneRaw);
-    await this.enforcePasswordRateLimit(phone);
+    await this.assertPasswordRateLimit(phone, ip);
     const user = await this.prisma.user.findUnique({ where: { phone } });
     if (!user?.passwordHash || !(await verify(user.passwordHash, password))) {
+      await this.recordPasswordFailure(phone, ip);
       throw apiError(401, "auth: invalid_credentials", "Invalid credentials");
     }
     if (!user.active) throw apiError(403, "auth: invalid_credentials", "Account disabled");
+    await this.resetPasswordFailures(phone);
     return this.issueUserSession(user, false);
   }
 
-  async loginAdmin(input: { requestId: string; phone: string; code: string; password: string }): Promise<IssuedSession> {
+  async loginAdmin(
+    input: { requestId: string; phone: string; code: string; password: string },
+    ip: string,
+  ): Promise<IssuedSession> {
     const phone = this.requirePhone(input.phone);
-    await this.enforcePasswordRateLimit(phone);
+    await this.assertPasswordRateLimit(phone, ip);
     const user = await this.prisma.user.findUnique({
       where: { phone },
       include: { adminAccount: true },
     });
     if (!user || user.role !== "admin" || !user.adminAccount?.active || !user.passwordHash) {
+      await this.recordPasswordFailure(phone, ip);
       throw apiError(401, "auth: invalid_credentials", "Invalid credentials");
     }
     if (!(await verify(user.passwordHash, input.password))) {
+      await this.recordPasswordFailure(phone, ip);
       throw apiError(401, "auth: invalid_credentials", "Invalid credentials");
     }
     await this.consumeOtp(input.requestId, input.code, "login", phone);
+    await this.resetPasswordFailures(phone);
     return this.issueUserSession(user, true);
   }
 
@@ -111,7 +126,10 @@ export class AuthService {
       throw apiError(400, "auth: invalid_phone", "Phone does not match the verified session");
     }
     const existing = await this.prisma.user.findUnique({ where: { phone } });
-    if (existing) return this.issueUserSession(existing, false, current.id);
+    if (existing) {
+      if (!existing.active) throw apiError(403, "auth: invalid_credentials", "Account disabled");
+      return this.issueUserSession(existing, false, current.id);
+    }
 
     const role = body.role === "business" ? "business" : body.role === "customer" || !body.role ? "customer" : null;
     if (!role) throw apiError(400, "http: 400", "Invalid role");
@@ -133,7 +151,7 @@ export class AuthService {
     code: string;
     password: string;
     currentPassword?: string;
-  }): Promise<void> {
+  }, ip: string): Promise<void> {
     const current = await this.requireLiveSession(token);
     if (!current.userId) throw apiError(401, "auth:login_required", "Login required");
     const user = await this.prisma.user.findUnique({ where: { id: current.userId } });
@@ -145,14 +163,21 @@ export class AuthService {
       throw apiError(400, "auth: invalid_password", "Invalid password");
     }
     if (user.passwordHash) {
+      await this.assertCurrentPasswordRateLimit(user.id, ip);
       if (!input.currentPassword || !(await verify(user.passwordHash, input.currentPassword))) {
+        await this.recordCurrentPasswordFailure(user.id, ip);
         throw apiError(401, "auth: invalid_credentials", "Invalid credentials");
       }
+      await this.resetCurrentPasswordFailures(user.id);
     }
     await this.consumeOtp(input.requestId, input.code, "password", user.phone);
     await this.prisma.user.update({
       where: { id: user.id },
       data: { passwordHash: await hash(input.password) },
+    });
+    await this.prisma.session.updateMany({
+      where: { userId: user.id, revokedAt: null, id: { not: current.id } },
+      data: { revokedAt: new Date() },
     });
   }
 
@@ -211,27 +236,32 @@ export class AuthService {
     purpose: OtpPurpose,
     phone?: string,
   ): Promise<{ phone: string }> {
+    const now = new Date();
+    const counted = await this.prisma.otpChallenge.updateMany({
+      where: {
+        id: requestId,
+        purpose,
+        consumedAt: null,
+        expiresAt: { gt: now },
+        attemptCount: { lt: OTP_ATTEMPT_LIMIT },
+        ...(phone ? { phone } : {}),
+      },
+      data: { attemptCount: { increment: 1 } },
+    });
+    if (counted.count !== 1) throw apiError(401, "auth: invalid_otp", "Invalid OTP");
+
     const challenge = await this.prisma.otpChallenge.findUnique({ where: { id: requestId } });
-    if (!challenge || challenge.purpose !== purpose || (phone && challenge.phone !== phone)) {
-      throw apiError(401, "auth: invalid_otp", "Invalid OTP");
-    }
-    if (challenge.consumedAt || challenge.expiresAt.getTime() <= Date.now() || challenge.attemptCount >= 5) {
-      throw apiError(401, "auth: invalid_otp", "Invalid OTP");
-    }
+    if (!challenge) throw apiError(401, "auth: invalid_otp", "Invalid OTP");
+
     const env = loadEnv();
     const expected = hmacOtp(env.sessionSecret, challenge.id, code.trim());
     if (!safeEqual(expected, challenge.codeHmac)) {
-      await this.prisma.otpChallenge.updateMany({
-        where: { id: challenge.id, consumedAt: null, attemptCount: { lt: 5 } },
-        data: { attemptCount: { increment: 1 } },
-      });
       throw apiError(401, "auth: invalid_otp", "Invalid OTP");
     }
     const consumed = await this.prisma.otpChallenge.updateMany({
       where: {
         id: challenge.id,
         consumedAt: null,
-        attemptCount: { lt: 5 },
         expiresAt: { gt: new Date() },
       },
       data: { consumedAt: new Date() },
@@ -272,10 +302,10 @@ export class AuthService {
         id: randomId("sess"),
         tokenHash: hashToken(env.sessionSecret, token),
         verifiedPhone: phone,
-        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        expiresAt: new Date(Date.now() + GUEST_SESSION_TTL_MS),
       },
     });
-    return { token, session: guestSession(phone), isNewUser: true, maxAgeMs: SESSION_TTL_MS };
+    return { token, session: guestSession(phone), isNewUser: true, maxAgeMs: GUEST_SESSION_TTL_MS };
   }
 
   private async requireLiveSession(token: string | null) {
@@ -312,9 +342,38 @@ export class AuthService {
     }
   }
 
-  private async enforcePasswordRateLimit(phone: string): Promise<void> {
-    const count = await this.redis.incrWithTtl(`pwd:${phone}`, WINDOW_SECONDS);
-    if (count > PASSWORD_ATTEMPT_LIMIT) throw apiError(429, "auth:rate_limited", "Too many requests");
+  private async assertPasswordRateLimit(phone: string, ip: string): Promise<void> {
+    const phoneCount = await this.redis.getCount(`pwd:${phone}`);
+    const ipCount = await this.redis.getCount(`pwd:ip:${ip}`);
+    if (phoneCount >= PASSWORD_ATTEMPT_LIMIT || ipCount >= PASSWORD_IP_LIMIT) {
+      throw apiError(429, "auth:rate_limited", "Too many requests");
+    }
+  }
+
+  private async recordPasswordFailure(phone: string, ip: string): Promise<void> {
+    await this.redis.incrWithTtl(`pwd:${phone}`, WINDOW_SECONDS);
+    await this.redis.incrWithTtl(`pwd:ip:${ip}`, WINDOW_SECONDS);
+  }
+
+  private async resetPasswordFailures(phone: string): Promise<void> {
+    await this.redis.del(`pwd:${phone}`);
+  }
+
+  private async assertCurrentPasswordRateLimit(userId: string, ip: string): Promise<void> {
+    const userCount = await this.redis.getCount(`pwd:current:${userId}`);
+    const ipCount = await this.redis.getCount(`pwd:current:ip:${ip}`);
+    if (userCount >= PASSWORD_ATTEMPT_LIMIT || ipCount >= PASSWORD_IP_LIMIT) {
+      throw apiError(429, "auth:rate_limited", "Too many requests");
+    }
+  }
+
+  private async recordCurrentPasswordFailure(userId: string, ip: string): Promise<void> {
+    await this.redis.incrWithTtl(`pwd:current:${userId}`, WINDOW_SECONDS);
+    await this.redis.incrWithTtl(`pwd:current:ip:${ip}`, WINDOW_SECONDS);
+  }
+
+  private async resetCurrentPasswordFailures(userId: string): Promise<void> {
+    await this.redis.del(`pwd:current:${userId}`);
   }
 
   private async uniqueReferralCode(): Promise<string> {

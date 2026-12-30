@@ -1,4 +1,5 @@
 import { hash } from "@node-rs/argon2";
+import { loadEnv } from "../env.js";
 import type { PrismaService } from "../prisma.service.js";
 
 const SEED_USERS = [
@@ -9,8 +10,7 @@ const SEED_USERS = [
 ];
 
 export async function seedDevUsers(prisma: PrismaService): Promise<void> {
-  const env = process.env.NODE_ENV?.trim() || "development";
-  if (env === "production") return;
+  if (!loadEnv().seedDevUsers) return;
 
   for (const item of SEED_USERS) {
     const passwordHash = item.password ? await hash(item.password) : null;

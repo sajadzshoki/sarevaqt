@@ -1,10 +1,10 @@
 import { Body, Controller, Headers, Inject, Post, Req, Res } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { AuthService, type IssuedSession } from "./auth.service.js";
-import { CSRF_COOKIE, parseCookies, SESSION_COOKIE } from "../cookies.js";
+import { parseCookies, SESSION_COOKIE } from "../cookies.js";
 import { loadEnv } from "../env.js";
+import { clientIp } from "../http-security.js";
 import { asRecord, optionalString, rejectUnknown, requiredString } from "../validate.js";
-import { randomToken } from "../crypto-util.js";
 
 @Controller("auth")
 export class AuthController {
@@ -32,18 +32,24 @@ export class AuthController {
   @Post("password/login")
   async loginWithPassword(
     @Body() raw: unknown,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
     @Headers("x-client-platform") platform?: string,
   ) {
     const body = asRecord(raw);
     rejectUnknown(body, ["phone", "password"]);
-    const issued = await this.auth.loginWithPassword(requiredString(body, "phone"), requiredString(body, "password"));
+    const issued = await this.auth.loginWithPassword(
+      requiredString(body, "phone"),
+      requiredString(body, "password"),
+      clientIp(req),
+    );
     return this.respond(res, issued, platform);
   }
 
   @Post("admin/login")
   async loginAdmin(
     @Body() raw: unknown,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
     @Headers("x-client-platform") platform?: string,
   ) {
@@ -54,7 +60,7 @@ export class AuthController {
       phone: requiredString(body, "phone"),
       code: requiredString(body, "code"),
       password: requiredString(body, "password"),
-    });
+    }, clientIp(req));
     return this.respond(res, issued, platform);
   }
 
@@ -92,7 +98,7 @@ export class AuthController {
       code: requiredString(body, "code"),
       password: requiredString(body, "password"),
       currentPassword: optionalString(body, "currentPassword"),
-    });
+    }, clientIp(req));
     return { ok: true };
   }
 
@@ -120,10 +126,6 @@ export function readToken(req: Request): string | null {
   return parseCookies(req.headers.cookie)[SESSION_COOKIE] ?? null;
 }
 
-function clientIp(req: Request): string {
-  return req.ip || req.socket.remoteAddress || "unknown";
-}
-
 export function cookieOptions(maxAgeMs?: number) {
   const env = loadEnv();
   return {
@@ -141,19 +143,4 @@ export function setSessionCookie(res: Response, token: string, maxAgeMs: number)
 
 export function clearSessionCookie(res: Response): void {
   res.clearCookie(SESSION_COOKIE, cookieOptions());
-}
-
-export function ensureCsrfCookie(req: Request, res: Response): string {
-  const env = loadEnv();
-  const existing = parseCookies(req.headers.cookie)[CSRF_COOKIE];
-  const token = existing || randomToken();
-  if (!existing) {
-    res.cookie(CSRF_COOKIE, token, {
-      httpOnly: false,
-      secure: env.cookieSecure,
-      sameSite: env.cookieSameSite,
-      path: "/",
-    });
-  }
-  return token;
 }
