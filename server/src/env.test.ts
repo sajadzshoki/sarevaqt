@@ -60,6 +60,15 @@ describe("loadEnv fail-closed", () => {
     expect(() => loadEnv()).toThrow(/NODE_ENV/);
   });
 
+  it("refuses to start unless NODE_ENV is exactly development, test, or production", () => {
+    process.env.NODE_ENV = "staging";
+    expect(() => loadEnv()).toThrow(/NODE_ENV/);
+    process.env.NODE_ENV = "Production";
+    expect(() => loadEnv()).toThrow(/NODE_ENV/);
+    process.env.NODE_ENV = "development";
+    expect(loadEnv().nodeEnv).toBe("development");
+  });
+
   it("does not seed test users unless SEED_DEV_USERS is set", () => {
     process.env.NODE_ENV = "test";
     delete process.env.SEED_DEV_USERS;

@@ -861,11 +861,12 @@ status; historical decisions are not proof that a release gate passed.
 - **D159 — Production web and API are same-origin; B2 fails closed.** The production web app and
   API share one origin (`/api` behind a reverse proxy). Session and CSRF cookies use
   `SameSite=Lax` (and `Secure` in production). `TRUST_PROXY` is a hop count, never `true`, so
-  rate limits use the real client IP. The server refuses to start without `NODE_ENV`. Test users
+  rate limits use the real client IP. The server refuses to start unless `NODE_ENV` is exactly
+  `development`, `test`, or `production`. Test users
   are seeded only when `SEED_DEV_USERS=1`. Production has no default `SESSION_SECRET` or
   localhost CORS origins. CSRF is one shared middleware and is skipped only when the request
-  has no `sid` cookie. Password failures (login and `currentPassword`) are counted per phone/user
-  and IP and reset on success. A verified-phone guest session lasts 15 minutes. Changing the
+  has no `sid` cookie. Login and `currentPassword` counters increment atomically before
+  verification; success resets the phone/user counter and decrements the IP counter. A verified-phone guest session lasts 15 minutes. Changing the
   password revokes every other session. A new OTP invalidates earlier unused codes; each verify
   increments the attempt counter before the code is compared. `PATCH /me` validates type and
   length: name 80, city/neighborhood id 64, address 500, avatar 200000, lat/lng finite and in range.

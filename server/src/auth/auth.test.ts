@@ -249,6 +249,26 @@ describe("B2 auth", () => {
     expect(afterLimit.status).toBe(429);
   });
 
+  it("does not let parallel password attempts bypass the failure limit", async () => {
+    await prisma.user.update({
+      where: { id: "customer-ali" },
+      data: { passwordHash: await hash("correct-horse") },
+    });
+    const responses = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        request(app.getHttpServer()).post("/api/auth/password/login").send({
+          phone: "09120000001",
+          password: "wrong-password",
+        }),
+      ),
+    );
+    const unauthorized = responses.filter((item) => item.status === 401).length;
+    const limited = responses.filter((item) => item.status === 429).length;
+    expect(unauthorized).toBe(5);
+    expect(limited).toBe(3);
+    expect(responses.every((item) => item.status === 401 || item.status === 429)).toBe(true);
+  });
+
   it("rate-limits password login by IP across phones", async () => {
     const agent = request.agent(app.getHttpServer());
     let lastStatus = 0;

@@ -25,7 +25,7 @@ B0 design docs: [backend-rules.md](backend-rules.md), [backend/schema.md](backen
 npm ci
 npm run dev          # mock mode; Vite prints the local URL
 docker compose up -d
-copy .env.example .env   # repo root; the API loads this in dev; real env vars win. NODE_ENV is required. Seed users only with SEED_DEV_USERS=1. Do not keep a second server/.env.
+copy .env.example .env   # repo root; the API loads this in dev; real env vars win. NODE_ENV must be development, test, or production. Seed users only with SEED_DEV_USERS=1. Do not keep a second server/.env.
 npm ci --prefix server
 npx prisma generate         # from server/
 npx prisma migrate deploy   # from server/
@@ -58,7 +58,7 @@ production, real SMS, or store reviewer accounts.
 
 - `tsc --noEmit` PASS (frontend); server `npx tsc -p tsconfig.json --noEmit` PASS; `vitest run` PASS (51 files, 236 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- `npm run test:server` PASS (4 files, 31 tests). D159 hardening is covered by those tests. Live health/CORS from the earlier B2 run were not re-clicked in the browser after this hardening.
+- `npm run test:server` PASS (4 files, 33 tests). D159 hardening and the last B2 fixes are covered by those tests. Live health/CORS from the earlier B2 run were not re-clicked in the browser after this hardening.
 - Mock browser: OTP login `09120000001` / `1234` opened the customer profile.
 - Mock browser after UI restore: customer appointments date+category share one row; exact-day calendar opens as a centred modal and filters the list. Owner home shows glass quick-access cards; services card opens `/business/aria-beauty/manage/services`. Staff home header is the business name, has no schedule shortcut card, and schedule remains on the staff bottom nav. Light and dark bottom nav use the restored glass face without the old halo.
 - `dev:api` browser: OTP login set an HttpOnly `sid` cookie, profile showed the server user, a reload kept the session, name save persisted, logout returned to login. B2 `dev:api` flows were not re-clicked after this UI restore.

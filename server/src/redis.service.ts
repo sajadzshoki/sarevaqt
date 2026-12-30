@@ -22,15 +22,19 @@ export class RedisService implements OnModuleDestroy {
     return count;
   }
 
-  async getCount(key: string): Promise<number> {
-    await this.ensure();
-    const value = await this.client.get(key);
-    return value ? Number(value) : 0;
-  }
-
   async del(key: string): Promise<void> {
     await this.ensure();
     await this.client.del(key);
+  }
+
+  async decr(key: string): Promise<number> {
+    await this.ensure();
+    const count = await this.client.decr(key);
+    if (count <= 0) {
+      await this.client.del(key);
+      return 0;
+    }
+    return count;
   }
 
   private async ensure(): Promise<void> {

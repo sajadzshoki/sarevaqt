@@ -27,9 +27,14 @@ function required(name: string, fallback?: string): string {
   return value;
 }
 
+const ALLOWED_NODE_ENVS = new Set(["development", "test", "production"]);
+
 function requireNodeEnv(): string {
   const nodeEnv = process.env.NODE_ENV?.trim();
   if (!nodeEnv) throw new Error("Missing required env NODE_ENV");
+  if (!ALLOWED_NODE_ENVS.has(nodeEnv)) {
+    throw new Error("NODE_ENV must be exactly development, test, or production");
+  }
   return nodeEnv;
 }
 

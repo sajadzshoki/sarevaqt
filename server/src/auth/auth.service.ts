@@ -81,14 +81,13 @@ export class AuthService {
 
   async loginWithPassword(phoneRaw: string, password: string, ip: string): Promise<IssuedSession> {
     const phone = this.requirePhone(phoneRaw);
-    await this.assertPasswordRateLimit(phone, ip);
+    await this.consumePasswordAttempt(phone, ip);
     const user = await this.prisma.user.findUnique({ where: { phone } });
     if (!user?.passwordHash || !(await verify(user.passwordHash, password))) {
-      await this.recordPasswordFailure(phone, ip);
       throw apiError(401, "auth: invalid_credentials", "Invalid credentials");
     }
+    await this.releasePasswordAttempt(phone, ip);
     if (!user.active) throw apiError(403, "auth: invalid_credentials", "Account disabled");
-    await this.resetPasswordFailures(phone);
     return this.issueUserSession(user, false);
   }
 
@@ -97,21 +96,19 @@ export class AuthService {
     ip: string,
   ): Promise<IssuedSession> {
     const phone = this.requirePhone(input.phone);
-    await this.assertPasswordRateLimit(phone, ip);
+    await this.consumePasswordAttempt(phone, ip);
     const user = await this.prisma.user.findUnique({
       where: { phone },
       include: { adminAccount: true },
     });
     if (!user || user.role !== "admin" || !user.adminAccount?.active || !user.passwordHash) {
-      await this.recordPasswordFailure(phone, ip);
       throw apiError(401, "auth: invalid_credentials", "Invalid credentials");
     }
     if (!(await verify(user.passwordHash, input.password))) {
-      await this.recordPasswordFailure(phone, ip);
       throw apiError(401, "auth: invalid_credentials", "Invalid credentials");
     }
+    await this.releasePasswordAttempt(phone, ip);
     await this.consumeOtp(input.requestId, input.code, "login", phone);
-    await this.resetPasswordFailures(phone);
     return this.issueUserSession(user, true);
   }
 
@@ -163,12 +160,11 @@ export class AuthService {
       throw apiError(400, "auth: invalid_password", "Invalid password");
     }
     if (user.passwordHash) {
-      await this.assertCurrentPasswordRateLimit(user.id, ip);
+      await this.consumeCurrentPasswordAttempt(user.id, ip);
       if (!input.currentPassword || !(await verify(user.passwordHash, input.currentPassword))) {
-        await this.recordCurrentPasswordFailure(user.id, ip);
         throw apiError(401, "auth: invalid_credentials", "Invalid credentials");
       }
-      await this.resetCurrentPasswordFailures(user.id);
+      await this.releaseCurrentPasswordAttempt(user.id, ip);
     }
     await this.consumeOtp(input.requestId, input.code, "password", user.phone);
     await this.prisma.user.update({
@@ -342,38 +338,30 @@ export class AuthService {
     }
   }
 
-  private async assertPasswordRateLimit(phone: string, ip: string): Promise<void> {
-    const phoneCount = await this.redis.getCount(`pwd:${phone}`);
-    const ipCount = await this.redis.getCount(`pwd:ip:${ip}`);
-    if (phoneCount >= PASSWORD_ATTEMPT_LIMIT || ipCount >= PASSWORD_IP_LIMIT) {
+  private async consumePasswordAttempt(phone: string, ip: string): Promise<void> {
+    const phoneCount = await this.redis.incrWithTtl(`pwd:${phone}`, WINDOW_SECONDS);
+    const ipCount = await this.redis.incrWithTtl(`pwd:ip:${ip}`, WINDOW_SECONDS);
+    if (phoneCount > PASSWORD_ATTEMPT_LIMIT || ipCount > PASSWORD_IP_LIMIT) {
       throw apiError(429, "auth:rate_limited", "Too many requests");
     }
   }
 
-  private async recordPasswordFailure(phone: string, ip: string): Promise<void> {
-    await this.redis.incrWithTtl(`pwd:${phone}`, WINDOW_SECONDS);
-    await this.redis.incrWithTtl(`pwd:ip:${ip}`, WINDOW_SECONDS);
-  }
-
-  private async resetPasswordFailures(phone: string): Promise<void> {
+  private async releasePasswordAttempt(phone: string, ip: string): Promise<void> {
     await this.redis.del(`pwd:${phone}`);
+    await this.redis.decr(`pwd:ip:${ip}`);
   }
 
-  private async assertCurrentPasswordRateLimit(userId: string, ip: string): Promise<void> {
-    const userCount = await this.redis.getCount(`pwd:current:${userId}`);
-    const ipCount = await this.redis.getCount(`pwd:current:ip:${ip}`);
-    if (userCount >= PASSWORD_ATTEMPT_LIMIT || ipCount >= PASSWORD_IP_LIMIT) {
+  private async consumeCurrentPasswordAttempt(userId: string, ip: string): Promise<void> {
+    const userCount = await this.redis.incrWithTtl(`pwd:current:${userId}`, WINDOW_SECONDS);
+    const ipCount = await this.redis.incrWithTtl(`pwd:current:ip:${ip}`, WINDOW_SECONDS);
+    if (userCount > PASSWORD_ATTEMPT_LIMIT || ipCount > PASSWORD_IP_LIMIT) {
       throw apiError(429, "auth:rate_limited", "Too many requests");
     }
   }
 
-  private async recordCurrentPasswordFailure(userId: string, ip: string): Promise<void> {
-    await this.redis.incrWithTtl(`pwd:current:${userId}`, WINDOW_SECONDS);
-    await this.redis.incrWithTtl(`pwd:current:ip:${ip}`, WINDOW_SECONDS);
-  }
-
-  private async resetCurrentPasswordFailures(userId: string): Promise<void> {
+  private async releaseCurrentPasswordAttempt(userId: string, ip: string): Promise<void> {
     await this.redis.del(`pwd:current:${userId}`);
+    await this.redis.decr(`pwd:current:ip:${ip}`);
   }
 
   private async uniqueReferralCode(): Promise<string> {

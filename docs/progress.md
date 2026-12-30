@@ -9,8 +9,8 @@ verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap). B3 waits fo
 
 - `tsc --noEmit` PASS; Vitest PASS (51 files / 236 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- Server: typecheck PASS; `test:server` PASS (4 files / 31 tests) after D159. Live health from the
-  earlier B2 run was not re-checked after this hardening.
+- Server: typecheck PASS; `test:server` PASS (4 files / 33 tests) after the last B2 fixes. Live
+  health from the earlier B2 run was not re-checked after this hardening.
 
 ## Open gaps
 
@@ -23,9 +23,10 @@ verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap). B3 waits fo
 
 ## Recent changes
 
-- 2026-12-30 — B2 auth hardening (D159): trust-proxy hop count, fail-closed env, failed-only
-  password limits, 15-minute guest sessions, OTP invalidation, shared CSRF middleware,
-  same-origin `SameSite=Lax` cookies, and `PATCH /me` validation. Still on `backend/b2-auth`.
+- 2026-12-30 — B2 last fixes: atomic password/`currentPassword` counters, `NODE_ENV` allow-list,
+  and `graphify-out/` removed from git. D159 hardening remains: trust-proxy hop count, fail-closed
+  env, 15-minute guest sessions, OTP invalidation, shared CSRF middleware, same-origin
+  `SameSite=Lax` cookies, and `PATCH /me` validation.
 - 2026-12-30 — Restored local UI work onto `backend/b2-auth` (D154–D158): glass quick-access
   cards, glass bottom nav, staff home, light nav sheen, appointments filters. `src/assets/loader.svg`
   is back; loading UI is still unchanged (D151).

@@ -4,6 +4,7 @@ server/dist/
 server/coverage/
 .env
 artifacts/
+graphify-out/
 *.local
 .DS_Store
 shots/nsslibs/
