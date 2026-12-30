@@ -7,7 +7,7 @@ items are listed here.
 ## Open
 
 - [ ] REL-2 — physical Android/WebView installation, deep-link and performance review; store publication
-- [ ] Backend API contract and server-side authorization/privacy enforcement (B2 auth is on `backend/b2-auth`; catalog work starts at B3)
+- [ ] Backend API contract and server-side authorization/privacy enforcement (B2 auth is on `stage`; catalog work starts at B3)
 - [ ] OQ-17 final package contents and price/duration matrix; OQ-23 real API-server privacy enforcement
 - [x] Full-repository ESLint cleanup — `npx eslint .` PASS, 0 problems at the 2026-12-29 rerun
 - [ ] Real backend/payment/deployment/device verification; no such claim is made

@@ -1,13 +1,12 @@
 # Handoff — Sar Vaght
 
-Updated 2026-12-30 (B2 auth hardening D159 on `backend/b2-auth`; B2 is not approved). This is the
+Updated 2026-12-30 (B2 auth on `stage` after owner-requested merge). This is the
 current handoff; older reports/screenshots are historical unless revalidated here.
 
 ## Current revision
 
-- Branch: `backend/b2-auth`, from `stage` (`c2473d2`, originally `backend/b1-foundation`).
-  `master` stays unchanged. `stage` is the integration branch; a phase merges into `stage` only
-  after owner approval. B2 is not approved and is not merged into `stage`.
+- Branch: `stage` includes B2 (`772f7d6`, fast-forward from `backend/b2-auth`).
+  `master` stays unchanged. B3 has not started.
 - `artifacts/` screenshots/logs are local verification files, not app assets. Superseded 2026-12-24
   sections are archived in [docs/archive/handoff-2026-12-24.md](archive/handoff-2026-12-24.md).
 

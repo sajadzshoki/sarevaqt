@@ -1,9 +1,9 @@
 # Progress
 
 **State (2026-12-30):** Mock front-end is implemented for the approved BIZ/ADM/FIN scope and the
-Phase 7 front-end scope. B0–B1 are on `stage`. B2 auth is on `backend/b2-auth` and is not merged
-into `stage`. Catalog/booking APIs, payments, push, store publication and physical-device
-verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap). B3 waits for B2 approval.
+Phase 7 front-end scope. B0–B2 are on `stage`. Catalog/booking APIs, payments, push, store
+publication and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
+B3 has not started.
 
 ## Current gates (rerun 2026-12-30)
 
@@ -19,10 +19,11 @@ verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap). B3 waits fo
 - B0-Q2 pay redirect is closed (D150) and is built in B5. Gateway, late-payment refund, list payloads and package assignment are D148.
 - Favorites equal card-height measurement at 360/390/470px is still unverified.
 - B2 covers auth, sessions, OTP limits and `/me`. Catalog and booking routes start in B3. Real Kavenegar key is later.
-- B2 is not approved and is not merged into `stage`. D159 hardens fail-closed env, CSRF, cookies, OTP and password limits.
+- B2 is on `stage`. D159 hardens fail-closed env, CSRF, cookies, OTP and password limits. B3 has not started.
 
 ## Recent changes
 
+- 2026-12-30 — Merged `backend/b2-auth` into `stage` after CI passed. B3 has not started.
 - 2026-12-30 — B2 last fixes: atomic password/`currentPassword` counters, `NODE_ENV` allow-list,
   and `graphify-out/` removed from git. D159 hardening remains: trust-proxy hop count, fail-closed
   env, 15-minute guest sessions, OTP invalidation, shared CSRF middleware, same-origin
