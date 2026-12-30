@@ -1,8 +1,7 @@
 # Progress
 
 **State (2026-12-30):** Mock front-end is implemented for the approved BIZ/ADM/FIN scope and the
-Phase 7 front-end scope. B0–B2 are on `stage`. B3a catalog reads and ADM-3a import CLI
-are on `backend/b3a-catalog`. Catalog writes, booking APIs, payments, push, store
+Phase 7 front-end scope. B0–B3a are on `stage`. Catalog writes, booking APIs, payments, push, store
 publication and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
 
 ## Current gates (rerun 2026-12-30)
@@ -18,12 +17,13 @@ publication and physical-device verification remain open (OQ-23, OQ-17, REL-2; s
 - B0-Q2 pay redirect is closed (D150) and is built in B5. Gateway, late-payment refund, list payloads and package assignment are D148.
 - Favorites equal card-height measurement at 360/390/470px is still unverified.
 - B2 covers auth, sessions, OTP limits and `/me`. B3a covers catalog reads. Booking routes start in B4. Real Kavenegar key is later.
-- B2 is on `stage`. B3a is on `backend/b3a-catalog` and is not merged. B3b has not started.
+- B2 and B3a are on `stage`. B3b has not started.
 - Nationwide location import waits for owner-provided files; current seed keeps the 3 current cities and never overwrites existing rows.
 - B4 must return `categoryId` on bookings; see backlog item 6.
 
 ## Recent changes
 
+- 2026-12-30 — Merged B3a into `stage` after CI passed.
 - 2026-12-30 — B3a create-only reference seed from `server/reference/`; optional city/neighborhood
   lat/lng drive the public approximate point. D163.
 - 2026-12-30 — Recorded S3-compatible object storage for B3b; local SeaweedFS, production provider deferred. D162.

@@ -7,7 +7,7 @@ items are listed here.
 ## Open
 
 - [ ] REL-2 — physical Android/WebView installation, deep-link and performance review; store publication
-- [ ] Backend API contract and server-side authorization/privacy enforcement (B3a catalog reads and ADM-3a location/category import CLI are on `backend/b3a-catalog`; B3b writes, ADM-3b admin upload, and booking remain. B4 bookings must return `categoryId`.)
+- [ ] Backend API contract and server-side authorization/privacy enforcement (B3a catalog reads and ADM-3a location/category import CLI are on `stage`; B3b writes, ADM-3b admin upload, and booking remain. B4 bookings must return `categoryId`.)
 - [ ] OQ-17 final package contents and price/duration matrix; OQ-23 real API-server privacy enforcement
 - [x] Full-repository ESLint cleanup — `npx eslint .` PASS, 0 problems at the 2026-12-29 rerun
 - [ ] Real backend/payment/deployment/device verification; no such claim is made

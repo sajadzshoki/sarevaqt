@@ -1,12 +1,12 @@
 # Handoff — Sar Vaght
 
-Updated 2026-12-30 (B3a create-only seed and location coordinates on `backend/b3a-catalog`). This is the
+Updated 2026-12-30 (B3a merged into `stage`). This is the
 current handoff; older reports/screenshots are historical unless revalidated here.
 
 ## Current revision
 
-- Branch: `backend/b3a-catalog` from `stage`. `stage` still includes B2.
-  `master` stays unchanged. B3a is catalog reads plus ADM-3a import CLI; B3b has not started.
+- Branch: `stage`. B2 and B3a are on `stage`. `master` stays unchanged.
+  B3a is catalog reads plus ADM-3a import CLI; B3b has not started.
 - `artifacts/` screenshots/logs are local verification files, not app assets. Superseded 2026-12-24
   sections are archived in [docs/archive/handoff-2026-12-24.md](archive/handoff-2026-12-24.md).
 
