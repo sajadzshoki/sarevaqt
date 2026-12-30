@@ -192,9 +192,12 @@ model Business {
   mapPin                    String         @default("") @map("map_pin")
   provinceId                String         @map("province_id")
   cityId                    String         @map("city_id")
-  neighborhoodId            String         @map("neighborhood_id")
+  neighborhoodId            String?        @map("neighborhood_id")
   lat                       Float?
   lng                       Float?
+  mapLat                    Float?         @map("map_lat")
+  mapLng                    Float?         @map("map_lng")
+  searchText                String         @default("") @map("search_text")
   logoUrl                   String?        @map("logo_url")
   coverUrl                  String         @map("cover_url")
   bookingHorizonDays        Int            @default(30) @map("booking_horizon_days")
@@ -216,7 +219,7 @@ model Business {
   category                  Category       @relation(fields: [categoryId], references: [id])
   province                  Province       @relation(fields: [provinceId], references: [id])
   city                      City           @relation(fields: [cityId], references: [id])
-  neighborhood              Neighborhood   @relation(fields: [neighborhoodId], references: [id])
+  neighborhood              Neighborhood?  @relation(fields: [neighborhoodId], references: [id])
   gallery                   BusinessGalleryImage[]
   amenities                 BusinessAmenity[]
   services                  Service[]
@@ -232,6 +235,7 @@ model Business {
   @@index([cityId, status, mode])
   @@index([cityId, status, rating, reviewCount, id])
   @@index([cityId, status, neighborhoodId])
+  @@index([searchText])
   @@map("businesses")
 }
 

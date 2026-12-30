@@ -4,8 +4,10 @@ import { readAdminCategories, readAdminLocations } from "@/mocks/adminStore";
 import { listBusinessDetails } from "@/mocks/businessDirectory";
 import { readCustomBusinesses } from "@/mocks/businessStore";
 import { readBusinessMode } from "@/mocks/modeStore";
-import { sortByDistance } from "@/lib/distance";
-import { projectBusinessSummaryPrivacy } from "@/lib/businessPrivacy";
+import { sortByPublicDistance } from "@/lib/distance";
+import { projectBusinessSummaryPrivacy, withPublicMapPoint } from "@/lib/businessPrivacy";
+import { DISCOVERY_MAX_PAGE_SIZE, DISCOVERY_PAGE_SIZE } from "@/lib/discoveryLimits";
+import { normalizePersianSearch, searchDocument } from "@/lib/persianSearch";
 import { isBusinessVisible } from "@/lib/businessStatus";
 import { categoriesForDiscovery, normalizeCategory } from "@/lib/categoryPresentation";
 import type { BusinessMode, BusinessSummary, Category, DiscoveryFilters, DiscoveryResult, HomeData, Neighborhood } from "@/types/models";
@@ -116,13 +118,13 @@ export const mockDiscoveryService = {
         lat: detail.lat,
         lng: detail.lng,
       }));
-    const demoSource = filters.limit == null ? [] : paginatedCohort(
+    const demoSource = filters.offset == null ? [] : paginatedCohort(
       filters.cityId,
       categories,
       locations.neighborhoods.filter((item) => item.cityId === filters.cityId && item.active !== false),
     );
     const source = [...seedSource, ...demoSource, ...generatedSource, ...customSource];
-    const query = filters.query?.trim().toLocaleLowerCase("fa") ?? "";
+    const query = filters.query ? normalizePersianSearch(filters.query) : "";
     const mode = filters.mode ?? (filters.onlineBooking ? "booking" : undefined);
     let businesses = source
       .filter((item) => isBusinessVisible(details.find((detail) => detail.id === item.id) ?? { status: undefined }))
@@ -137,16 +139,20 @@ export const mockDiscoveryService = {
       .filter((item) => !filters.open || item.isOpen === true)
       .filter((item) => !filters.amenities?.length
         || filters.amenities.every((key) => item.amenities?.includes(key) === true))
-      .filter((item) => !query || `${item.name} ${item.serviceNames.join(" ")}`.toLocaleLowerCase("fa").includes(query));
+      .filter((item) => !query || searchDocument(item.name, item.serviceNames).includes(query))
+      .map(withPublicMapPoint);
     if (filters.sort === "distance" && filters.lat != null && filters.lng != null) {
-      businesses = sortByDistance(businesses, { lat: filters.lat, lng: filters.lng });
+      businesses = sortByPublicDistance(businesses, { lat: filters.lat, lng: filters.lng });
     } else {
       businesses.sort((a, b) => b.rating - a.rating || (b.reviewCount ?? 0) - (a.reviewCount ?? 0));
     }
     const total = businesses.length;
     const offset = Math.max(0, Math.floor(filters.offset ?? 0));
-    const limit = filters.limit == null ? undefined : Math.max(1, Math.floor(filters.limit));
-    const page = limit == null ? businesses : businesses.slice(offset, offset + limit);
+    const limit = Math.min(
+      Math.max(1, Math.floor(filters.limit ?? DISCOVERY_PAGE_SIZE)),
+      DISCOVERY_MAX_PAGE_SIZE,
+    );
+    const page = businesses.slice(offset, offset + limit);
     const allCategory = (home as HomeData).categories.find((item) => item.id === "all");
     return {
       categories: categoriesForDiscovery([
@@ -157,7 +163,10 @@ export const mockDiscoveryService = {
         item.cityId === filters.cityId && item.active !== false),
       // Sort with the internal coordinates first, then return only public summary fields.
       businesses: page.map(projectBusinessSummaryPrivacy),
-      ...(limit == null ? {} : { total, offset, limit, hasMore: offset + page.length < total }),
+      total,
+      offset,
+      limit,
+      hasMore: offset + page.length < total,
     };
   },
 };

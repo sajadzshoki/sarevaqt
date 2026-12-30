@@ -93,9 +93,9 @@ export type OnboardingRole = "customer" | "business";
 
 export interface DiscoveryFilters {
   cityId: string;
-  /** Optional zero-based page offset; omitted means the legacy full result. */
+  /** Optional zero-based page offset; omitted means the first page. */
   offset?: number;
-  /** Optional page size; omitted means the legacy full result. */
+  /** Optional page size; omitted means the default page size. */
   limit?: number;
   neighborhoodId?: string;
   query?: string;

@@ -74,6 +74,17 @@ describe("business contact privacy", () => {
     expect(projected.contactVisibility).toBe("full");
     expect(projected.phone).toBe(showcase.phone);
     expect(projected.addressText).toBe(showcase.addressText);
+    expect(projected).not.toHaveProperty("ownerId");
+    expect(projected).not.toHaveProperty("status");
+    expect(projected).not.toHaveProperty("referralCode");
+  });
+
+  it("keeps ownerId, status and referralCode for the owner", () => {
+    const owned = { ...detail, status: "approved" as const, referralCode: "ABCDE" };
+    const projected = projectBusinessPrivacy(owned, session({ role: "business", userId: "owner-1" }), []);
+    expect(projected.ownerId).toBe("owner-1");
+    expect(projected.status).toBe("approved");
+    expect(projected.referralCode).toBe("ABCDE");
   });
 
   it("retains full visibility for owner, staff and admin", () => {

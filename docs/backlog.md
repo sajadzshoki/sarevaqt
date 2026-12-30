@@ -27,7 +27,8 @@ acceptance criteria; no unchecked item is silently closed.
    booking/finance persistence, and atomic slot/payment checks are implemented and tested server-side.
    Client-only projection is insufficient. B1 added the server skeleton, health check, and shared HTTP
    client. B2 added auth, sessions, OTP limits and `/me`. B3a enforces public catalog privacy and
-   hides unapproved businesses. Remaining domain enforcement continues in B3b/B4.
+   hides unapproved businesses, uses approximate booking-mode distance, and omits unused public
+   fields. Remaining domain enforcement continues in B3b/B4.
 6. **Real payment, refund, and settlement flow.**
    Acceptance: approved gateway/provider, server-side transaction/reconciliation, deposit-only refunds,
    proportional commission reversal, official receipt/history requirements, and financial-owner review are

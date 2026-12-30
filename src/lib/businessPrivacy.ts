@@ -22,12 +22,20 @@ function locationHash(value: string): number {
  * A stable, deliberately coarse position for a public map. It is based only on
  * city and neighborhood, never on the business's exact coordinates or pin.
  */
+export function withPublicMapPoint<T extends Pick<BusinessSummary, "cityId" | "neighborhoodId">>(
+  summary: T,
+): T & Pick<BusinessSummary, "mapLat" | "mapLng"> {
+  return { ...summary, ...(approximateBusinessPosition(summary) ?? {}) };
+}
+
 export function approximateBusinessPosition(
   summary: Pick<BusinessSummary, "cityId" | "neighborhoodId">,
 ): Pick<BusinessSummary, "mapLat" | "mapLng"> | null {
   const center = summary.cityId ? approximateCityCenters[summary.cityId] : undefined;
-  if (!center || !summary.neighborhoodId) return null;
-  const hash = locationHash(`${summary.cityId}:${summary.neighborhoodId}`);
+  if (!center) return null;
+  const hash = locationHash(
+    summary.neighborhoodId ? `${summary.cityId}:${summary.neighborhoodId}` : (summary.cityId ?? ""),
+  );
   const latOffset = ((hash % 2001) - 1000) / 10000;
   const lngOffset = (((hash >>> 11) % 2001) - 1000) / 10000;
   return {
@@ -100,11 +108,22 @@ export function projectBusinessPrivacy(
   session: Session,
   bookings: readonly ModeBooking[],
 ): BusinessDetail {
-  const mayViewDocuments = businessAccess(detail, session).owner;
+  const access = businessAccess(detail, session);
+  const admin = session.role === "admin" && Boolean(session.userId);
+  const privileged = access.allowed || admin;
+  const mayViewDocuments = access.owner;
+  const stripInternal = (payload: BusinessDetail): BusinessDetail => {
+    if (privileged) return payload;
+    const next = { ...payload };
+    delete next.ownerId;
+    delete next.status;
+    delete next.referralCode;
+    return next;
+  };
   if (canViewBusinessContact(detail, session, bookings)) {
     const full: BusinessDetail = { ...detail, contactVisibility: "full" };
     if (!mayViewDocuments) delete full.documents;
-    return full;
+    return stripInternal(full);
   }
   const projected: BusinessDetail = { ...detail, contactVisibility: "public" };
   delete projected.phone;
@@ -115,5 +134,5 @@ export function projectBusinessPrivacy(
   delete projected.documents;
   // `address` is the public city/neighborhood label in the business contract;
   // exact street data lives only in addressText and is removed above.
-  return projected;
+  return stripInternal(projected);
 }

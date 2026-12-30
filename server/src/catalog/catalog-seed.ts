@@ -4,17 +4,10 @@ import { fileURLToPath } from "node:url";
 import type { BusinessMode, BusinessStatus, DepositKind, PaymentMode, Prisma } from "@prisma/client";
 import { loadEnv } from "../env.js";
 import type { PrismaService } from "../prisma.service.js";
+import { approximateBusinessPosition } from "./privacy.js";
+import { searchDocument } from "./persian-search.js";
 import { deterministicReferralCode } from "./referral.js";
-
-interface MockCategory {
-  id: string;
-  name: string;
-  icon: string;
-  imageUrl?: string;
-  sortOrder?: number;
-  showOnHome?: boolean;
-  tone?: string;
-}
+import { seedReferenceData } from "./reference-seed.js";
 
 interface MockService {
   id: string;
@@ -239,6 +232,10 @@ async function upsertBusiness(prisma: PrismaService, business: SeedBusiness, tak
   const referralCode = deterministicReferralCode(`business:${business.id}`, taken);
   taken.add(referralCode);
   const status = business.status ?? "approved";
+  const approximate = approximateBusinessPosition({
+    cityId: business.cityId,
+    neighborhoodId: business.neighborhoodId,
+  });
   const data: Prisma.BusinessUncheckedCreateInput = {
     id: business.id,
     ownerId: business.ownerId,
@@ -257,6 +254,9 @@ async function upsertBusiness(prisma: PrismaService, business: SeedBusiness, tak
     neighborhoodId: business.neighborhoodId,
     lat: business.lat ?? null,
     lng: business.lng ?? null,
+    mapLat: approximate?.mapLat ?? null,
+    mapLng: approximate?.mapLng ?? null,
+    searchText: searchDocument(business.name, business.services.map((service) => service.name)),
     logoUrl: business.logoUrl ?? null,
     coverUrl: business.gallery.coverUrl,
     bookingHorizonDays: business.bookingHorizonDays ?? 30,
@@ -288,6 +288,9 @@ async function upsertBusiness(prisma: PrismaService, business: SeedBusiness, tak
       neighborhoodId: data.neighborhoodId,
       lat: data.lat,
       lng: data.lng,
+      mapLat: data.mapLat,
+      mapLng: data.mapLng,
+      searchText: data.searchText,
       logoUrl: data.logoUrl,
       coverUrl: data.coverUrl,
       rating: data.rating,
@@ -349,37 +352,12 @@ async function upsertBusiness(prisma: PrismaService, business: SeedBusiness, tak
 }
 
 export async function seedCatalog(prisma: PrismaService): Promise<void> {
+  await seedReferenceData(prisma);
   if (!loadEnv().seedDevUsers) return;
 
   const home = readJson<{
-    categories: MockCategory[];
     promotion: { id: string; discountPercent: number; subtitle: string; imageUrl: string };
   }>("home.json");
-
-  for (const category of home.categories.filter((item) => item.id !== "all")) {
-    await prisma.category.upsert({
-      where: { id: category.id },
-      update: {
-        name: category.name,
-        icon: category.icon,
-        imageUrl: category.imageUrl ?? null,
-        tone: category.tone ?? null,
-        active: true,
-        sortOrder: category.sortOrder ?? 0,
-        showOnHome: category.showOnHome !== false,
-      },
-      create: {
-        id: category.id,
-        name: category.name,
-        icon: category.icon,
-        imageUrl: category.imageUrl ?? null,
-        tone: category.tone ?? null,
-        active: true,
-        sortOrder: category.sortOrder ?? 0,
-        showOnHome: category.showOnHome !== false,
-      },
-    });
-  }
 
   await prisma.homeBanner.upsert({
     where: { id: home.promotion.id },

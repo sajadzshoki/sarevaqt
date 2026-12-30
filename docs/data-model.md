@@ -73,7 +73,9 @@ Notification: Event definition → message template → recipient resolver → a
   `contactVisibility` tells the UI which projection it received (D63). The API server must apply the
   same rule rather than relying on the client projection.
 - `User.lat`/`lng` are retained for optional browser geolocation and a future business-onboarding map
-  picker; no map picker is required in Phase 3. City is required and neighborhood is optional.
+  picker; no map picker is required in Phase 3. City is required. Neighborhood is required only when
+  the selected city has active neighborhoods (D161); city selection may still leave it empty until
+  the profile location form is saved.
 - `Review.bookingId` is required for booking-mode reviews. A business can manually add a customer by
   phone (BIZ-20); that customer can review with `source: manual_customer` and no booking. Phase 5(b)
   implements the owner/admin customer-management routes; the Phase 3 profile list remains read-only.
@@ -84,7 +86,8 @@ Notification: Event definition → message template → recipient resolver → a
 `categoryId`, `mode` (with legacy `onlineBooking` compatibility), `minRating`, `minReviews`,
 `verified`, `open`, `amenities` and `sort`. `lat`/`lng` are optional user-origin coordinates used
 only for distance sorting; they are not business contact fields. Services calculate distance before
-projecting summaries: booking-mode business coordinates and extra contact fields are omitted, while
+projecting summaries: booking-mode distance uses the approximate neighborhood point, exact
+coordinates and extra contact fields are omitted, while
 showcase summaries retain their existing payload. The URL uses `q`, `neighborhood`,
 `category`, `mode` (or legacy `online`), `minRating`, `minReviews`, `verified`, `open`, `amenities`
 and `sort`; `cityId` remains the scope. Paginated responses may also include `total`, `offset`, `limit`,

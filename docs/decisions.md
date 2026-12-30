@@ -871,6 +871,20 @@ status; historical decisions are not proof that a release gate passed.
   increments the attempt counter before the code is compared. `PATCH /me` validates type and
   length: name 80, city/neighborhood id 64, address 500, avatar 200000, lat/lng finite and in range.
 
+## 2026-12-30 — B3a review fixes (D161)
+
+- **D161 — B3a review: public distance, bounded lists, reference seed, Persian search, import CLI.**
+  Booking-mode public distance and distance sort use the approximate neighborhood point, never exact
+  coordinates. `/home` nearby is capped at 15. Discovery clients always send a page limit and never
+  loop all pages. Production runs an idempotent reference seed of the current mock provinces, cities,
+  neighborhoods and categories; demo businesses stay behind `SEED_DEV_USERS=1`. Search normalizes
+  Yeh/Kaf, ZWNJ and digits on stored and query text, with a `search_text` column and `pg_trgm` index.
+  Public business detail omits `ownerId`, `status` and `referralCode`; privileged viewers still receive
+  them. Neighborhood is required only when the selected city has active neighborhoods. ADM-3a CLI
+  imports JSON/XLSX with dry-run, row errors, all-or-nothing apply, and no deletes. Until the owner
+  provides files, nationwide Iranian locations are not invented. `exceljs` reads/writes XLSX templates.
+  ADM-3b admin upload stays in B3b.
+
 ## 2026-12-30 — B3a catalog reads (D160)
 
 - **D160 — B3a is the catalog read side.** `backend/b3a-catalog` adds locations, categories,

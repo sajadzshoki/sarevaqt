@@ -17,7 +17,7 @@ export interface SummarySource {
   reviewCount: number;
   distanceKm: number;
   categoryId: string;
-  neighborhoodId: string;
+  neighborhoodId: string | null;
   cityId: string;
   mode: "booking" | "showcase";
   isVerified: boolean;
@@ -39,7 +39,7 @@ export interface PublicSummary {
   distanceKm: number;
   isFavorite: boolean;
   categoryId: string;
-  neighborhoodId: string;
+  neighborhoodId?: string;
   cityId: string;
   mapLat?: number;
   mapLng?: number;
@@ -73,7 +73,7 @@ export interface DetailSource {
   mode: "booking" | "showcase";
   provinceId: string;
   cityId: string;
-  neighborhoodId: string;
+  neighborhoodId: string | null;
   status: "pending" | "approved" | "rejected" | "suspended";
   bookingHorizonDays: number;
   phone: string;
@@ -93,12 +93,28 @@ function locationHash(value: string): number {
   return hash >>> 0;
 }
 
+export function publicDistanceCoordinates(row: {
+  mode: "booking" | "showcase";
+  lat?: number | null;
+  lng?: number | null;
+  cityId: string;
+  neighborhoodId: string | null;
+}): { lat: number; lng: number } | null {
+  if (row.mode === "showcase" && row.lat != null && row.lng != null) {
+    return { lat: row.lat, lng: row.lng };
+  }
+  const approximate = approximateBusinessPosition(row);
+  return approximate ? { lat: approximate.mapLat, lng: approximate.mapLng } : null;
+}
+
 export function approximateBusinessPosition(
   summary: Pick<SummarySource, "cityId" | "neighborhoodId">,
 ): { mapLat: number; mapLng: number } | null {
   const center = summary.cityId ? approximateCityCenters[summary.cityId] : undefined;
-  if (!center || !summary.neighborhoodId) return null;
-  const hash = locationHash(`${summary.cityId}:${summary.neighborhoodId}`);
+  if (!center) return null;
+  const hash = locationHash(
+    summary.neighborhoodId ? `${summary.cityId}:${summary.neighborhoodId}` : summary.cityId,
+  );
   const latOffset = ((hash % 2001) - 1000) / 10000;
   const lngOffset = (((hash >>> 11) % 2001) - 1000) / 10000;
   return {
@@ -119,7 +135,7 @@ export function projectBusinessSummaryPrivacy(summary: SummarySource): PublicSum
     distanceKm: summary.distanceKm,
     isFavorite: false,
     categoryId: summary.categoryId,
-    neighborhoodId: summary.neighborhoodId,
+    ...(summary.neighborhoodId ? { neighborhoodId: summary.neighborhoodId } : {}),
     cityId: summary.cityId,
     ...(approximate ?? {}),
     mode: summary.mode,
@@ -139,8 +155,7 @@ export function projectBusinessSummaryPrivacy(summary: SummarySource): PublicSum
   return base;
 }
 
-export function canViewBusinessContact(detail: DetailSource, session: SessionView): boolean {
-  if (detail.mode === "showcase") return true;
+export function isPrivilegedBusinessViewer(detail: DetailSource, session: SessionView): boolean {
   const admin = session.role === "admin" && Boolean(session.userId);
   const owner = session.role === "business"
     && Boolean(session.userId)
@@ -148,7 +163,12 @@ export function canViewBusinessContact(detail: DetailSource, session: SessionVie
   const staff = session.role === "staff"
     && Boolean(session.userId)
     && session.businessId === detail.id;
-  if (admin || owner || staff) return true;
+  return admin || owner || staff;
+}
+
+export function canViewBusinessContact(detail: DetailSource, session: SessionView): boolean {
+  if (detail.mode === "showcase") return true;
+  if (isPrivilegedBusinessViewer(detail, session)) return true;
   // Confirmed/completed bookings land in B4; until then booking-mode contact stays public.
   return false;
 }
@@ -176,15 +196,17 @@ export function projectBusinessDetail(
     services: detail.services,
     amenities: detail.amenities,
     mode: detail.mode,
-    ownerId: detail.ownerId,
     provinceId: detail.provinceId,
     cityId: detail.cityId,
-    neighborhoodId: detail.neighborhoodId,
-    status: detail.status,
+    ...(detail.neighborhoodId ? { neighborhoodId: detail.neighborhoodId } : {}),
     bookingHorizonDays: detail.bookingHorizonDays,
-    referralCode: detail.referralCode,
     serverTime: new Date().toISOString(),
   };
+  if (isPrivilegedBusinessViewer(detail, session)) {
+    payload.ownerId = detail.ownerId;
+    payload.status = detail.status;
+    payload.referralCode = detail.referralCode;
+  }
   if (full) {
     if (detail.phone) payload.phone = detail.phone;
     if (detail.addressText) payload.addressText = detail.addressText;

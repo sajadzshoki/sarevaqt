@@ -74,7 +74,7 @@ describe("API discovery filter contract", () => {
       lat: "35.7",
       lng: "51.4",
       offset: "0",
-      limit: "50",
+      limit: "15",
     });
   });
 
@@ -104,7 +104,7 @@ describe("API discovery filter contract", () => {
     const url = new URL(request, "http://localhost");
     expect(url.searchParams.get("onlineBooking")).toBe("true");
     expect(url.searchParams.get("offset")).toBe("0");
-    expect(url.searchParams.get("limit")).toBe("50");
+    expect(url.searchParams.get("limit")).toBe("15");
     expect(url.searchParams.has("query")).toBe(false);
     expect(url.searchParams.has("amenities")).toBe(false);
   });

@@ -7,7 +7,8 @@ PostgreSQL design for the Sar Vaght API. Product money, refund, permission and p
 This is the target schema. B1 applied `btree_gist` and `schema_meta`. B2 applied `users`,
 `sessions`, `otp_challenges` and `admin_accounts`. B3a applied locations, categories,
 businesses, gallery, amenities, services and `home_banner`, and added FKs from
-`users.city_id` / `neighborhood_id` / `business_id`. Documents, staff, schedules, founding
+`users.city_id` / `neighborhood_id` / `business_id`. The B3a review migration made
+`businesses.neighborhood_id` optional and added `map_lat`/`map_lng`/`search_text`. Documents, staff, schedules, founding
 and later domain tables land with their phases. Mock `localStorage` is not this schema.
 
 ## Conventions
@@ -24,6 +25,7 @@ and later domain tables land with their phases. Mock `localStorage` is not this 
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS btree_gist;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 ```
 
 ## Enums
@@ -122,7 +124,8 @@ Legacy business statuses `active` / `inactive` are accepted only at an import bo
 - `id` PK, `owner_id` FK → `users` NOT NULL
 - `name`, `category_id` FK → `categories`, `mode`, `status`
 - `phone`, `about`, `address` (city/neighborhood label), `address_text`, `map_pin`
-- `province_id`, `city_id`, `neighborhood_id` FKs
+- `province_id`, `city_id` FKs; `neighborhood_id` FK NULL — required only when the city has active neighborhoods
+- `map_lat`, `map_lng` public approximate point; `search_text` normalized name and service names
 - `lat`, `lng`, `logo_url`, `cover_url`
 - `booking_horizon_days` NOT NULL DEFAULT 30 CHECK (1–365)
 - `commission_rate_override` NULL
@@ -135,7 +138,8 @@ Legacy business statuses `active` / `inactive` are accepted only at an import bo
 - `created_at`, `updated_at`
 - UNIQUE (`owner_id`) — one business per owner in the current product
 - Indexes: `city_id`, `neighborhood_id`, `category_id`, `status`, `mode`, `owner_id`,
-  `(city_id, status, mode)`, `(city_id, status, rating, review_count, id)`
+  `(city_id, status, mode)`, `(city_id, status, rating, review_count, id)`, `search_text`,
+  GIN `search_text gin_trgm_ops`
 
 **`business_gallery_images`**
 - `id` PK, `business_id` FK, `url` NOT NULL, `sort_order` NOT NULL

@@ -106,9 +106,9 @@ Paths below include the `/api` prefix the clients use.
 
 | Client | Method |
 |---|---|
-| `getHome` | `GET /api/home?cityId&lat?&lng?` — client re-applies D63 summary privacy |
-| `search` | `GET /api/discovery?...` — client re-applies privacy; mock paginates only when `limit` is set |
-| `getBusinessDetail` | `GET /api/businesses/:id` — 404 → `null`. Client loads `/me` and `/bookings?mine=true` to project privacy |
+| `getHome` | `GET /api/home?cityId&lat?&lng?` — nearby capped at 15; booking-mode distance uses the approximate point |
+| `search` | `GET /api/discovery?...` — always paginated (default 15, max 50); client never loops all pages; Persian query is normalized |
+| `getBusinessDetail` | `GET /api/businesses/:id` — 404 → `null`. Public payloads omit `ownerId`, `status` and `referralCode`. Client loads `/me` and `/bookings?mine=true` to project privacy |
 | locations | `GET /api/locations/provinces\|cities\|neighborhoods?cityId=` |
 | favorites | `GET /api/me/favorites`, `POST /api/me/favorites/:businessId` (toggle) |
 

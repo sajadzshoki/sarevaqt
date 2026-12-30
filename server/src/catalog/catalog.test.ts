@@ -7,6 +7,9 @@ import { ApiExceptionFilter } from "../api-exception.filter.js";
 import { seedDevUsers } from "../auth/dev-seed.js";
 import { PrismaService } from "../prisma.service.js";
 import { seedCatalog } from "./catalog-seed.js";
+import { approximateBusinessPosition } from "./privacy.js";
+import { seedReferenceData } from "./reference-seed.js";
+import { haversineKm } from "./distance.js";
 
 describe("B3a catalog reads", () => {
   let app: INestApplication;
@@ -101,6 +104,9 @@ describe("B3a catalog reads", () => {
     expect(detail.body).not.toHaveProperty("lng");
     expect(detail.body.address).toBe("تهران، میدان انقلاب");
     expect(detail.body.services.length).toBeGreaterThan(0);
+    expect(detail.body).not.toHaveProperty("ownerId");
+    expect(detail.body).not.toHaveProperty("status");
+    expect(detail.body).not.toHaveProperty("referralCode");
 
     const reviews = await request(app.getHttpServer()).get("/api/businesses/aria-beauty/reviews");
     expect(reviews.status).toBe(200);
@@ -182,5 +188,45 @@ describe("B3a catalog reads", () => {
     ]);
     expect(cities.body.map((item: { id: string }) => item.id).sort()).toEqual(["isfahan", "shiraz", "tehran"]);
     expect(neighborhoods.body.some((item: { id: string }) => item.id === "vanak")).toBe(true);
+  });
+
+  it("computes public booking distance from the approximate neighborhood point", async () => {
+    const aria = await prisma.business.findUnique({ where: { id: "aria-beauty" } });
+    expect(aria?.lat).toBe(35.7001);
+    const approx = approximateBusinessPosition({ cityId: "tehran", neighborhoodId: "shariati" });
+    expect(approx).toBeTruthy();
+    const origin = { lat: 35.7001, lng: 51.4001 };
+    const expected = Number(haversineKm(origin.lat, origin.lng, approx!.mapLat, approx!.mapLng).toFixed(1));
+    const exact = Number(haversineKm(origin.lat, origin.lng, aria!.lat!, aria!.lng!).toFixed(1));
+    expect(expected).not.toBe(exact);
+
+    const discovery = await request(app.getHttpServer())
+      .get(`/api/discovery?cityId=tehran&sort=distance&lat=${origin.lat}&lng=${origin.lng}&limit=50`);
+    const row = discovery.body.businesses.find((item: { id: string }) => item.id === "aria-beauty");
+    expect(row.distanceKm).toBe(expected);
+
+    const home = await request(app.getHttpServer())
+      .get(`/api/home?cityId=tehran&lat=${origin.lat}&lng=${origin.lng}`);
+    expect(home.body.nearbyBusinesses.length).toBeLessThanOrEqual(15);
+    const nearby = home.body.nearbyBusinesses.find((item: { id: string }) => item.id === "aria-beauty");
+    if (nearby) expect(nearby.distanceKm).toBe(expected);
+  });
+
+  it("normalizes Persian search text and matches Yeh/Kaf variants", async () => {
+    const persian = await request(app.getHttpServer())
+      .get(`/api/discovery?cityId=tehran&query=${encodeURIComponent("سالن زیبایی")}&limit=15`);
+    const arabic = await request(app.getHttpServer())
+      .get(`/api/discovery?cityId=tehran&query=${encodeURIComponent("سالن زيبايي")}&limit=15`);
+    expect(persian.body.businesses.some((item: { id: string }) => item.id === "aria-beauty")).toBe(true);
+    expect(arabic.body.businesses.map((item: { id: string }) => item.id))
+      .toEqual(persian.body.businesses.map((item: { id: string }) => item.id));
+  });
+
+  it("re-runs the production reference seed without duplicating rows", async () => {
+    const before = await prisma.province.count();
+    await seedReferenceData(prisma);
+    await seedReferenceData(prisma);
+    expect(await prisma.province.count()).toBe(before);
+    expect(await prisma.category.count()).toBeGreaterThan(0);
   });
 });

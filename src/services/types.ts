@@ -113,7 +113,7 @@ export interface CreateBusinessInput {
   phone: string;
   provinceId: string;
   cityId: string;
-  neighborhoodId: string;
+  neighborhoodId?: string;
   mapPin: string;
   addressText?: string;
   about?: string;

@@ -118,7 +118,8 @@ export function BusinessFormDrawer({ open, onOpenChange, business, owners, categ
       if (!values.category) errors.category = t("admin.businessForm.categoryRequired");
       if (!business && !values.ownerId) errors.ownerId = t("admin.businessForm.ownerRequired");
       if (!values.address.trim()) errors.address = t("admin.businessForm.addressRequired");
-      if (!values.provinceId || !values.cityId || !values.neighborhoodId) errors.neighborhoodId = t("admin.businessForm.locationIncomplete");
+      const cityHasNeighborhoods = locations.neighborhoods.some((item) => item.cityId === values.cityId && item.active !== false);
+      if (!values.provinceId || !values.cityId || (cityHasNeighborhoods && !values.neighborhoodId)) errors.neighborhoodId = t("admin.businessForm.locationIncomplete");
       if (values.lat === "" || values.lng === "" || !Number.isFinite(Number(values.lat)) || !Number.isFinite(Number(values.lng))) errors.lat = t("admin.businessForm.geoInvalid");
       if (values.status === "rejected" && !values.rejectionReason.trim()) errors.rejectionReason = t("admin.businesses.rejectionReasonRequired");
       if (values.commissionRate && (Number(values.commissionRate) < 0 || Number(values.commissionRate) > 100)) errors.commissionRate = t("admin.businessForm.commissionRange");
@@ -161,7 +162,7 @@ export function BusinessFormDrawer({ open, onOpenChange, business, owners, categ
     <div className="md:col-span-2"><AdminTextInput label={t("admin.businesses.about")} value={values.about} onChange={(about) => patch({ about })} /></div>
     <AdminSearchableSelect label={t("admin.locations.province")} value={values.provinceId} options={locations.provinces.filter((item) => item.active !== false).map((item) => ({ value: item.id, label: item.name }))} onChange={(provinceId) => { const city = locations.cities.find((item) => item.provinceId === provinceId); patch({ provinceId, cityId: city?.id ?? "", neighborhoodId: "" }); }} />
     <AdminSearchableSelect label={t("admin.locations.city")} value={values.cityId} options={locations.cities.filter((item) => item.provinceId === values.provinceId).map((item) => ({ value: item.id, label: item.name }))} onChange={(cityId) => patch({ cityId, neighborhoodId: "" })} />
-    <AdminSearchableSelect label={t("admin.locations.neighborhood")} value={values.neighborhoodId} options={locations.neighborhoods.filter((item) => item.cityId === values.cityId).map((item) => ({ value: item.id, label: item.name }))} onChange={(neighborhoodId) => patch({ neighborhoodId })} error={errors.neighborhoodId} />
+    {locations.neighborhoods.some((item) => item.cityId === values.cityId && item.active !== false) ? <AdminSearchableSelect label={t("admin.locations.neighborhood")} value={values.neighborhoodId} options={locations.neighborhoods.filter((item) => item.cityId === values.cityId && item.active !== false).map((item) => ({ value: item.id, label: item.name }))} onChange={(neighborhoodId) => patch({ neighborhoodId })} error={errors.neighborhoodId} /> : null}
     <div className="grid grid-cols-2 gap-3"><AdminTextInput label={t("admin.businessForm.latitudeLabel")} value={values.lat} onChange={(lat) => patch({ lat })} dir="ltr" error={errors.lat} /><AdminTextInput label={t("admin.businessForm.longitudeLabel")} value={values.lng} onChange={(lng) => patch({ lng })} dir="ltr" /></div>
     <div className="md:col-span-2"><BusinessLogoInput value={values.logoUrl} onChange={(logoUrl) => patch({ logoUrl })} className="rounded-lg border border-border p-3" /></div>
     <div className="md:col-span-2"><AdminImageUpload label={t("admin.businessForm.coverImageLabel")} value={values.coverUrl} onChange={(coverUrl) => patch({ coverUrl })} /></div>
