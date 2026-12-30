@@ -1,12 +1,12 @@
 # Handoff — Sar Vaght
 
-Updated 2026-12-30 (B2 auth on `stage` after owner-requested merge). This is the
+Updated 2026-12-30 (B3a catalog reads on `backend/b3a-catalog`). This is the
 current handoff; older reports/screenshots are historical unless revalidated here.
 
 ## Current revision
 
-- Branch: `stage` includes B2 (`772f7d6`, fast-forward from `backend/b2-auth`).
-  `master` stays unchanged. B3 has not started.
+- Branch: `backend/b3a-catalog` from `stage`. `stage` still includes B2.
+  `master` stays unchanged. B3a is catalog reads only; B3b has not started.
 - `artifacts/` screenshots/logs are local verification files, not app assets. Superseded 2026-12-24
   sections are archived in [docs/archive/handoff-2026-12-24.md](archive/handoff-2026-12-24.md).
 
@@ -14,8 +14,8 @@ current handoff; older reports/screenshots are historical unless revalidated her
 
 Persian RTL appointment booking for customers, owners, staff, admins; mobile-first customer app, separate desktop admin; light/dark, Jalali dates, mock persistence, typed API clients.
 Stack: React 19, TypeScript strict, Vite 7, Tailwind CSS 4, React Router 7, Radix UI, Tabler icons, Capacitor 8, Vitest, ESLint. No Nuxt/Vue in this repo (D1).
-B1/B2 server lives in `server/` (NestJS, Prisma 6, PostgreSQL 16, Redis 7). Auth, sessions and
-`GET/PATCH /me` are in B2. Catalog and booking endpoints start in B3.
+B1–B3a server lives in `server/` (NestJS, Prisma 6, PostgreSQL 16, Redis 7). Auth, sessions and
+`GET/PATCH /me` are in B2. B3a adds catalog reads. Booking endpoints start in B4.
 B0 design docs: [backend-rules.md](backend-rules.md), [backend/schema.md](backend/schema.md), [backend/api.md](backend/api.md).
 
 ## Run, test, build, and deploy
@@ -57,10 +57,11 @@ production, real SMS, or store reviewer accounts.
 
 - `tsc --noEmit` PASS (frontend); server `npx tsc -p tsconfig.json --noEmit` PASS; `vitest run` PASS (51 files, 236 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- `npm run test:server` PASS (4 files, 33 tests). D159 hardening and the last B2 fixes are covered by those tests. Live health/CORS from the earlier B2 run were not re-clicked in the browser after this hardening.
+- `npm run test:server` PASS (5 files, 39 tests), including B3a pagination, city filter, privacy, hidden businesses and list query counts.
 - Mock browser: OTP login `09120000001` / `1234` opened the customer profile.
 - Mock browser after UI restore: customer appointments date+category share one row; exact-day calendar opens as a centred modal and filters the list. Owner home shows glass quick-access cards; services card opens `/business/aria-beauty/manage/services`. Staff home header is the business name, has no schedule shortcut card, and schedule remains on the staff bottom nav. Light and dark bottom nav use the restored glass face without the old halo.
 - `dev:api` browser: OTP login set an HttpOnly `sid` cookie, profile showed the server user, a reload kept the session, name save persisted, logout returned to login. B2 `dev:api` flows were not re-clicked after this UI restore.
+- B3a `dev:api` browser: home and Tehran search loaded seeded businesses; Aria detail hid phone; Sport Life kept showcase contact; pending `admin-business-01` showed not-found; Shiraz search listed 12 approved rows; location city/neighborhood lists loaded. Mock home on `:5173` still rendered.
 - Mock/local results only — not real payments, publication, legal, store-account, SMS, or device verification. Full 19-item browser re-acceptance: backlog P0.2.
 
 ## Known bugs, unverified areas, and open decisions
@@ -68,9 +69,9 @@ production, real SMS, or store reviewer accounts.
 - Favorites equal 112px card-photo measurement (360/390/470px) still unverified (Home/Search verified).
 - API/Myket/Bazaar artifact and credential scans not rerun for this handoff; only the mock preview build passed.
 - Literal black header color not implemented (current `#15113A` text token, not `#000000`). See OQ-25.
-- Not done: catalog/booking/payment APIs, remaining authorization (OQ-23), payments/refunds/settlement, push/FCM, physical-device verification, store publication, legal deployment/account lifecycle. OQ-17 package contents undecided; OQ-10/OQ-11 push/device open. B3 waits for owner approval of B2.
+- Not done: B3b catalog writes/approval/uploads, booking/payment APIs, remaining authorization (OQ-23), payments/refunds/settlement, push/FCM, physical-device verification, store publication, legal deployment/account lifecycle. OQ-17 package contents undecided; OQ-10/OQ-11 push/device open.
 - Web session is an HttpOnly cookie with CSRF. Production web and API are same-origin with `SameSite=Lax` (D159). Android token storage is implemented; physical-device login was not verified. Pay redirect is D150 and lands in B5. See [backend/api.md](backend/api.md).
-- Local `dev:api` home/search/booking still call unimplemented domain routes (B3+). Auth and profile identity/logout are the B2 client scope.
+- Local `dev:api` booking and management still call unimplemented domain routes (B3b/B4+). Home, search, business detail and locations use the B3a catalog reads. Auth and profile identity/logout remain the B2 client scope.
 - Old browser reports/screenshots do not substitute for rerunning checks after future code changes.
 
 ## Product rules that must never be broken

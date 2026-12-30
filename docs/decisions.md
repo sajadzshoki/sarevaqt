@@ -871,6 +871,19 @@ status; historical decisions are not proof that a release gate passed.
   increments the attempt counter before the code is compared. `PATCH /me` validates type and
   length: name 80, city/neighborhood id 64, address 500, avatar 200000, lat/lng finite and in range.
 
+## 2026-12-30 — B3a catalog reads (D160)
+
+- **D160 — B3a is the catalog read side.** `backend/b3a-catalog` adds locations, categories,
+  businesses, services, discovery and home. Discovery, business, category and service lists
+  paginate (default 15, max 50). Location lists stay full arrays so the current clients keep
+  working (D148). Home nearby stays the `HomeData` array, scoped to the requested city.
+  `is_open` and `is_verified` are stored until B4 schedules and B6 reviews. Public payloads
+  use explicit fields and D63/D69 privacy. Unapproved businesses stay hidden. Favorites and
+  unread notifications stay false until B6. Confirmed-booking contact waits for B4. The
+  mock-only `mock-${cityId}-NN` pagination cohort is not stored. Catalog seed runs with
+  `SEED_DEV_USERS=1`. Public `GET /businesses/:id/reviews` returns an empty list until B6
+  so the business page can open. No cache. Writes, approval and uploads stay in B3b.
+
 ## 2026-12-30 — Restored local UI work (D154–D158)
 
 - **D154 — Manage `QuickAccessCard` is glass and 3D, without extra face gradients.** The previous

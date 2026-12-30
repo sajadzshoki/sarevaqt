@@ -73,6 +73,8 @@ describe("API discovery filter contract", () => {
       sort: "distance",
       lat: "35.7",
       lng: "51.4",
+      offset: "0",
+      limit: "50",
     });
   });
 
@@ -101,6 +103,8 @@ describe("API discovery filter contract", () => {
     if (request == null) throw new Error("fetch was not called");
     const url = new URL(request, "http://localhost");
     expect(url.searchParams.get("onlineBooking")).toBe("true");
+    expect(url.searchParams.get("offset")).toBe("0");
+    expect(url.searchParams.get("limit")).toBe("50");
     expect(url.searchParams.has("query")).toBe(false);
     expect(url.searchParams.has("amenities")).toBe(false);
   });

@@ -21,6 +21,28 @@ enum OtpPurpose {
   staff_invite
 }
 
+enum BusinessMode {
+  booking
+  showcase
+}
+
+enum BusinessStatus {
+  pending
+  approved
+  rejected
+  suspended
+}
+
+enum PaymentMode {
+  none
+  deposit
+}
+
+enum DepositKind {
+  percent
+  fixed
+}
+
 /// B1 connectivity marker. Domain tables land with their phases from docs/backend/schema.md.
 model SchemaMeta {
   id        String   @id
@@ -30,29 +52,36 @@ model SchemaMeta {
 }
 
 model User {
-  id             String    @id
-  phone          String    @unique
-  name           String    @default("")
+  id             String        @id
+  phone          String        @unique
+  name           String        @default("")
   role           UserRole
-  cityId         String    @default("tehran") @map("city_id")
-  citySelected   Boolean   @default(false) @map("city_selected")
-  neighborhoodId String?   @map("neighborhood_id")
-  avatarUrl      String?   @map("avatar_url")
-  addressText    String    @default("") @map("address_text")
+  cityId         String        @default("tehran") @map("city_id")
+  citySelected   Boolean       @default(false) @map("city_selected")
+  neighborhoodId String?       @map("neighborhood_id")
+  avatarUrl      String?       @map("avatar_url")
+  addressText    String        @default("") @map("address_text")
   lat            Float?
   lng            Float?
-  passwordHash   String?   @map("password_hash")
-  referralCode   String    @unique @map("referral_code")
-  businessId     String?   @map("business_id")
-  businessMode   String?   @map("business_mode")
-  active         Boolean   @default(true)
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  passwordHash   String?       @map("password_hash")
+  referralCode   String        @unique @map("referral_code")
+  businessId     String?       @map("business_id")
+  businessMode   String?       @map("business_mode")
+  active         Boolean       @default(true)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   sessions       Session[]
   adminAccount   AdminAccount?
+  city           City          @relation(fields: [cityId], references: [id])
+  neighborhood   Neighborhood? @relation(fields: [neighborhoodId], references: [id])
+  ownedBusiness  Business?     @relation("BusinessOwner")
+  approvedBusinesses Business[] @relation("BusinessApprover")
 
   @@index([role])
   @@index([createdAt])
+  @@index([cityId])
+  @@index([neighborhoodId])
+  @@index([businessId])
   @@map("users")
 }
 
@@ -94,4 +123,163 @@ model AdminAccount {
   user        User    @relation(fields: [userId], references: [id])
 
   @@map("admin_accounts")
+}
+
+model Province {
+  id     String  @id
+  name   String
+  active Boolean @default(true)
+  cities City[]
+  businesses Business[]
+
+  @@map("provinces")
+}
+
+model City {
+  id            String         @id
+  provinceId    String         @map("province_id")
+  name          String
+  active        Boolean        @default(true)
+  province      Province       @relation(fields: [provinceId], references: [id])
+  neighborhoods Neighborhood[]
+  users         User[]
+  businesses    Business[]
+
+  @@index([provinceId])
+  @@map("cities")
+}
+
+model Neighborhood {
+  id         String     @id
+  cityId     String     @map("city_id")
+  name       String
+  active     Boolean    @default(true)
+  city       City       @relation(fields: [cityId], references: [id])
+  users      User[]
+  businesses Business[]
+
+  @@index([cityId])
+  @@map("neighborhoods")
+}
+
+model Category {
+  id         String     @id
+  name       String
+  icon       String
+  imageUrl   String?    @map("image_url")
+  tone       String?
+  active     Boolean    @default(true)
+  sortOrder  Int        @default(0) @map("sort_order")
+  showOnHome Boolean    @default(true) @map("show_on_home")
+  businesses Business[]
+
+  @@index([active, sortOrder, id])
+  @@map("categories")
+}
+
+model Business {
+  id                        String         @id
+  ownerId                   String         @unique @map("owner_id")
+  name                      String
+  categoryId                String         @map("category_id")
+  categoryLabel             String         @map("category_label")
+  mode                      BusinessMode
+  status                    BusinessStatus
+  phone                     String         @default("")
+  about                     String         @default("")
+  address                   String         @default("")
+  addressText               String         @default("") @map("address_text")
+  mapPin                    String         @default("") @map("map_pin")
+  provinceId                String         @map("province_id")
+  cityId                    String         @map("city_id")
+  neighborhoodId            String         @map("neighborhood_id")
+  lat                       Float?
+  lng                       Float?
+  logoUrl                   String?        @map("logo_url")
+  coverUrl                  String         @map("cover_url")
+  bookingHorizonDays        Int            @default(30) @map("booking_horizon_days")
+  commissionRateOverride    Decimal?       @map("commission_rate_override") @db.Decimal(5, 2)
+  rating                    Decimal        @default(0) @db.Decimal(3, 2)
+  reviewCount               Int            @default(0) @map("review_count")
+  referralCode              String         @unique @map("referral_code")
+  rejectionReason           String?        @map("rejection_reason")
+  approvedAt                DateTime?      @map("approved_at") @db.Timestamptz(6)
+  approvedBy                String?        @map("approved_by")
+  isVerified                Boolean        @default(false) @map("is_verified")
+  isOpen                    Boolean        @default(true) @map("is_open")
+  distanceKm                Decimal        @default(0) @map("distance_km") @db.Decimal(6, 2)
+  serviceCount              Int            @default(0) @map("service_count")
+  createdAt                 DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  owner                     User           @relation("BusinessOwner", fields: [ownerId], references: [id])
+  approver                  User?          @relation("BusinessApprover", fields: [approvedBy], references: [id])
+  category                  Category       @relation(fields: [categoryId], references: [id])
+  province                  Province       @relation(fields: [provinceId], references: [id])
+  city                      City           @relation(fields: [cityId], references: [id])
+  neighborhood              Neighborhood   @relation(fields: [neighborhoodId], references: [id])
+  gallery                   BusinessGalleryImage[]
+  amenities                 BusinessAmenity[]
+  services                  Service[]
+
+  @@index([cityId])
+  @@index([neighborhoodId])
+  @@index([categoryId])
+  @@index([status])
+  @@index([mode])
+  @@index([ownerId])
+  @@index([provinceId])
+  @@index([approvedBy])
+  @@index([cityId, status, mode])
+  @@index([cityId, status, rating, reviewCount, id])
+  @@index([cityId, status, neighborhoodId])
+  @@map("businesses")
+}
+
+model BusinessGalleryImage {
+  id         String   @id
+  businessId String   @map("business_id")
+  url        String
+  sortOrder  Int      @map("sort_order")
+  business   Business @relation(fields: [businessId], references: [id])
+
+  @@index([businessId])
+  @@map("business_gallery_images")
+}
+
+model BusinessAmenity {
+  businessId String   @map("business_id")
+  amenityKey String   @map("amenity_key")
+  business   Business @relation(fields: [businessId], references: [id])
+
+  @@id([businessId, amenityKey])
+  @@index([amenityKey])
+  @@map("business_amenities")
+}
+
+model Service {
+  id              String      @id
+  businessId      String      @map("business_id")
+  name            String
+  durationMinutes Int?        @map("duration_minutes")
+  price           BigInt?
+  imageUrl        String?     @map("image_url")
+  active          Boolean     @default(true)
+  paymentMode     PaymentMode @default(none) @map("payment_mode")
+  depositKind     DepositKind? @map("deposit_kind")
+  depositValue    Int?        @map("deposit_value")
+  business        Business    @relation(fields: [businessId], references: [id])
+
+  @@index([businessId])
+  @@index([businessId, active])
+  @@map("services")
+}
+
+model HomeBanner {
+  id              String  @id
+  discountPercent Int     @map("discount_percent")
+  subtitle        String
+  imageUrl        String  @map("image_url")
+  active          Boolean @default(true)
+
+  @@map("home_banner")
 }

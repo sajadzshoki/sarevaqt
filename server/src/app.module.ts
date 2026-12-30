@@ -1,6 +1,8 @@
 import { Module } from "@nestjs/common";
 import { AuthController } from "./auth/auth.controller.js";
 import { AuthService } from "./auth/auth.service.js";
+import { CatalogController } from "./catalog/catalog.controller.js";
+import { CatalogService } from "./catalog/catalog.service.js";
 import { loadEnv } from "./env.js";
 import { HealthController } from "./health.controller.js";
 import { MeController } from "./me/me.controller.js";
@@ -11,11 +13,12 @@ import { KavenegarSmsSender } from "./sms/kavenegar.sender.js";
 import { SMS_SENDER } from "./sms/sms-sender.js";
 
 @Module({
-  controllers: [HealthController, AuthController, MeController],
+  controllers: [HealthController, AuthController, MeController, CatalogController],
   providers: [
     PrismaService,
     RedisService,
     AuthService,
+    CatalogService,
     {
       provide: SMS_SENDER,
       useFactory: () => {

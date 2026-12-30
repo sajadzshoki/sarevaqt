@@ -8,7 +8,7 @@ docs/                      features, roadmap, progress, decisions, open-question
                            backend-rules, backend/schema, backend/api,
                            handoff.md, backlog.md, launch/review checklists
                            reference/baseline/  visual baseline (3 screens × 2 themes)
-server/                    NestJS API (health, auth/sessions, `/me`, Prisma, Redis)
+server/                    NestJS API (health, auth/sessions, `/me`, catalog reads, Prisma, Redis)
 src/
   styles/tokens.css        design tokens (raw values live only here)
   i18n/fa.json             every UI string; i18n/index.ts exports typed t()

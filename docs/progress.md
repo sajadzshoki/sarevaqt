@@ -1,16 +1,15 @@
 # Progress
 
 **State (2026-12-30):** Mock front-end is implemented for the approved BIZ/ADM/FIN scope and the
-Phase 7 front-end scope. B0–B2 are on `stage`. Catalog/booking APIs, payments, push, store
-publication and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
-B3 has not started.
+Phase 7 front-end scope. B0–B2 are on `stage`. B3a catalog reads are on `backend/b3a-catalog`.
+Catalog writes, booking APIs, payments, push, store publication and physical-device
+verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
 
 ## Current gates (rerun 2026-12-30)
 
 - `tsc --noEmit` PASS; Vitest PASS (51 files / 236 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- Server: typecheck PASS; `test:server` PASS (4 files / 33 tests) after the last B2 fixes. Live
-  health from the earlier B2 run was not re-checked after this hardening.
+- Server: typecheck PASS; `test:server` PASS (5 files / 39 tests) including B3a catalog reads.
 
 ## Open gaps
 
@@ -18,12 +17,14 @@ B3 has not started.
 - OQ-25 literal black header; OQ-23 remaining server-side enforcement; OQ-17 package contents; OQ-10/OQ-11 push/device.
 - B0-Q2 pay redirect is closed (D150) and is built in B5. Gateway, late-payment refund, list payloads and package assignment are D148.
 - Favorites equal card-height measurement at 360/390/470px is still unverified.
-- B2 covers auth, sessions, OTP limits and `/me`. Catalog and booking routes start in B3. Real Kavenegar key is later.
-- B2 is on `stage`. D159 hardens fail-closed env, CSRF, cookies, OTP and password limits. B3 has not started.
+- B2 covers auth, sessions, OTP limits and `/me`. B3a covers catalog reads. Booking routes start in B4. Real Kavenegar key is later.
+- B2 is on `stage`. B3a is on `backend/b3a-catalog` and is not merged. B3b has not started.
 
 ## Recent changes
 
-- 2026-12-30 — Merged `backend/b2-auth` into `stage` after CI passed. B3 has not started.
+- 2026-12-30 — B3a catalog reads on `backend/b3a-catalog`: locations, categories, businesses,
+  services, search and home, seeded from mock data. D160.
+- 2026-12-30 — Merged `backend/b2-auth` into `stage` after CI passed.
 - 2026-12-30 — B2 last fixes: atomic password/`currentPassword` counters, `NODE_ENV` allow-list,
   and `graphify-out/` removed from git. D159 hardening remains: trust-proxy hop count, fail-closed
   env, 15-minute guest sessions, OTP invalidation, shared CSRF middleware, same-origin

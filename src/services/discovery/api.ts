@@ -3,6 +3,24 @@ import { categoriesForDiscovery } from "@/lib/categoryPresentation";
 import type { DiscoveryFilters, DiscoveryResult } from "@/types/models";
 import { apiRequest } from "../http";
 
+const PAGE_SIZE = 50;
+
+async function fetchAllDiscoveryPages(params: URLSearchParams): Promise<DiscoveryResult> {
+  const businesses: DiscoveryResult["businesses"] = [];
+  let offset = 0;
+  let page: DiscoveryResult | undefined;
+  do {
+    const pageParams = new URLSearchParams(params);
+    pageParams.set("offset", String(offset));
+    pageParams.set("limit", String(PAGE_SIZE));
+    page = await apiRequest<DiscoveryResult>(`/discovery?${pageParams}`);
+    businesses.push(...page.businesses);
+    offset += page.businesses.length;
+  } while (page.hasMore && page.businesses.length > 0);
+  if (!page) throw new Error("discovery page missing");
+  return { ...page, businesses, offset: 0, limit: businesses.length, hasMore: false };
+}
+
 export const apiDiscoveryService = {
   async search(filters: DiscoveryFilters): Promise<DiscoveryResult> {
     const params = new URLSearchParams({ cityId: filters.cityId });
@@ -21,7 +39,9 @@ export const apiDiscoveryService = {
     if (filters.sort) params.set("sort", filters.sort);
     if (filters.lat != null) params.set("lat", String(filters.lat));
     if (filters.lng != null) params.set("lng", String(filters.lng));
-    const result = await apiRequest<DiscoveryResult>(`/discovery?${params}`);
+    const result = filters.limit == null
+      ? await fetchAllDiscoveryPages(params)
+      : await apiRequest<DiscoveryResult>(`/discovery?${params}`);
     return {
       ...result,
       categories: categoriesForDiscovery(result.categories ?? []),

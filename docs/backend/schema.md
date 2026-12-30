@@ -5,9 +5,10 @@ PostgreSQL design for the Sar Vaght API. Product money, refund, permission and p
 [backend-rules.md](../backend-rules.md). HTTP contract: [api.md](api.md).
 
 This is the target schema. B1 applied `btree_gist` and `schema_meta`. B2 applied `users`,
-`sessions`, `otp_challenges` and `admin_accounts`. `users.city_id` / `neighborhood_id` /
-`business_id` have no FKs until B3 catalog tables exist. Later domain tables land with their
-phases. Mock `localStorage` is not this schema.
+`sessions`, `otp_challenges` and `admin_accounts`. B3a applied locations, categories,
+businesses, gallery, amenities, services and `home_banner`, and added FKs from
+`users.city_id` / `neighborhood_id` / `business_id`. Documents, staff, schedules, founding
+and later domain tables land with their phases. Mock `localStorage` is not this schema.
 
 ## Conventions
 
@@ -129,9 +130,12 @@ Legacy business statuses `active` / `inactive` are accepted only at an import bo
 - `rating` numeric NOT NULL DEFAULT 0, `review_count` int NOT NULL DEFAULT 0 (hot counters)
 - `referral_code` UNIQUE NOT NULL
 - `rejection_reason`, `approved_at`, `approved_by` FK → `users`
+- B3a also stores `category_label`, `is_verified`, `is_open`, `distance_km` and `service_count`
+  so public reads match the current mock cards until schedules and reviews exist
 - `created_at`, `updated_at`
 - UNIQUE (`owner_id`) — one business per owner in the current product
-- Indexes: `city_id`, `neighborhood_id`, `category_id`, `status`, `mode`, `owner_id`, `(city_id, status, mode)`
+- Indexes: `city_id`, `neighborhood_id`, `category_id`, `status`, `mode`, `owner_id`,
+  `(city_id, status, mode)`, `(city_id, status, rating, review_count, id)`
 
 **`business_gallery_images`**
 - `id` PK, `business_id` FK, `url` NOT NULL, `sort_order` NOT NULL
