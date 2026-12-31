@@ -8,7 +8,7 @@ App: Persian RTL appointment booking; React 19 + TypeScript + Vite 7 + Tailwind 
 Scope: [features.md](docs/features.md); hard rules: [rules.md](docs/rules.md); architecture/data/booking: [architecture.md](docs/architecture.md), [data-model.md](docs/data-model.md), [booking-rules.md](docs/booking-rules.md).
 Backend: [backend-rules.md](docs/backend-rules.md), [backend/schema.md](docs/backend/schema.md), [backend/api.md](docs/backend/api.md).
 Run: npm ci; npm run dev (mock), npm run dev:api (API); checks: npx tsc --noEmit, npx eslint ., npx vitest run, npm run build:preview.
-Server: copy `.env.example` to repo-root `.env`; docker compose up -d; npm ci --prefix server; npx prisma generate and migrate deploy (in server/); npm run dev:server; npm run test:server. Dev loads root `.env`; real env vars win.
+Server: copy `.env.example` to repo-root `.env`; docker compose up -d; npm ci --prefix server; npx prisma generate and migrate deploy (in server/; Prisma CLI reads root `.env`); npm run dev:server; npm run test:server. Dev loads root `.env`; real env vars win. Local run steps: `README.md`.
 Before every commit: full `eslint .` must pass with 0 errors; no rule disabling or `eslint-disable` comments without asking.
 Build/deploy: npm run build (API), npm run build:myket, npm run build:bazaar; Vercel uses build:preview; see handoff.
 Mock credentials are test-only; mock writes are localStorage. Never claim real API, payments, push, store, legal deployment or device verification.

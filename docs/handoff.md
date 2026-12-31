@@ -29,7 +29,7 @@ npm run dev          # mock mode; Vite prints the local URL
 docker compose up -d
 copy .env.example .env   # repo root; the API loads this in dev; real env vars win. NODE_ENV must be development, test, or production. Seed users only with SEED_DEV_USERS=1. Do not keep a second server/.env.
 npm ci --prefix server
-npx prisma generate         # from server/
+npx prisma generate         # from server/; CLI reads repo-root `.env` (D166)
 npx prisma migrate deploy   # from server/
 npm run dev:server   # Nest API on :3000; GET /api/health
 npm run dev:api      # API mode; Vite proxies /api to 127.0.0.1:3000
@@ -60,7 +60,8 @@ production, real SMS, or store reviewer accounts.
 
 - `tsc --noEmit` PASS (frontend); server `npx tsc -p tsconfig.json --noEmit` PASS; `vitest run` PASS (54 files, 245 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- `npm run test:server` PASS (7 files, 55 tests), including B3b-1 ownership, ignored forbidden fields, invalid input, approval visibility, suspension hide, service disable, active-only counts, concurrent 409, service caps, and category pending/replace/reject/approve.
+- `npm run test:server` PASS (7 files, 56 tests), including B3b-1 ownership, ignored forbidden fields, invalid input, approval visibility, suspension hide, service disable, active-only counts, concurrent 409, service caps, category pending/replace/reject/approve, and a second review returning 409.
+- Prisma `migrate status` and schema load succeeded from `server/` using only the repo-root `.env` after `server/prisma.config.ts` (D166). Local run steps: `README.md`.
 - B3b-1 `dev:api` browser on `:5173`: owner `09120000002` saved Aria settings and created/disabled «خدمت آزمایشی B3b». Pending `admin-business-01` stayed publicly unavailable. Admin `09120000004` / `admin-test` / `1234` listed businesses; approving «مجموعه ورزشی رویال» made `/business/admin-business-23` visible; suspending it hid the page again. Mock home and Aria detail on `:5174` still rendered. Owner `/business` still retries because `GET /dashboard` is unimplemented. Registration POST was covered by server tests, not a fresh browser create. Mode GET on settings still retries (later phase).
 - D165 mock browser on `:5174`: owner `09120000002` requested a category change; public Aria stayed «خدمات زیبایی و آرایشی». Admin saw the central notification with unread mark; reject without a reason stayed disabled; reject with a reason kept the old public category and the owner saw the rejected banner. A later request was approved and public Aria showed the new category. Admin then restored «خدمات زیبایی و آرایشی». API-mode category review was covered by server tests, not a second browser pass.
 - Mock/local results only — not real payments, publication, legal, store-account, SMS, or device verification. Full 19-item browser re-acceptance: backlog P0.2.

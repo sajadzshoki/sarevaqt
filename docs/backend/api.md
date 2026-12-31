@@ -135,7 +135,9 @@ Owner manage payload may include `categoryChange` `{ id, status, requestedCatego
 Public reads omit that field and keep the approved category until admin approve.
 
 B3b-1 admin also serves `GET /admin/notifications`, `POST /admin/category-changes/:id/approve`
-and `POST /admin/category-changes/:id/reject` `{ reason }`. Duplicate owner registration is 409
+and `POST /admin/category-changes/:id/reject` `{ reason }`. Approve/reject claim the request
+inside the transaction only while it is still `pending`; a later or concurrent review returns
+409 `admin:category_change_not_pending`. Duplicate owner registration is 409
 `business:already_exists`.
 
 Also: services, schedule, staff, appointments, manual booking, customers, finance,

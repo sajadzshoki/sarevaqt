@@ -91,7 +91,7 @@ describe("B3b-1 catalog writes", () => {
   afterAll(async () => {
     for (const phone of [
       "09121110011", "09121110021", "09121110022", "09121110031", "09121110041",
-      "09121110051", "09121110052", "09121110061", "09121110062", "09121110071",
+      "09121110051", "09121110052", "09121110061", "09121110062", "09121110071", "09121110081",
     ]) {
       await resetPhone(phone);
     }
@@ -433,5 +433,38 @@ describe("B3b-1 catalog writes", () => {
     expect(approved.body.category).toBe(next.name);
     const publicApproved = await request(app.getHttpServer()).get(`/api/businesses/${businessId}`);
     expect(publicApproved.body.category).toBe(next.name);
+  });
+
+  it("returns 409 when approve or reject races a request that is no longer pending", async () => {
+    const owner = await registerOwner("09121110081", "سالن رقابت دسته");
+    const admin = await loginAdmin(app);
+    const businessId = owner.created.body.id as string;
+    await admin.agent.patch(`/api/admin/businesses/${businessId}`).set(CSRF_HEADER, admin.token).send({ status: "approved" });
+
+    const categories = await prisma.category.findMany({ where: { active: true }, orderBy: { id: "asc" } });
+    const current = categories.find((item) => item.name === "زیبایی و آرایش") ?? categories[0]!;
+    const next = categories.find((item) => item.id !== current.id)!;
+    const requested = await owner.agent
+      .patch(`/api/businesses/${businessId}/manage`)
+      .set(CSRF_HEADER, owner.token)
+      .send({ category: next.name });
+    const requestId = requested.body.categoryChange.id as string;
+
+    const [first, second] = await Promise.all([
+      admin.agent.post(`/api/admin/category-changes/${requestId}/approve`).set(CSRF_HEADER, admin.token).send({}),
+      admin.agent.post(`/api/admin/category-changes/${requestId}/approve`).set(CSRF_HEADER, admin.token).send({}),
+    ]);
+    expect([first.status, second.status].sort()).toEqual([201, 409]);
+    const conflict = first.status === 409 ? first : second;
+    expect(conflict.body.error.code).toBe("admin:category_change_not_pending");
+
+    const lateReject = await admin.agent
+      .post(`/api/admin/category-changes/${requestId}/reject`)
+      .set(CSRF_HEADER, admin.token)
+      .send({ reason: "دیگر در انتظار نیست." });
+    expect(lateReject.status).toBe(409);
+    expect(lateReject.body.error.code).toBe("admin:category_change_not_pending");
+    const stored = await prisma.business.findUnique({ where: { id: businessId } });
+    expect(stored?.categoryLabel).toBe(next.name);
   });
 });

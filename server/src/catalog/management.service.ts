@@ -741,19 +741,21 @@ export class ManagementService {
 
   async approveCategoryChange(requestId: string, session: SessionView) {
     requireAdmin(session);
-    const request = await this.loadPendingCategoryChange(requestId);
+    const request = await this.loadCategoryChange(requestId);
     const row = await this.loadBusiness(request.businessId);
     await this.prisma.$transaction(async (tx) => {
+      await this.claimPendingCategoryChange(tx, request.id, {
+        status: "approved",
+        reviewedBy: session.userId,
+        reviewedAt: new Date(),
+        rejectionReason: null,
+      });
       await tx.business.update({
         where: { id: row.id },
         data: {
           categoryId: request.toCategoryId,
           categoryLabel: request.toCategoryLabel,
         },
-      });
-      await tx.businessCategoryChangeRequest.update({
-        where: { id: request.id },
-        data: { status: "approved", reviewedBy: session.userId, reviewedAt: new Date(), rejectionReason: null },
       });
       await tx.notification.updateMany({
         where: { requestId: request.id },
@@ -771,12 +773,14 @@ export class ManagementService {
     requireAdmin(session);
     const rejectionReason = reason.trim();
     if (!rejectionReason) throw apiError(400, "admin:rejection_reason_required", "Rejection reason required");
-    const request = await this.loadPendingCategoryChange(requestId);
+    const request = await this.loadCategoryChange(requestId);
     const row = await this.loadBusiness(request.businessId);
     await this.prisma.$transaction(async (tx) => {
-      await tx.businessCategoryChangeRequest.update({
-        where: { id: request.id },
-        data: { status: "rejected", rejectionReason, reviewedBy: session.userId, reviewedAt: new Date() },
+      await this.claimPendingCategoryChange(tx, request.id, {
+        status: "rejected",
+        rejectionReason,
+        reviewedBy: session.userId,
+        reviewedAt: new Date(),
       });
       await tx.notification.updateMany({
         where: { requestId: request.id },
@@ -846,11 +850,27 @@ export class ManagementService {
     });
   }
 
-  private async loadPendingCategoryChange(requestId: string) {
+  private async loadCategoryChange(requestId: string) {
     const request = await this.prisma.businessCategoryChangeRequest.findUnique({ where: { id: requestId } });
     if (!request) throw apiError(404, "admin:not_found", "Not found");
-    if (request.status !== "pending") throw apiError(409, "admin:category_change_not_pending", "Not pending");
     return request;
+  }
+
+  private async claimPendingCategoryChange(
+    tx: Prisma.TransactionClient,
+    requestId: string,
+    data: {
+      status: "approved" | "rejected";
+      reviewedBy: string | null;
+      reviewedAt: Date;
+      rejectionReason: string | null;
+    },
+  ) {
+    const claimed = await tx.businessCategoryChangeRequest.updateMany({
+      where: { id: requestId, status: "pending" },
+      data,
+    });
+    if (claimed.count !== 1) throw apiError(409, "admin:category_change_not_pending", "Not pending");
   }
 
   private async writeAudit(

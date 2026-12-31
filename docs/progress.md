@@ -9,7 +9,7 @@ and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/r
 
 - `tsc --noEmit` PASS; Vitest PASS (54 files / 245 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- Server: typecheck PASS; `test:server` PASS (7 files / 55 tests) including catalog writes, ownership, forbidden fields, approval visibility, suspension, active-only counts, concurrent 409, service caps and category review.
+- Server: typecheck PASS; `test:server` PASS (7 files / 56 tests) including catalog writes, ownership, forbidden fields, approval visibility, suspension, active-only counts, concurrent 409, service caps, category review and pending-claim 409.
 
 ## Open gaps
 
@@ -24,6 +24,9 @@ and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/r
 
 ## Recent changes
 
+- 2026-12-31 — B3b-1 last fixes on `backend/b3b1-business`: category approve/reject claims a
+  still-pending request inside the transaction (otherwise 409); Prisma CLI reads the repo-root
+  `.env` (D166); local run steps are in `README.md`.
 - 2026-12-31 — B3b-1 follow-up on `backend/b3b1-business`: active-only `serviceCount`/`search_text`,
   concurrent duplicate registration 409, service price/duration caps, approved category review
   with central admin notifications. D165. B6 should paginate admin users and businesses.

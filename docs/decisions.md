@@ -944,8 +944,16 @@ status; historical decisions are not proof that a release gate passed.
   category while a request is pending cancels that request. Technical service caps are duration
   1–1440 minutes and price 0–1_000_000_000 Toman; these are write bounds, not package limits.
   `serviceCount` and `search_text` count only active services. Concurrent duplicate owner
-  registration returns 409 `business:already_exists`. (Owner request 2026-12-31;
+  registration returns 409 `business:already_exists`. Approve/reject claim the request
+  inside the transaction only while it is still pending; otherwise they return 409
+  `admin:category_change_not_pending`. (Owner request 2026-12-31;
   D77 still holds for non-category fields.)
+
+## 2026-12-31 — Prisma CLI reads the repo-root `.env` (D166)
+
+- **D166 — Prisma CLI loads the same repo-root `.env` as the API.** `server/prisma.config.ts`
+  fills missing process env from that file; real environment variables still win. Local setup
+  does not need a second `server/.env`. Run steps are in the root `README.md`.
 
 ## 2026-12-31 — B3b-1 catalog writes (D164)
 
