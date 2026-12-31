@@ -8,7 +8,8 @@ is abbreviated. Schema: [schema.md](schema.md). Rules: [backend-rules.md](../bac
 B1 added a Nest server with health and the shared error shape. B2 added auth, sessions and
 `GET/PATCH /me`. B3a added public catalog reads: locations, categories, businesses, services,
 discovery and home. B3b-1 adds catalog writes, approval and service disable; uploads and
-ADM-3b stay later. Mock enforcement is not server enforcement (OQ-23).
+ADM-3b stay later. Approved owner category changes wait for admin review (D165). Mock
+enforcement is not server enforcement (OQ-23).
 
 ## Transport
 
@@ -130,6 +131,12 @@ Server must apply CUS-29 filters and D63 privacy itself. Client projection is de
 
 Owner/admin: full manage payload. Staff: own bookings and own schedule only (D46).
 `commissionRate` on `PATCH .../manage` is admin-only; mock already rejects owners.
+Owner manage payload may include `categoryChange` `{ id, status, requestedCategory, rejectionReason? }`.
+Public reads omit that field and keep the approved category until admin approve.
+
+B3b-1 admin also serves `GET /admin/notifications`, `POST /admin/category-changes/:id/approve`
+and `POST /admin/category-changes/:id/reject` `{ reason }`. Duplicate owner registration is 409
+`business:already_exists`.
 
 Also: services, schedule, staff, appointments, manual booking, customers, finance,
 settlements, founding. Documents today travel as `dataUrl`; the server stores private files.
@@ -187,7 +194,7 @@ Keep these exact `code` values (message may be Persian or English; UI keys off `
 `admin:forbidden`, `admin:invalid`, `admin:invalid_policy`, `admin:not_found`,
 `admin:invalid_settlement`, `admin:no_eligible_settlement`, `admin:already_reversed`,
 `admin:invalid_owner`, `admin:invalid_business`, `admin:owner_exists`, `admin:invalid_status`,
-`admin:rejection_reason_required`, `admin:invalid_commission`, `admin:invalid_user`,
+`admin:rejection_reason_required`, `admin:category_change_not_pending`, `admin:invalid_commission`, `admin:invalid_user`,
 `admin:phone_exists`, `admin:self_protected`, `admin:invalid_location`, `admin:invalid_content`,
 `settlement:invalid_destination`, `settlement:request_pending`, `settlement:nothing_to_settle`,
 `feedback:login_required`, `feedback:invalid`,

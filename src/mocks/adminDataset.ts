@@ -90,7 +90,7 @@ export function generatedBusinesses(): BusinessDetail[] {
       isOpen: index % 5 !== 0,
       gallery: { coverUrl: covers[index % covers.length], count: 3, images: [covers[index % covers.length], ...serviceImages.slice(0, 2)] },
       about: `${name} با تیمی باتجربه و خدمات باکیفیت، آمادهٔ پذیرش شماست.`,
-      serviceCount: services.length,
+      serviceCount: services.filter((service) => service.active !== false).length,
       services,
       amenities: index % 3 === 0 ? ["online_booking", "wifi"] : ["online_booking"],
       mode: "booking",

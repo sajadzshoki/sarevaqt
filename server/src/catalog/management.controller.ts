@@ -143,6 +143,35 @@ export class ManagementController {
     const { session } = await this.auth.readSession(readToken(req));
     return this.management.emptyAdminFinance(session, period ?? "month");
   }
+
+  @Get("admin/notifications")
+  async adminNotifications(@Req() req: Request) {
+    const { session } = await this.auth.readSession(readToken(req));
+    return this.management.listAdminNotifications(session);
+  }
+
+  @Patch("admin/notifications/:id")
+  async adminNotificationRead(@Param("id") id: string, @Req() req: Request, @Body() raw: unknown) {
+    const { session } = await this.auth.readSession(readToken(req));
+    const body = asRecord(raw);
+    rejectUnknown(body, ["read"]);
+    return this.management.markAdminNotificationRead(id, session);
+  }
+
+  @Post("admin/category-changes/:id/approve")
+  async approveCategoryChange(@Param("id") id: string, @Req() req: Request) {
+    const { session } = await this.auth.readSession(readToken(req));
+    return this.management.approveCategoryChange(id, session);
+  }
+
+  @Post("admin/category-changes/:id/reject")
+  async rejectCategoryChange(@Param("id") id: string, @Req() req: Request, @Body() raw: unknown) {
+    const { session } = await this.auth.readSession(readToken(req));
+    const body = asRecord(raw);
+    rejectUnknown(body, ["reason"]);
+    const reason = typeof body.reason === "string" ? body.reason : "";
+    return this.management.rejectCategoryChange(id, session, reason);
+  }
 }
 
 function parseBusinessWrite(body: Record<string, unknown>, required: boolean): BusinessWriteInput {

@@ -571,6 +571,8 @@ export interface AdminService {
   setReviewHidden(reviewId: string, hidden: boolean, reason?: string): MaybePromise<AdminReview[]>;
   getNotifications(): MaybePromise<NotificationItem[]>;
   sendAnnouncement(input: AnnouncementInput): MaybePromise<NotificationItem[]>;
+  approveCategoryChange(requestId: string): MaybePromise<BusinessDetail>;
+  rejectCategoryChange(requestId: string, reason: string): MaybePromise<BusinessDetail>;
   getHomeBanner(): MaybePromise<HomeBanner>;
   saveHomeBanner(input: HomeBanner): MaybePromise<HomeBanner>;
   getAdmins(): MaybePromise<AdminAccount[]>;

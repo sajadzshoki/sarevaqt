@@ -89,7 +89,10 @@ describe("B3b-1 catalog writes", () => {
   });
 
   afterAll(async () => {
-    for (const phone of ["09121110011", "09121110021", "09121110022", "09121110031", "09121110041"]) {
+    for (const phone of [
+      "09121110011", "09121110021", "09121110022", "09121110031", "09121110041",
+      "09121110051", "09121110052", "09121110061", "09121110062", "09121110071",
+    ]) {
       await resetPhone(phone);
     }
     await app.close();
@@ -104,13 +107,21 @@ describe("B3b-1 catalog writes", () => {
     if (!user) return;
     const business = await prisma.business.findUnique({ where: { ownerId: user.id } });
     if (business) {
-      await prisma.auditLog.deleteMany({ where: { subjectId: business.id } });
+      await prisma.notification.deleteMany({ where: { businessId: business.id } });
+      await prisma.businessCategoryChangeRequest.deleteMany({ where: { businessId: business.id } });
+      const services = await prisma.service.findMany({ where: { businessId: business.id }, select: { id: true } });
+      await prisma.auditLog.deleteMany({
+        where: { OR: [{ subjectId: business.id }, { subjectId: { in: services.map((item) => item.id) } }] },
+      });
       await prisma.service.deleteMany({ where: { businessId: business.id } });
       await prisma.businessAmenity.deleteMany({ where: { businessId: business.id } });
       await prisma.businessGalleryImage.deleteMany({ where: { businessId: business.id } });
       await prisma.user.update({ where: { id: user.id }, data: { businessId: null, role: "customer", businessMode: null } });
       await prisma.business.delete({ where: { id: business.id } });
     }
+    await prisma.notification.deleteMany({ where: { recipientUserId: user.id } });
+    await prisma.businessCategoryChangeRequest.deleteMany({ where: { OR: [{ requestedBy: user.id }, { reviewedBy: user.id }] } });
+    await prisma.auditLog.deleteMany({ where: { actorId: user.id } });
     await prisma.session.deleteMany({ where: { userId: user.id } });
     await prisma.user.delete({ where: { id: user.id } });
   }
@@ -290,8 +301,137 @@ describe("B3b-1 catalog writes", () => {
       .send({ name: "کوتاهی ویژه", durationMinutes: 40, price: 250000, active: false });
     expect(disabled.status).toBe(200);
     expect(disabled.body.services.find((item: { id: string }) => item.id === service.id).active).toBe(false);
+    expect(disabled.body.serviceCount).toBe(0);
+
+    const storedDisabled = await prisma.business.findUnique({ where: { id: owner.created.body.id } });
+    expect(storedDisabled?.serviceCount).toBe(0);
+    expect(storedDisabled?.searchText).not.toContain("کوتاهی");
 
     const publicServices = await request(app.getHttpServer()).get(`/api/businesses/${owner.created.body.id}/services`);
     expect(publicServices.body.items.some((item: { id: string }) => item.id === service.id)).toBe(false);
+  });
+
+  it("returns 409 when the same owner registers twice concurrently and rejects oversized services", async () => {
+    await resetPhone("09121110051");
+    const session = await loginPhone(app, "09121110051");
+    const payload = { ...CREATE_BODY, name: "ثبت هم‌زمان", phone: "09121110051" };
+    const [first, second] = await Promise.all([
+      session.agent.post("/api/businesses").set(CSRF_HEADER, session.token).send(payload),
+      session.agent.post("/api/businesses").set(CSRF_HEADER, session.token).send(payload),
+    ]);
+    const statuses = [first.status, second.status].sort();
+    expect(statuses).toEqual([201, 409]);
+    const conflict = first.status === 409 ? first : second;
+    expect(conflict.body.error.code).toBe("business:already_exists");
+
+    const owner = first.status === 201 ? { ...session, created: first } : { ...session, created: second };
+    const tooLong = await owner.agent
+      .post(`/api/businesses/${owner.created.body.id}/manage/services`)
+      .set(CSRF_HEADER, owner.token)
+      .send({ name: "مدت زیاد", durationMinutes: 1441, price: 1000 });
+    expect(tooLong.status).toBe(400);
+    const tooPricey = await owner.agent
+      .post(`/api/businesses/${owner.created.body.id}/manage/services`)
+      .set(CSRF_HEADER, owner.token)
+      .send({ name: "قیمت زیاد", durationMinutes: 30, price: 1_000_000_001 });
+    expect(tooPricey.status).toBe(400);
+  });
+
+  it("keeps public category unchanged while a category request is pending, then approves or rejects", async () => {
+    const owner = await registerOwner("09121110061", "سالن دسته");
+    const other = await registerOwner("09121110062", "مالک دیگر");
+    const admin = await loginAdmin(app);
+    const businessId = owner.created.body.id as string;
+    await admin.agent.patch(`/api/admin/businesses/${businessId}`).set(CSRF_HEADER, admin.token).send({ status: "approved" });
+
+    const categories = await prisma.category.findMany({ where: { active: true }, orderBy: { id: "asc" } });
+    const current = categories.find((item) => item.name === "زیبایی و آرایش") ?? categories[0]!;
+    const next = categories.find((item) => item.id !== current.id)!;
+    const replacement = categories.find((item) => item.id !== current.id && item.id !== next.id) ?? next;
+
+    const stolen = await other.agent
+      .patch(`/api/businesses/${businessId}/manage`)
+      .set(CSRF_HEADER, other.token)
+      .send({ category: next.name });
+    expect(stolen.status).toBe(403);
+
+    const renamed = await owner.agent
+      .patch(`/api/businesses/${businessId}/manage`)
+      .set(CSRF_HEADER, owner.token)
+      .send({ name: "سالن دسته تازه" });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.status).toBe("approved");
+    expect(renamed.body.name).toBe("سالن دسته تازه");
+    const nameAudit = await prisma.auditLog.findFirst({
+      where: { subjectId: businessId, action: "business.updated" },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(nameAudit).toBeTruthy();
+
+    const requested = await owner.agent
+      .patch(`/api/businesses/${businessId}/manage`)
+      .set(CSRF_HEADER, owner.token)
+      .send({ category: next.name });
+    expect(requested.status).toBe(200);
+    expect(requested.body.status).toBe("approved");
+    expect(requested.body.category).toBe(current.name);
+    expect(requested.body.categoryChange).toMatchObject({ status: "pending", requestedCategory: next.name });
+
+    const publicPending = await request(app.getHttpServer()).get(`/api/businesses/${businessId}`);
+    expect(publicPending.status).toBe(200);
+    expect(publicPending.body.category).toBe(current.name);
+    expect(publicPending.body.name).toBe("سالن دسته تازه");
+    expect(publicPending.body).not.toHaveProperty("categoryChange");
+
+    const notes = await admin.agent.get("/api/admin/notifications");
+    expect(notes.status).toBe(200);
+    const note = notes.body.find((item: { kind: string; businessId: string }) =>
+      item.kind === "business.category_change_requested" && item.businessId === businessId);
+    expect(note).toMatchObject({ read: false, categoryChangeStatus: "pending" });
+
+    const replaced = await owner.agent
+      .patch(`/api/businesses/${businessId}/manage`)
+      .set(CSRF_HEADER, owner.token)
+      .send({ category: replacement.name });
+    expect(replaced.body.category).toBe(current.name);
+    expect(replaced.body.categoryChange).toMatchObject({ status: "pending", requestedCategory: replacement.name });
+    const pendingRows = await prisma.businessCategoryChangeRequest.findMany({ where: { businessId, status: "pending" } });
+    expect(pendingRows).toHaveLength(1);
+    expect(pendingRows[0]?.toCategoryLabel).toBe(replacement.name);
+
+    const missingReason = await admin.agent
+      .post(`/api/admin/category-changes/${pendingRows[0]!.id}/reject`)
+      .set(CSRF_HEADER, admin.token)
+      .send({ reason: "" });
+    expect(missingReason.status).toBe(400);
+
+    const rejected = await admin.agent
+      .post(`/api/admin/category-changes/${pendingRows[0]!.id}/reject`)
+      .set(CSRF_HEADER, admin.token)
+      .send({ reason: "دسته‌بندی با مجوز همخوان نیست." });
+    expect(rejected.status).toBe(201);
+    expect(rejected.body.category).toBe(current.name);
+    const ownerRejected = await owner.agent.get(`/api/businesses/${businessId}/manage`);
+    expect(ownerRejected.body.categoryChange).toMatchObject({
+      status: "rejected",
+      requestedCategory: replacement.name,
+      rejectionReason: "دسته‌بندی با مجوز همخوان نیست.",
+    });
+    const publicRejected = await request(app.getHttpServer()).get(`/api/businesses/${businessId}`);
+    expect(publicRejected.body.category).toBe(current.name);
+
+    const again = await owner.agent
+      .patch(`/api/businesses/${businessId}/manage`)
+      .set(CSRF_HEADER, owner.token)
+      .send({ category: next.name });
+    const approveId = again.body.categoryChange.id as string;
+    const approved = await admin.agent
+      .post(`/api/admin/category-changes/${approveId}/approve`)
+      .set(CSRF_HEADER, admin.token)
+      .send({});
+    expect(approved.status).toBe(201);
+    expect(approved.body.category).toBe(next.name);
+    const publicApproved = await request(app.getHttpServer()).get(`/api/businesses/${businessId}`);
+    expect(publicApproved.body.category).toBe(next.name);
   });
 });

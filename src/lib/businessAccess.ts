@@ -73,6 +73,7 @@ export function scopeBusinessPayload(
   delete staffDetail.commissionRate;
   delete staffDetail.commissionRateOverride;
   delete staffDetail.documents;
+  delete staffDetail.categoryChange;
   return {
     ...staffDetail,
     bookings: bookings.filter((booking) => booking.staffId != null && ids.has(booking.staffId)),

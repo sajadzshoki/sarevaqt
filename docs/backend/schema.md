@@ -10,8 +10,10 @@ businesses, gallery, amenities, services and `home_banner`, and added FKs from
 `users.city_id` / `neighborhood_id` / `business_id`. The B3a review migration made
 `businesses.neighborhood_id` optional and added `map_lat`/`map_lng`/`search_text`. A later B3a
 migration added optional `cities.lat`/`lng` and `neighborhoods.lat`/`lng`. B3b-1 added
-`platform_policy`, `audit_log` and `businesses.cancellation_policy_override`. Documents, staff,
-schedules, founding and later domain tables land with their phases. Mock `localStorage` is not this schema.
+`platform_policy`, `audit_log` and `businesses.cancellation_policy_override`. The B3b-1 follow-up
+added `business_category_change_requests`, `notifications`, active-only `service_count`/`search_text`
+and technical service duration/price checks. Documents, staff, schedules, founding and later domain
+tables land with their phases. Mock `localStorage` is not this schema.
 
 ## Conventions
 
@@ -37,6 +39,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 | `role` | `guest` is session-only; stored accounts: `customer`, `business`, `staff`, `admin` |
 | `business_mode` | `booking`, `showcase` |
 | `business_status` | `pending`, `approved`, `rejected`, `suspended` |
+| `category_change_status` | `pending`, `approved`, `rejected`, `replaced` |
 | `booking_status` | `checkout`, `confirmed`, `in_progress`, `completed`, `cancelled`, `no_show` |
 | `booking_source` | `online`, `manual` |
 | `cancelled_by` | `customer`, `business`, `staff` |
@@ -136,7 +139,8 @@ Legacy business statuses `active` / `inactive` are accepted only at an import bo
 - `referral_code` UNIQUE NOT NULL
 - `rejection_reason`, `approved_at`, `approved_by` FK → `users`
 - B3a also stores `category_label`, `is_verified`, `is_open`, `distance_km` and `service_count`
-  so public reads match the current mock cards until schedules and reviews exist
+  so public reads match the current mock cards until schedules and reviews exist.
+  `service_count` and `search_text` include only active services.
 - `created_at`, `updated_at`
 - UNIQUE (`owner_id`) — one business per owner in the current product
 - Indexes: `city_id`, `neighborhood_id`, `category_id`, `status`, `mode`, `owner_id`,
@@ -163,6 +167,7 @@ Legacy business statuses `active` / `inactive` are accepted only at an import bo
 - `id` PK, `business_id` FK NOT NULL, `name` NOT NULL
 - `duration_minutes` NULL, `price` bigint NULL, `image_url`, `active`
 - `payment_mode`, `deposit_kind`, `deposit_value`
+- CHECK: duration 1–1440 when set; price 0–1_000_000_000 when set
 - CHECK: deposit_value ≥ 0; if price is set, deposit_value ≤ price
 - Indexes: `business_id`, `(business_id, active)`
 
@@ -355,11 +360,18 @@ flag is added to the exclusion predicate). Concurrent creates are tested.
 
 **`home_banner`** single row: `discount_percent`, `subtitle`, `image_url`, `active`
 
+**`business_category_change_requests`**
+- `id` PK, `business_id` FK, `from_category_id`/`label`, `to_category_id`/`label`
+- `status` (`pending`\|`approved`\|`rejected`\|`replaced`), `rejection_reason`
+- `requested_by` FK, `reviewed_by` FK NULL, `created_at`, `reviewed_at`
+- Partial unique: one `pending` row per `business_id`
+
 **`notifications`**
 - `id` PK, `kind`, `recipient_user_id` FK NOT NULL
 - `booking_id`, `business_id`, `business_name`, `status`, `business_status`
 - `staff_name`, `invitation_status`, `previous_status`, `reason`
-- `title_key`, `message_key`, `title`, `body`, `created_at`, `read` boolean
+- `title_key`, `message_key`, `title`, `body`, `from_category`, `to_category`, `request_id`, `request_status`
+- `created_at`, `read` boolean
 - No phone or exact-location payload
 - Indexes: `(recipient_user_id, created_at DESC)`, `read`
 

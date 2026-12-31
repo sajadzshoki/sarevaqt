@@ -6,7 +6,8 @@ current handoff; older reports/screenshots are historical unless revalidated her
 ## Current revision
 
 - Branch: `backend/b3b1-business` from `stage`. B2 and B3a are on `stage`. `master` stays unchanged.
-  B3a is catalog reads plus ADM-3a import CLI. B3b-1 is catalog writes without uploads or ADM-3b.
+  B3a is catalog reads plus ADM-3a import CLI. B3b-1 is catalog writes without uploads or ADM-3b,
+  plus the D165 category-review follow-up.
 - `artifacts/` screenshots/logs are local verification files, not app assets. Superseded 2026-12-24
   sections are archived in [docs/archive/handoff-2026-12-24.md](archive/handoff-2026-12-24.md).
 
@@ -15,7 +16,8 @@ current handoff; older reports/screenshots are historical unless revalidated her
 Persian RTL appointment booking for customers, owners, staff, admins; mobile-first customer app, separate desktop admin; light/dark, Jalali dates, mock persistence, typed API clients.
 Stack: React 19, TypeScript strict, Vite 7, Tailwind CSS 4, React Router 7, Radix UI, Tabler icons, Capacitor 8, Vitest, ESLint. No Nuxt/Vue in this repo (D1).
 B1–B3a server lives in `server/` (NestJS, Prisma 6, PostgreSQL 16, Redis 7). Auth, sessions and
-`GET/PATCH /me` are in B2. B3a adds catalog reads. B3b-1 adds catalog writes and approval.
+`GET/PATCH /me` are in B2. B3a adds catalog reads. B3b-1 adds catalog writes, approval and
+approved category review (D165).
 Booking endpoints start in B4.
 B0 design docs: [backend-rules.md](backend-rules.md), [backend/schema.md](backend/schema.md), [backend/api.md](backend/api.md).
 
@@ -56,10 +58,11 @@ production, real SMS, or store reviewer accounts.
 
 ## Verification actually rerun (2026-12-31)
 
-- `tsc --noEmit` PASS (frontend); server `npx tsc -p tsconfig.json --noEmit` PASS; `vitest run` PASS (53 files, 242 tests); `build:preview` PASS; `git diff --check` PASS.
+- `tsc --noEmit` PASS (frontend); server `npx tsc -p tsconfig.json --noEmit` PASS; `vitest run` PASS (54 files, 245 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- `npm run test:server` PASS (7 files, 53 tests), including B3b-1 ownership, ignored forbidden fields, invalid input, approval visibility, suspension hide, and service disable.
+- `npm run test:server` PASS (7 files, 55 tests), including B3b-1 ownership, ignored forbidden fields, invalid input, approval visibility, suspension hide, service disable, active-only counts, concurrent 409, service caps, and category pending/replace/reject/approve.
 - B3b-1 `dev:api` browser on `:5173`: owner `09120000002` saved Aria settings and created/disabled «خدمت آزمایشی B3b». Pending `admin-business-01` stayed publicly unavailable. Admin `09120000004` / `admin-test` / `1234` listed businesses; approving «مجموعه ورزشی رویال» made `/business/admin-business-23` visible; suspending it hid the page again. Mock home and Aria detail on `:5174` still rendered. Owner `/business` still retries because `GET /dashboard` is unimplemented. Registration POST was covered by server tests, not a fresh browser create. Mode GET on settings still retries (later phase).
+- D165 mock browser on `:5174`: owner `09120000002` requested a category change; public Aria stayed «خدمات زیبایی و آرایشی». Admin saw the central notification with unread mark; reject without a reason stayed disabled; reject with a reason kept the old public category and the owner saw the rejected banner. A later request was approved and public Aria showed the new category. Admin then restored «خدمات زیبایی و آرایشی». API-mode category review was covered by server tests, not a second browser pass.
 - Mock/local results only — not real payments, publication, legal, store-account, SMS, or device verification. Full 19-item browser re-acceptance: backlog P0.2.
 
 ## Known bugs, unverified areas, and open decisions
@@ -69,7 +72,7 @@ production, real SMS, or store reviewer accounts.
 - Literal black header color not implemented (current `#15113A` text token, not `#000000`). See OQ-25.
 - Not done: B3b-2 uploads and ADM-3b, booking/payment APIs, remaining authorization (OQ-23), payments/refunds/settlement, push/FCM, physical-device verification, store publication, legal deployment/account lifecycle. OQ-17 package contents undecided; OQ-10/OQ-11 push/device open.
 - Web session is an HttpOnly cookie with CSRF. Production web and API are same-origin with `SameSite=Lax` (D159). Android token storage is implemented; physical-device login was not verified. Pay redirect is D150 and lands in B5. See [backend/api.md](backend/api.md).
-- Local `dev:api` booking, schedule, staff, finance, owner dashboard and remaining admin pages still call unimplemented domain routes (B3b-2/B4+). Home, search, business detail, locations, owner registration/settings/services and admin business approval use the B3a/B3b-1 catalog. Auth and profile identity/logout remain the B2 client scope. File fields on registration/settings are ignored until uploads land. Catalog seed on server start can restore seeded business rows.
+- Local `dev:api` booking, schedule, staff, finance, owner dashboard and remaining admin pages still call unimplemented domain routes (B3b-2/B4+). Home, search, business detail, locations, owner registration/settings/services, admin business approval and category-change review use the B3a/B3b-1 catalog. Auth and profile identity/logout remain the B2 client scope. File fields on registration/settings are ignored until uploads land. Catalog seed on server start can restore seeded business rows. Push delivery of stored notifications stays B6.
 - Old browser reports/screenshots do not substitute for rerunning checks after future code changes.
 
 ## Product rules that must never be broken

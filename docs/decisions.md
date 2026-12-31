@@ -928,6 +928,25 @@ status; historical decisions are not proof that a release gate passed.
   coordinates; a city without coordinates still lists and simply has no public map point.
   Import templates document a filled example row. Nationwide Iranian coordinates are not invented.
 
+## 2026-12-31 — B3b-1 follow-up: category review and audit (D165)
+
+- **D165 — Approved category changes wait for admin review.** When an approved business owner
+  changes category, the server writes a pending change request and leaves public name, category
+  and status unchanged. Admin approve applies the new category; reject requires a reason and
+  keeps the old category. A newer request replaces the pending one. The owner sees pending or
+  rejected state on the manage payload. Other field edits, including name, keep approved status
+  and append `audit_log`. Admins are notified through the central event path (event, template,
+  recipients) stored in `notifications` and shown in the admin panel with unread count and
+  approve/reject actions. Push delivery stays B6; later phases reuse this store rather than a
+  second notification system. Category review, audit rows and notification rows commit in the
+  same transaction as the triggering write. Unapproved businesses still change category
+  immediately. Admin category edits apply immediately with an audit row. Saving the current public
+  category while a request is pending cancels that request. Technical service caps are duration
+  1–1440 minutes and price 0–1_000_000_000 Toman; these are write bounds, not package limits.
+  `serviceCount` and `search_text` count only active services. Concurrent duplicate owner
+  registration returns 409 `business:already_exists`. (Owner request 2026-12-31;
+  D77 still holds for non-category fields.)
+
 ## 2026-12-31 — B3b-1 catalog writes (D164)
 
 - **D164 — B3b-1 is catalog writes without uploads or ADM-3b.** `backend/b3b1-business` adds

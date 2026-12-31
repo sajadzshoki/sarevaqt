@@ -2,7 +2,7 @@ import { t, type MessageKey } from "@/i18n";
 import type { Booking, BookingStatus, BusinessDetail, BusinessStatus, Staff, StaffInvitationStatus } from "@/types/models";
 
 export type BookingNotificationKind = "booking.created" | "booking.status_changed";
-export type NotificationKind = BookingNotificationKind | "business.status_changed" | "staff.invitation" | "announcement";
+export type NotificationKind = BookingNotificationKind | "business.status_changed" | "business.category_change_requested" | "staff.invitation" | "announcement";
 
 export interface NotificationItem {
   id: string;
@@ -23,6 +23,10 @@ export interface NotificationItem {
   /** Admin announcement copy; overrides the i18n keys when present. */
   title?: string;
   body?: string;
+  fromCategory?: string;
+  toCategory?: string;
+  categoryChangeRequestId?: string;
+  categoryChangeStatus?: "pending" | "approved" | "rejected" | "replaced";
   createdAt: string;
   read: boolean;
 }
@@ -203,6 +207,57 @@ export function publishBusinessStatusNotification(input: BusinessStatusNotificat
   writeAll(items);
 }
 
+export function publishCategoryChangeRequested(input: {
+  recipientUserIds: string[];
+  business: BusinessDetail;
+  fromCategory: string;
+  toCategory: string;
+  requestId: string;
+  createdAt?: string;
+}): void {
+  const items = readAll();
+  const createdAt = input.createdAt ?? new Date().toISOString();
+  for (const recipientUserId of input.recipientUserIds) {
+    sequence += 1;
+    items.push({
+      id: `notification-${Date.now()}-${sequence}`,
+      kind: "business.category_change_requested",
+      recipientUserId,
+      businessId: input.business.id,
+      businessName: input.business.name,
+      titleKey: "notifications.categoryChangeTitle",
+      messageKey: "notifications.categoryChangeMessage",
+      fromCategory: input.fromCategory,
+      toCategory: input.toCategory,
+      categoryChangeRequestId: input.requestId,
+      categoryChangeStatus: "pending",
+      createdAt,
+      read: false,
+    });
+  }
+  if (input.recipientUserIds.length) writeAll(items);
+}
+
+export function updateCategoryChangeNotifications(
+  requestId: string,
+  status: "approved" | "rejected" | "replaced",
+  reason?: string,
+): void {
+  const items = readAll();
+  let found = false;
+  const next = items.map((item) => {
+    if (item.categoryChangeRequestId !== requestId) return item;
+    found = true;
+    return {
+      ...item,
+      categoryChangeStatus: status,
+      ...(reason ? { reason } : {}),
+      ...(status === "replaced" ? {} : { read: true }),
+    };
+  });
+  if (found) writeAll(next);
+}
+
 export function publishStaffInvitationNotification(input: StaffInvitationNotificationInput): void {
   const invited = input.status === "invited";
   const items = readAll();
@@ -278,6 +333,8 @@ export function notificationText(item: NotificationItem): { title: string; descr
       business: item.businessName,
       status,
       reason: item.reason ?? "",
+      from: item.fromCategory ?? "",
+      to: item.toCategory ?? "",
     }),
   };
 }

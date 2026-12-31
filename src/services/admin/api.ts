@@ -76,6 +76,12 @@ export const apiAdminService: AdminService = {
   sendAnnouncement(input: AnnouncementInput): Promise<NotificationItem[]> {
     return request("/admin/notifications/announcement", { method: "POST", body: input });
   },
+  approveCategoryChange(requestId: string): Promise<BusinessDetail> {
+    return request(`/admin/category-changes/${encodeURIComponent(requestId)}/approve`, { method: "POST", body: {} });
+  },
+  rejectCategoryChange(requestId: string, reason: string): Promise<BusinessDetail> {
+    return request(`/admin/category-changes/${encodeURIComponent(requestId)}/reject`, { method: "POST", body: { reason } });
+  },
   getHomeBanner(): Promise<HomeBanner> {
     return request("/admin/home-banner");
   },

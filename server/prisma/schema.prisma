@@ -33,6 +33,13 @@ enum BusinessStatus {
   suspended
 }
 
+enum CategoryChangeStatus {
+  pending
+  approved
+  rejected
+  replaced
+}
+
 enum PaymentMode {
   none
   deposit
@@ -77,6 +84,9 @@ model User {
   ownedBusiness  Business?     @relation("BusinessOwner")
   approvedBusinesses Business[] @relation("BusinessApprover")
   auditLogs      AuditLog[]
+  notifications  Notification[]
+  categoryChangeRequests BusinessCategoryChangeRequest[] @relation("CategoryChangeRequester")
+  reviewedCategoryChanges BusinessCategoryChangeRequest[] @relation("CategoryChangeReviewer")
 
   @@index([role])
   @@index([createdAt])
@@ -229,6 +239,8 @@ model Business {
   gallery                   BusinessGalleryImage[]
   amenities                 BusinessAmenity[]
   services                  Service[]
+  categoryChanges           BusinessCategoryChangeRequest[]
+  notifications             Notification[]
 
   @@index([cityId])
   @@index([neighborhoodId])
@@ -334,4 +346,58 @@ model AuditLog {
   @@index([createdAt])
   @@index([section])
   @@map("audit_log")
+}
+
+model BusinessCategoryChangeRequest {
+  id                 String               @id
+  businessId         String               @map("business_id")
+  fromCategoryId     String               @map("from_category_id")
+  fromCategoryLabel  String               @map("from_category_label")
+  toCategoryId       String               @map("to_category_id")
+  toCategoryLabel    String               @map("to_category_label")
+  status             CategoryChangeStatus
+  rejectionReason    String?              @map("rejection_reason")
+  requestedBy        String               @map("requested_by")
+  reviewedBy         String?              @map("reviewed_by")
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  reviewedAt         DateTime?            @map("reviewed_at") @db.Timestamptz(6)
+  business           Business             @relation(fields: [businessId], references: [id])
+  requester          User                 @relation("CategoryChangeRequester", fields: [requestedBy], references: [id])
+  reviewer           User?                @relation("CategoryChangeReviewer", fields: [reviewedBy], references: [id])
+
+  @@index([businessId, status])
+  @@index([status, createdAt])
+  @@map("business_category_change_requests")
+}
+
+model Notification {
+  id              String   @id
+  kind            String
+  recipientUserId String   @map("recipient_user_id")
+  bookingId       String?  @map("booking_id")
+  businessId      String   @map("business_id")
+  businessName    String   @map("business_name")
+  status          String?
+  businessStatus  String?  @map("business_status")
+  staffName       String?  @map("staff_name")
+  invitationStatus String? @map("invitation_status")
+  previousStatus  String?  @map("previous_status")
+  reason          String?
+  titleKey        String   @map("title_key")
+  messageKey      String   @map("message_key")
+  title           String?
+  body            String?
+  fromCategory    String?  @map("from_category")
+  toCategory      String?  @map("to_category")
+  requestId       String?  @map("request_id")
+  requestStatus   String?  @map("request_status")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  read            Boolean  @default(false)
+  recipient       User     @relation(fields: [recipientUserId], references: [id])
+  business        Business @relation(fields: [businessId], references: [id])
+
+  @@index([recipientUserId, createdAt(sort: Desc)])
+  @@index([read])
+  @@index([businessId])
+  @@map("notifications")
 }

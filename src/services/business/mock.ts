@@ -22,7 +22,7 @@ function payload(detail: BusinessDetail): BusinessDetail {
     mode,
     services: empty ? [] : detail.services,
     amenities: empty ? [] : detail.amenities,
-    serviceCount: empty ? 0 : detail.serviceCount,
+    serviceCount: empty ? 0 : detail.services.filter((service) => service.active !== false).length,
     about: empty ? "" : detail.about,
     // Appointment collections are exposed only by the authorized management API.
     bookings: [],

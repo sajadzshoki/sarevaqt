@@ -189,4 +189,10 @@ and instead of the current "best in <category>" rows, show only two, chosen by t
 - **Spinner loading asset (D151).** Whenever a loading spinner is needed (not Skeleton), use
   `src/assets/loader.svg`. Do not replace current loading UI until asked.
 
+## B6 follow-up
+
+- **Paginate admin users and businesses.** `GET /admin/users` and `GET /admin/businesses` currently
+  return full arrays. B6 should page them with the shared list contract (default/max like other
+  server lists) and keep admin table search/filter working on the paged payload.
+
 ---

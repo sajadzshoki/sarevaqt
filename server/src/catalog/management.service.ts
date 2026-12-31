@@ -2,8 +2,10 @@ import { Inject, Injectable } from "@nestjs/common";
 import {
   Prisma,
   type Business,
+  type BusinessCategoryChangeRequest,
   type BusinessMode,
   type DepositKind,
+  type Notification,
   type PaymentMode,
   type PlatformPolicy,
   type Service,
@@ -11,10 +13,11 @@ import {
 import { randomId, randomReferralCode } from "../crypto-util.js";
 import { apiError } from "../http-error.js";
 import { isValidPhone, normalizePhone } from "../phone.js";
+import { publishCategoryChangeRequested } from "../notifications/events.js";
 import { PrismaService } from "../prisma.service.js";
 import type { SessionView } from "../session-view.js";
 import { approximateBusinessPosition } from "./privacy.js";
-import { searchDocument } from "./persian-search.js";
+import { activeCatalogFields, SERVICE_DURATION_MAX, SERVICE_PRICE_MAX } from "./catalog-fields.js";
 import { readPolicy, toPolicyView } from "./policy.js";
 
 const NAME_MAX = 80;
@@ -29,6 +32,7 @@ const BUSINESS_INCLUDE = {
   gallery: { orderBy: { sortOrder: "asc" as const } },
   city: { select: { lat: true, lng: true } },
   neighborhood: { select: { lat: true, lng: true } },
+  categoryChanges: { orderBy: { createdAt: "desc" as const }, take: 8 },
 };
 
 type BusinessRow = Business & {
@@ -37,6 +41,7 @@ type BusinessRow = Business & {
   gallery: { url: string }[];
   city: { lat: number | null; lng: number | null };
   neighborhood: { lat: number | null; lng: number | null } | null;
+  categoryChanges: BusinessCategoryChangeRequest[];
 };
 
 export interface BusinessWriteInput {
@@ -100,51 +105,62 @@ export class ManagementService {
     const referralCode = await this.uniqueReferralCode();
     const now = new Date();
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.business.create({
-        data: {
-          id,
-          ownerId: userId,
-          name: fields.name,
-          categoryId: fields.categoryId,
-          categoryLabel: fields.categoryLabel,
-          mode,
-          status: "pending",
-          phone: fields.phone,
-          about: fields.about,
-          address: fields.address,
-          addressText: fields.addressText,
-          mapPin: fields.mapPin,
-          provinceId: fields.provinceId,
-          cityId: fields.cityId,
-          neighborhoodId: fields.neighborhoodId,
-          lat: fields.lat,
-          lng: fields.lng,
-          mapLat: fields.mapLat,
-          mapLng: fields.mapLng,
-          searchText: searchDocument(fields.name),
-          logoUrl: null,
-          coverUrl: "",
-          bookingHorizonDays: 30,
-          rating: 0,
-          reviewCount: 0,
-          referralCode,
-          isVerified: false,
-          isOpen: true,
-          distanceKm: 0,
-          serviceCount: 0,
-          createdAt: now,
-          updatedAt: now,
-        },
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.business.create({
+          data: {
+            id,
+            ownerId: userId,
+            name: fields.name,
+            categoryId: fields.categoryId,
+            categoryLabel: fields.categoryLabel,
+            mode,
+            status: "pending",
+            phone: fields.phone,
+            about: fields.about,
+            address: fields.address,
+            addressText: fields.addressText,
+            mapPin: fields.mapPin,
+            provinceId: fields.provinceId,
+            cityId: fields.cityId,
+            neighborhoodId: fields.neighborhoodId,
+            lat: fields.lat,
+            lng: fields.lng,
+            mapLat: fields.mapLat,
+            mapLng: fields.mapLng,
+            searchText: activeCatalogFields(fields.name, []).searchText,
+            logoUrl: null,
+            coverUrl: "",
+            bookingHorizonDays: 30,
+            rating: 0,
+            reviewCount: 0,
+            referralCode,
+            isVerified: false,
+            isOpen: true,
+            distanceKm: 0,
+            serviceCount: 0,
+            createdAt: now,
+            updatedAt: now,
+          },
+        });
+        if (mode === "booking") {
+          await tx.businessAmenity.create({ data: { businessId: id, amenityKey: "online_booking" } });
+        }
+        await tx.user.update({
+          where: { id: userId },
+          data: { role: "business", businessId: id, businessMode: mode },
+        });
       });
-      if (mode === "booking") {
-        await tx.businessAmenity.create({ data: { businessId: id, amenityKey: "online_booking" } });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        const target = error.meta?.target;
+        const fields = Array.isArray(target) ? target.map(String) : [String(target ?? "")];
+        if (fields.some((field) => field.includes("owner"))) {
+          throw apiError(409, "business:already_exists", "Business already exists");
+        }
       }
-      await tx.user.update({
-        where: { id: userId },
-        data: { role: "business", businessId: id, businessMode: mode },
-      });
-    });
+      throw error;
+    }
 
     return this.getManage(id, { ...session, role: "business", businessId: id, businessMode: mode });
   }
@@ -170,14 +186,17 @@ export class ManagementService {
     if (resubmit && policy.businessDocumentRequired) {
       throw apiError(400, "business:document_required", "Document required");
     }
+    const catalog = activeCatalogFields(fields.name, row.services);
+    const reviewCategory = !admin && row.status === "approved";
+    const categoryChanged = fields.categoryId !== row.categoryId;
 
     await this.prisma.$transaction(async (tx) => {
       await tx.business.update({
         where: { id: businessId },
         data: {
           name: fields.name,
-          categoryId: fields.categoryId,
-          categoryLabel: fields.categoryLabel,
+          categoryId: reviewCategory ? row.categoryId : fields.categoryId,
+          categoryLabel: reviewCategory ? row.categoryLabel : fields.categoryLabel,
           phone: fields.phone,
           about: fields.about,
           address: fields.address,
@@ -191,14 +210,23 @@ export class ManagementService {
           mapLat: fields.mapLat,
           mapLng: fields.mapLng,
           bookingHorizonDays: fields.bookingHorizonDays,
-          searchText: searchDocument(fields.name, row.services.map((service) => service.name)),
+          searchText: catalog.searchText,
+          serviceCount: catalog.serviceCount,
           status: resubmit ? "pending" : row.status,
           rejectionReason: resubmit ? null : row.rejectionReason,
         },
       });
+      if (reviewCategory) {
+        await this.syncCategoryChange(tx, row, session, fields, categoryChanged);
+      } else if (categoryChanged) {
+        await this.replacePendingCategoryChanges(tx, row.id);
+      }
+      await this.writeAudit(tx, session, "business.updated", row.id, fields.name, {
+        ...(fields.name !== row.name ? { name: fields.name } : {}),
+        ...(categoryChanged && !reviewCategory ? { category: fields.categoryLabel } : {}),
+      });
     });
 
-    if (admin) await this.writeAudit(session, "business.updated", row.id, fields.name);
     return this.getManage(businessId, session);
   }
 
@@ -241,19 +269,19 @@ export class ManagementService {
           },
         });
       }
-      const services = await tx.service.findMany({ where: { businessId }, select: { name: true } });
+      const services = await tx.service.findMany({ where: { businessId }, select: { name: true, active: true } });
+      const catalog = activeCatalogFields(row.name, services);
       await tx.business.update({
         where: { id: businessId },
-        data: {
-          serviceCount: services.length,
-          searchText: searchDocument(row.name, services.map((item) => item.name)),
-        },
+        data: catalog,
       });
+      if (session.role === "admin") {
+        await this.writeAudit(tx, session, existing ? "service.updated" : "service.created", id, service.name);
+      } else {
+        await this.writeAudit(tx, session, existing ? "service.updated" : "service.created", id, service.name);
+      }
     });
 
-    if (session.role === "admin") {
-      await this.writeAudit(session, existing ? "service.updated" : "service.created", id, service.name);
-    }
     return this.getManage(businessId, session);
   }
 
@@ -324,7 +352,8 @@ export class ManagementService {
           mapLat: fields.mapLat,
           mapLng: fields.mapLng,
           bookingHorizonDays: fields.bookingHorizonDays,
-          searchText: searchDocument(fields.name, row.services.map((service) => service.name)),
+          searchText: activeCatalogFields(fields.name, row.services).searchText,
+          serviceCount: activeCatalogFields(fields.name, row.services).serviceCount,
           status: nextStatus,
           rejectionReason,
           commissionRateOverride: commission,
@@ -332,29 +361,13 @@ export class ManagementService {
           ...(approving ? { approvedAt: new Date(), approvedBy: session.userId } : {}),
         },
       });
+      if (fields.categoryId !== row.categoryId) {
+        await this.replacePendingCategoryChanges(tx, row.id);
+      }
       if (nextStatus !== previousStatus || rejectionReason !== row.rejectionReason) {
-        await tx.auditLog.create({
-          data: {
-            id: randomId("audit"),
-            actorId: session.userId!,
-            section: "businesses",
-            action: `business.${nextStatus}`,
-            subjectId: row.id,
-            subjectName: fields.name,
-            metadata: rejectionReason ? { reason: rejectionReason } : undefined,
-          },
-        });
+        await this.writeAudit(tx, session, `business.${nextStatus}`, row.id, fields.name, rejectionReason ? { reason: rejectionReason } : undefined);
       } else {
-        await tx.auditLog.create({
-          data: {
-            id: randomId("audit"),
-            actorId: session.userId!,
-            section: "businesses",
-            action: "business.updated",
-            subjectId: row.id,
-            subjectName: fields.name,
-          },
-        });
+        await this.writeAudit(tx, session, "business.updated", row.id, fields.name, fields.name !== row.name ? { name: fields.name } : undefined);
       }
     });
 
@@ -558,8 +571,8 @@ export class ManagementService {
 
     return {
       name,
-      categoryId: current!.categoryId,
-      categoryLabel: current!.categoryLabel,
+      categoryId: category.id,
+      categoryLabel: category.name,
       address,
       addressText: current!.addressText,
       mapPin: current!.mapPin,
@@ -589,10 +602,10 @@ export class ManagementService {
       ? (existing?.price == null ? null : Number(existing.price))
       : input.price;
     if (!name || name.length > NAME_MAX) throw apiError(400, "business:invalid_service", "Invalid service");
-    if (durationMinutes != null && (!Number.isInteger(durationMinutes) || durationMinutes <= 0)) {
+    if (durationMinutes != null && (!Number.isInteger(durationMinutes) || durationMinutes <= 0 || durationMinutes > SERVICE_DURATION_MAX)) {
       throw apiError(400, "business:invalid_service", "Invalid service");
     }
-    if (priceNumber != null && (!Number.isInteger(priceNumber) || priceNumber < 0)) {
+    if (priceNumber != null && (!Number.isInteger(priceNumber) || priceNumber < 0 || priceNumber > SERVICE_PRICE_MAX)) {
       throw apiError(400, "business:invalid_service", "Invalid service");
     }
     if (bookingMode && (durationMinutes == null || priceNumber == null)) {
@@ -651,7 +664,7 @@ export class ManagementService {
         images: row.gallery.map((image) => image.url),
       },
       about: row.about,
-      serviceCount: row.serviceCount,
+      serviceCount: activeCatalogFields(row.name, row.services).serviceCount,
       services: row.services.map((service) => toService(service)),
       amenities: row.amenities.map((item) => item.amenityKey),
       mode: row.mode,
@@ -684,6 +697,8 @@ export class ManagementService {
       payload.commissionRate = commissionRate;
       if (row.commissionRateOverride != null) payload.commissionRateOverride = Number(row.commissionRateOverride);
       if (row.cancellationPolicyOverride) payload.cancellationPolicy = row.cancellationPolicyOverride;
+      const categoryChange = ownerCategoryChange(row.categoryChanges);
+      if (categoryChange) payload.categoryChange = categoryChange;
     } else {
       delete payload.documents;
       delete payload.referralCode;
@@ -703,9 +718,151 @@ export class ManagementService {
     throw apiError(500, "internal", "Internal server error");
   }
 
-  private async writeAudit(session: SessionView, action: string, subjectId: string, subjectName: string) {
+  async listAdminNotifications(session: SessionView) {
+    requireAdmin(session);
+    const rows = await this.prisma.notification.findMany({
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    });
+    return rows.map((row) => toNotification(row));
+  }
+
+  async markAdminNotificationRead(notificationId: string, session: SessionView) {
+    requireAdmin(session);
+    const row = await this.prisma.notification.findUnique({ where: { id: notificationId } });
+    if (!row || row.recipientUserId !== session.userId) {
+      throw apiError(404, "admin:not_found", "Not found");
+    }
+    const updated = await this.prisma.notification.update({
+      where: { id: notificationId },
+      data: { read: true },
+    });
+    return toNotification(updated);
+  }
+
+  async approveCategoryChange(requestId: string, session: SessionView) {
+    requireAdmin(session);
+    const request = await this.loadPendingCategoryChange(requestId);
+    const row = await this.loadBusiness(request.businessId);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.business.update({
+        where: { id: row.id },
+        data: {
+          categoryId: request.toCategoryId,
+          categoryLabel: request.toCategoryLabel,
+        },
+      });
+      await tx.businessCategoryChangeRequest.update({
+        where: { id: request.id },
+        data: { status: "approved", reviewedBy: session.userId, reviewedAt: new Date(), rejectionReason: null },
+      });
+      await tx.notification.updateMany({
+        where: { requestId: request.id },
+        data: { requestStatus: "approved", read: true },
+      });
+      await this.writeAudit(tx, session, "business.category_change_approved", row.id, row.name, {
+        from: request.fromCategoryLabel,
+        to: request.toCategoryLabel,
+      });
+    });
+    return this.getManage(row.id, session);
+  }
+
+  async rejectCategoryChange(requestId: string, session: SessionView, reason: string) {
+    requireAdmin(session);
+    const rejectionReason = reason.trim();
+    if (!rejectionReason) throw apiError(400, "admin:rejection_reason_required", "Rejection reason required");
+    const request = await this.loadPendingCategoryChange(requestId);
+    const row = await this.loadBusiness(request.businessId);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.businessCategoryChangeRequest.update({
+        where: { id: request.id },
+        data: { status: "rejected", rejectionReason, reviewedBy: session.userId, reviewedAt: new Date() },
+      });
+      await tx.notification.updateMany({
+        where: { requestId: request.id },
+        data: { requestStatus: "rejected", reason: rejectionReason, read: true },
+      });
+      await this.writeAudit(tx, session, "business.category_change_rejected", row.id, row.name, {
+        reason: rejectionReason,
+        requested: request.toCategoryLabel,
+      });
+    });
+    return this.getManage(row.id, session);
+  }
+
+  private async syncCategoryChange(
+    tx: Prisma.TransactionClient,
+    row: BusinessRow,
+    session: SessionView,
+    fields: { categoryId: string; categoryLabel: string; name: string },
+    categoryChanged: boolean,
+  ) {
+    const pending = row.categoryChanges.find((item) => item.status === "pending");
+    if (!categoryChanged) {
+      if (pending) await this.replacePendingCategoryChanges(tx, row.id);
+      return;
+    }
+    if (pending?.toCategoryId === fields.categoryId) return;
+    await this.replacePendingCategoryChanges(tx, row.id);
+    const requestId = randomId("cchg");
+    await tx.businessCategoryChangeRequest.create({
+      data: {
+        id: requestId,
+        businessId: row.id,
+        fromCategoryId: row.categoryId,
+        fromCategoryLabel: row.categoryLabel,
+        toCategoryId: fields.categoryId,
+        toCategoryLabel: fields.categoryLabel,
+        status: "pending",
+        requestedBy: session.userId!,
+      },
+    });
+    await publishCategoryChangeRequested(tx, {
+      businessId: row.id,
+      businessName: fields.name,
+      fromCategory: row.categoryLabel,
+      toCategory: fields.categoryLabel,
+      requestId,
+    });
+    await this.writeAudit(tx, session, "business.category_change_requested", row.id, fields.name, {
+      from: row.categoryLabel,
+      to: fields.categoryLabel,
+    });
+  }
+
+  private async replacePendingCategoryChanges(tx: Prisma.TransactionClient, businessId: string) {
+    const pending = await tx.businessCategoryChangeRequest.findMany({
+      where: { businessId, status: "pending" },
+      select: { id: true },
+    });
+    if (!pending.length) return;
+    await tx.businessCategoryChangeRequest.updateMany({
+      where: { businessId, status: "pending" },
+      data: { status: "replaced", reviewedAt: new Date() },
+    });
+    await tx.notification.updateMany({
+      where: { requestId: { in: pending.map((item) => item.id) } },
+      data: { requestStatus: "replaced" },
+    });
+  }
+
+  private async loadPendingCategoryChange(requestId: string) {
+    const request = await this.prisma.businessCategoryChangeRequest.findUnique({ where: { id: requestId } });
+    if (!request) throw apiError(404, "admin:not_found", "Not found");
+    if (request.status !== "pending") throw apiError(409, "admin:category_change_not_pending", "Not pending");
+    return request;
+  }
+
+  private async writeAudit(
+    tx: Prisma.TransactionClient,
+    session: SessionView,
+    action: string,
+    subjectId: string,
+    subjectName: string,
+    metadata?: Record<string, string>,
+  ) {
     if (!session.userId) return;
-    await this.prisma.auditLog.create({
+    await tx.auditLog.create({
       data: {
         id: randomId("audit"),
         actorId: session.userId,
@@ -713,6 +870,7 @@ export class ManagementService {
         action,
         subjectId,
         subjectName,
+        ...(metadata && Object.keys(metadata).length ? { metadata } : {}),
       },
     });
   }
@@ -734,6 +892,49 @@ function accessFor(row: Business, session: SessionView) {
   const owner = session.role === "business" && Boolean(session.userId) && row.ownerId === session.userId;
   const staff = session.role === "staff" && Boolean(session.userId) && session.businessId === row.id;
   return { owner: admin || owner, staff, allowed: admin || owner || staff };
+}
+
+function ownerCategoryChange(rows: BusinessCategoryChangeRequest[]) {
+  const latest = rows[0];
+  if (latest?.status === "pending") {
+    return { id: latest.id, status: "pending" as const, requestedCategory: latest.toCategoryLabel };
+  }
+  if (latest?.status === "rejected") {
+    return {
+      id: latest.id,
+      status: "rejected" as const,
+      requestedCategory: latest.toCategoryLabel,
+      rejectionReason: latest.rejectionReason ?? "",
+    };
+  }
+  return undefined;
+}
+
+function toNotification(row: Notification) {
+  return {
+    id: row.id,
+    kind: row.kind,
+    recipientUserId: row.recipientUserId,
+    ...(row.bookingId ? { bookingId: row.bookingId } : {}),
+    businessId: row.businessId,
+    businessName: row.businessName,
+    ...(row.status ? { status: row.status } : {}),
+    ...(row.businessStatus ? { businessStatus: row.businessStatus } : {}),
+    ...(row.staffName ? { staffName: row.staffName } : {}),
+    ...(row.invitationStatus ? { invitationStatus: row.invitationStatus } : {}),
+    ...(row.previousStatus ? { previousStatus: row.previousStatus } : {}),
+    ...(row.reason ? { reason: row.reason } : {}),
+    titleKey: row.titleKey,
+    messageKey: row.messageKey,
+    ...(row.title ? { title: row.title } : {}),
+    ...(row.body ? { body: row.body } : {}),
+    ...(row.fromCategory ? { fromCategory: row.fromCategory } : {}),
+    ...(row.toCategory ? { toCategory: row.toCategory } : {}),
+    ...(row.requestId ? { categoryChangeRequestId: row.requestId } : {}),
+    ...(row.requestStatus ? { categoryChangeStatus: row.requestStatus } : {}),
+    createdAt: row.createdAt.toISOString(),
+    read: row.read,
+  };
 }
 
 function toService(row: Service) {
