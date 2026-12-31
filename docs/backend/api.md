@@ -133,9 +133,12 @@ Owner/admin: full manage payload. Staff: own bookings and own schedule only (D46
 `commissionRate` on `PATCH .../manage` is admin-only; mock already rejects owners.
 Owner manage payload may include `categoryChange` `{ id, status, requestedCategory, rejectionReason? }`.
 Public reads omit that field and keep the approved category until admin approve.
+Booking-mode public `address` is the city/neighborhood label; street `addressText`,
+`mapPin`, `lat` and `lng` stay on authorized owner/staff/admin payloads (D63).
 
 B3b-1 admin also serves `GET /admin/notifications`, `POST /admin/category-changes/:id/approve`
-and `POST /admin/category-changes/:id/reject` `{ reason }`. Approve/reject claim the request
+and `POST /admin/category-changes/:id/reject` `{ reason }`. Notification lists and read
+updates are limited to the authenticated admin's `recipientUserId`. Approve/reject claim the request
 inside the transaction only while it is still `pending`; a later or concurrent review returns
 409 `admin:category_change_not_pending`. Duplicate owner registration is 409
 `business:already_exists`.

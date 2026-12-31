@@ -16,7 +16,7 @@ import { isValidPhone, normalizePhone } from "../phone.js";
 import { publishCategoryChangeRequested } from "../notifications/events.js";
 import { PrismaService } from "../prisma.service.js";
 import type { SessionView } from "../session-view.js";
-import { approximateBusinessPosition } from "./privacy.js";
+import { approximateBusinessPosition, publicAddressLabel } from "./privacy.js";
 import { activeCatalogFields, SERVICE_DURATION_MAX, SERVICE_PRICE_MAX } from "./catalog-fields.js";
 import { readPolicy, toPolicyView } from "./policy.js";
 
@@ -530,7 +530,7 @@ export class ManagementService {
       if (!province || !city) throw apiError(400, "business:invalid_location", "Invalid location");
       const neighborhoods = await this.prisma.neighborhood.findMany({
         where: { cityId, active: true },
-        select: { id: true, lat: true, lng: true },
+        select: { id: true, name: true, lat: true, lng: true },
       });
       const neighborhood = neighborhoods.find((item) => item.id === neighborhoodId) ?? null;
       if (neighborhoods.length === 0 ? Boolean(neighborhoodId) : !neighborhood) {
@@ -553,7 +553,7 @@ export class ManagementService {
         name,
         categoryId: category.id,
         categoryLabel: category.name,
-        address,
+        address: publicAddressLabel(city.name, neighborhood?.name),
         addressText,
         mapPin,
         phone,
@@ -569,11 +569,17 @@ export class ManagementService {
       };
     }
 
+    const city = current?.cityId
+      ? await this.prisma.city.findUnique({ where: { id: current.cityId }, select: { name: true } })
+      : null;
+    const neighborhood = current?.neighborhoodId
+      ? await this.prisma.neighborhood.findUnique({ where: { id: current.neighborhoodId }, select: { name: true } })
+      : null;
     return {
       name,
       categoryId: category.id,
       categoryLabel: category.name,
-      address,
+      address: city ? publicAddressLabel(city.name, neighborhood?.name) : current!.address,
       addressText: current!.addressText,
       mapPin: current!.mapPin,
       phone,
@@ -655,7 +661,7 @@ export class ManagementService {
       isVerified: row.isVerified,
       rating: Number(row.rating),
       reviewCount: row.reviewCount,
-      address: row.address,
+      address: row.addressText || row.address,
       distanceKm: Number(row.distanceKm),
       isOpen: row.isOpen,
       gallery: {
@@ -721,6 +727,7 @@ export class ManagementService {
   async listAdminNotifications(session: SessionView) {
     requireAdmin(session);
     const rows = await this.prisma.notification.findMany({
+      where: { recipientUserId: session.userId ?? "" },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
     return rows.map((row) => toNotification(row));

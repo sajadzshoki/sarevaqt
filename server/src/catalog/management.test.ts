@@ -49,13 +49,13 @@ async function loginPhone(app: INestApplication, phone: string) {
   return { agent, token };
 }
 
-async function loginAdmin(app: INestApplication) {
+async function loginAdmin(app: INestApplication, phone = "09120000004") {
   const agent = request.agent(app.getHttpServer());
   const token = await csrf(agent);
-  const requested = await agent.post("/api/auth/otp/request").set(CSRF_HEADER, token).send({ phone: "09120000004" });
+  const requested = await agent.post("/api/auth/otp/request").set(CSRF_HEADER, token).send({ phone });
   await agent.post("/api/auth/admin/login").set(CSRF_HEADER, token).send({
     requestId: requested.body.requestId,
-    phone: "09120000004",
+    phone,
     code: "1234",
     password: "admin-test",
   });
@@ -92,9 +92,14 @@ describe("B3b-1 catalog writes", () => {
     for (const phone of [
       "09121110011", "09121110021", "09121110022", "09121110031", "09121110041",
       "09121110051", "09121110052", "09121110061", "09121110062", "09121110071", "09121110081",
+      "09121110091", "09121110093",
     ]) {
       await resetPhone(phone);
     }
+    await prisma.notification.deleteMany({ where: { recipientUserId: "admin-2" } });
+    await prisma.adminAccount.deleteMany({ where: { userId: "admin-2" } });
+    await prisma.session.deleteMany({ where: { userId: "admin-2" } });
+    await prisma.user.deleteMany({ where: { id: "admin-2" } });
     await app.close();
   });
 
@@ -466,5 +471,109 @@ describe("B3b-1 catalog writes", () => {
     expect(lateReject.body.error.code).toBe("admin:category_change_not_pending");
     const stored = await prisma.business.findUnique({ where: { id: businessId } });
     expect(stored?.categoryLabel).toBe(next.name);
+  });
+
+  it("hides a street-level address from anonymous booking-mode public detail", async () => {
+    const street = "تهران، کوچه محرمانه ۴۲، پلاک ۹";
+    const owner = await registerOwner("09121110091", "سالن آدرس مخفی");
+    const admin = await loginAdmin(app);
+    const businessId = owner.created.body.id as string;
+    await owner.agent
+      .patch(`/api/businesses/${businessId}/manage`)
+      .set(CSRF_HEADER, owner.token)
+      .send({ address: street, addressText: street, mapPin: street });
+    await admin.agent.patch(`/api/admin/businesses/${businessId}`).set(CSRF_HEADER, admin.token).send({ status: "approved" });
+
+    const publicDetail = await request(app.getHttpServer()).get(`/api/businesses/${businessId}`);
+    expect(publicDetail.status).toBe(200);
+    expect(publicDetail.body.contactVisibility).toBe("public");
+    expect(publicDetail.body.address).toBe("تهران، مرکزی");
+    expect(publicDetail.body).not.toHaveProperty("addressText");
+    expect(publicDetail.body).not.toHaveProperty("mapPin");
+    expect(publicDetail.body).not.toHaveProperty("lat");
+    expect(publicDetail.body).not.toHaveProperty("lng");
+    expect(JSON.stringify(publicDetail.body)).not.toContain(street);
+    expect(JSON.stringify(publicDetail.body)).not.toContain("کوچه محرمانه");
+
+    const manage = await owner.agent.get(`/api/businesses/${businessId}/manage`);
+    expect(manage.status).toBe(200);
+    expect(manage.body.address).toBe(street);
+    expect(manage.body.addressText).toBe(street);
+    expect(manage.body.mapPin).toBe(street);
+    expect(manage.body.lat).toBe(35.7);
+    expect(manage.body.lng).toBe(51.4);
+
+    const ownerPublic = await owner.agent.get(`/api/businesses/${businessId}`);
+    expect(ownerPublic.body.addressText).toBe(street);
+    expect(ownerPublic.body.mapPin).toBe(street);
+    const adminPublic = await admin.agent.get(`/api/businesses/${businessId}`);
+    expect(adminPublic.body.addressText).toBe(street);
+    expect(adminPublic.body.lat).toBe(35.7);
+  });
+
+  it("lists and marks only the authenticated admin's notifications", async () => {
+    const seedAdmin = await prisma.user.findUnique({ where: { id: "admin-1" } });
+    expect(seedAdmin?.passwordHash).toBeTruthy();
+    await prisma.user.upsert({
+      where: { id: "admin-2" },
+      update: { phone: "09121110092", role: "admin", passwordHash: seedAdmin!.passwordHash, active: true },
+      create: {
+        id: "admin-2",
+        phone: "09121110092",
+        name: "مدیر دوم",
+        role: "admin",
+        citySelected: true,
+        referralCode: "ADM23",
+        passwordHash: seedAdmin!.passwordHash,
+      },
+    });
+    await prisma.adminAccount.upsert({
+      where: { userId: "admin-2" },
+      update: { active: true },
+      create: { userId: "admin-2", active: true, permissions: {} },
+    });
+
+    const owner = await registerOwner("09121110093", "سالن اعلان جدا");
+    const adminA = await loginAdmin(app);
+    const adminB = await loginAdmin(app, "09121110092");
+    const businessId = owner.created.body.id as string;
+    await adminA.agent.patch(`/api/admin/businesses/${businessId}`).set(CSRF_HEADER, adminA.token).send({ status: "approved" });
+    const categories = await prisma.category.findMany({ where: { active: true }, orderBy: { id: "asc" } });
+    const current = categories.find((item) => item.name === "زیبایی و آرایش") ?? categories[0]!;
+    const next = categories.find((item) => item.id !== current.id)!;
+    await owner.agent
+      .patch(`/api/businesses/${businessId}/manage`)
+      .set(CSRF_HEADER, owner.token)
+      .send({ category: next.name });
+
+    const listA = await adminA.agent.get("/api/admin/notifications");
+    const listB = await adminB.agent.get("/api/admin/notifications");
+    expect(listA.status).toBe(200);
+    expect(listB.status).toBe(200);
+    const noteA = listA.body.find((item: { businessId: string; recipientUserId: string }) =>
+      item.businessId === businessId && item.recipientUserId === "admin-1");
+    const noteB = listB.body.find((item: { businessId: string; recipientUserId: string }) =>
+      item.businessId === businessId && item.recipientUserId === "admin-2");
+    expect(noteA).toBeTruthy();
+    expect(noteB).toBeTruthy();
+    expect(listA.body.every((item: { recipientUserId: string }) => item.recipientUserId === "admin-1")).toBe(true);
+    expect(listB.body.every((item: { recipientUserId: string }) => item.recipientUserId === "admin-2")).toBe(true);
+    expect(listA.body.some((item: { id: string }) => item.id === noteB.id)).toBe(false);
+    expect(listB.body.some((item: { id: string }) => item.id === noteA.id)).toBe(false);
+
+    const stolen = await adminA.agent
+      .patch(`/api/admin/notifications/${noteB.id}`)
+      .set(CSRF_HEADER, adminA.token)
+      .send({});
+    expect(stolen.status).toBe(404);
+    const stillUnread = await prisma.notification.findUnique({ where: { id: noteB.id } });
+    expect(stillUnread?.read).toBe(false);
+
+    const own = await adminB.agent
+      .patch(`/api/admin/notifications/${noteB.id}`)
+      .set(CSRF_HEADER, adminB.token)
+      .send({});
+    expect(own.status).toBe(200);
+    expect(own.body.read).toBe(true);
   });
 });

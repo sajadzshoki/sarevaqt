@@ -83,6 +83,13 @@ export interface DetailSource {
   lat?: number | null;
   lng?: number | null;
   referralCode: string;
+  publicAddress: string;
+}
+
+export function publicAddressLabel(cityName: string, neighborhoodName?: string | null): string {
+  const city = cityName.trim();
+  const neighborhood = neighborhoodName?.trim();
+  return neighborhood ? `${city}، ${neighborhood}` : city;
 }
 
 function locationHash(value: string): number {
@@ -195,7 +202,7 @@ export function projectBusinessDetail(
     isVerified: detail.isVerified,
     rating: detail.rating,
     reviewCount: detail.reviewCount,
-    address: detail.address,
+    address: detail.mode === "booking" ? detail.publicAddress : detail.address,
     distanceKm: detail.distanceKm,
     isOpen: detail.isOpen,
     gallery: detail.gallery,

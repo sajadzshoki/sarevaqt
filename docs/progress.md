@@ -9,7 +9,7 @@ and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/r
 
 - `tsc --noEmit` PASS; Vitest PASS (54 files / 245 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- Server: typecheck PASS; `test:server` PASS (7 files / 56 tests) including catalog writes, ownership, forbidden fields, approval visibility, suspension, active-only counts, concurrent 409, service caps, category review and pending-claim 409.
+- Server: typecheck PASS; `test:server` PASS (7 files / 58 tests) including catalog writes, ownership, forbidden fields, approval visibility, suspension, active-only counts, concurrent 409, service caps, category review, pending-claim 409, public street-address hiding and admin notification isolation.
 
 ## Open gaps
 
@@ -24,6 +24,9 @@ and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/r
 
 ## Recent changes
 
+- 2026-12-31 — B3b-1 review fixes on `backend/b3b1-business`: booking-mode public detail
+  shows a city/neighborhood `address` and hides street location; admin notification lists
+  and read updates stay limited to the authenticated recipient.
 - 2026-12-31 — B3b-1 last fixes on `backend/b3b1-business`: category approve/reject claims a
   still-pending request inside the transaction (otherwise 409); Prisma CLI reads the repo-root
   `.env` (D166); local run steps are in `README.md`.
