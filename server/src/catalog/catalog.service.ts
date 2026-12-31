@@ -508,7 +508,7 @@ export class CatalogService {
         images: row.gallery.map((image) => image.url),
       },
       about: row.about,
-      serviceCount: row.serviceCount,
+      serviceCount: row.services.length,
       services: row.services.map((service) => this.toService(service)),
       amenities: row.amenities.map((item) => item.amenityKey),
       mode: row.mode,

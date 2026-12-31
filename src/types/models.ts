@@ -543,6 +543,13 @@ export interface BusinessDetail {
   status?: BusinessStatus;
   /** Approval metadata is admin-only; rejectionReason is required for rejected records. */
   rejectionReason?: string;
+  /** Owner/admin manage projection for an approved category-change request (D165). */
+  categoryChange?: {
+    id: string;
+    status: "pending" | "rejected";
+    requestedCategory: string;
+    rejectionReason?: string;
+  };
   /** Admin-list projection only (D144): founding rank when this business holds a place. */
   foundingRank?: number;
   approvedAt?: string;

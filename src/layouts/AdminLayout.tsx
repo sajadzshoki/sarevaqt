@@ -45,7 +45,7 @@ import { useSession } from "@/composables/session";
 import { useAdminData } from "@/composables/useAdminData";
 import { t } from "@/i18n";
 import { formatNumber } from "@/lib/format";
-import { listNotifications } from "@/lib/notifications";
+import { notificationChangeEvent } from "@/lib/notifications";
 import type { Theme } from "@/lib/useTheme";
 import { adminService } from "@/services";
 import type { BusinessDetail, Booking, AdminUser } from "@/types/models";
@@ -171,10 +171,19 @@ export function AdminLayout({ theme, onToggleTheme }: { theme: Theme; onToggleTh
   const [profileOpen, setProfileOpen] = useState(false);
   const businesses = useAdminData("layout-businesses", () => adminService.getBusinesses());
   const pending = (businesses.data ?? []).filter((business) => business.status === "pending").length;
-  const unread = session.userId ? listNotifications(session.userId).filter((item) => !item.read).length : 0;
+  const [notificationTick, setNotificationTick] = useState(0);
+  const notifications = useAdminData(`layout-notifications-${session.userId ?? "guest"}-${notificationTick}-${location.pathname}`, () =>
+    session.role === "admin" && session.adminAuthenticated ? adminService.getNotifications() : Promise.resolve([]));
+  const unread = (notifications.data ?? []).filter((item) => item.recipientUserId === session.userId && !item.read).length;
   const feedback = useAdminData(`layout-feedback-${session.userId ?? "guest"}`, () =>
     session.role === "admin" && session.adminAuthenticated ? adminService.getFeedback() : Promise.resolve([]));
   const feedbackNew = (feedback.data ?? []).filter((item) => item.status === "new").length;
+
+  useEffect(() => {
+    const refresh = () => setNotificationTick((value) => value + 1);
+    window.addEventListener(notificationChangeEvent(), refresh);
+    return () => window.removeEventListener(notificationChangeEvent(), refresh);
+  }, []);
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {

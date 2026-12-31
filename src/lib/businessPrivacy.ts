@@ -157,6 +157,7 @@ export function projectBusinessPrivacy(
     delete next.ownerId;
     delete next.status;
     delete next.referralCode;
+    delete next.categoryChange;
     return next;
   };
   if (canViewBusinessContact(detail, session, bookings)) {
@@ -165,6 +166,7 @@ export function projectBusinessPrivacy(
     return stripInternal(full);
   }
   const projected: BusinessDetail = { ...detail, contactVisibility: "public" };
+  delete projected.categoryChange;
   delete projected.phone;
   delete projected.addressText;
   delete projected.mapPin;

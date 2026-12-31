@@ -28,7 +28,7 @@ acceptance criteria; no unchecked item is silently closed.
    Client-only projection is insufficient. B1 added the server skeleton, health check, and shared HTTP
    client. B2 added auth, sessions, OTP limits and `/me`. B3a enforces public catalog privacy and
    hides unapproved businesses, uses approximate booking-mode distance, and omits unused public
-   fields. Remaining domain enforcement continues in B3b/B4.
+   fields. B3b-1 enforces owner/admin catalog writes. Remaining domain enforcement continues in B3b-2/B4.
 6. **B4 bookings must return `categoryId`.**
    The appointments category filter currently looks up category from the first 50 businesses of
    the city (`AppointmentsScreen` discovery search). Bookings in B4 must include `categoryId` so
@@ -188,5 +188,11 @@ and instead of the current "best in <category>" rows, show only two, chosen by t
 
 - **Spinner loading asset (D151).** Whenever a loading spinner is needed (not Skeleton), use
   `src/assets/loader.svg`. Do not replace current loading UI until asked.
+
+## B6 follow-up
+
+- **Paginate admin users and businesses.** `GET /admin/users` and `GET /admin/businesses` currently
+  return full arrays. B6 should page them with the shared list contract (default/max like other
+  server lists) and keep admin table search/filter working on the paged payload.
 
 ---

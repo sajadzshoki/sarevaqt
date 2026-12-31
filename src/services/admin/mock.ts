@@ -32,7 +32,8 @@ import { categoryImageUrl, categoryTones } from "@/lib/categoryArtwork";
 import { businessStatus } from "@/lib/businessStatus";
 import { assignFoundingPlace, foundingSettingsFor } from "@/lib/founding";
 import { ensureFoundingBackfill, readFoundingRecords, writeFoundingRecords } from "@/mocks/foundingStore";
-import { listAllNotifications, publishAnnouncement, publishBusinessStatusNotification } from "@/lib/notifications";
+import { listAllNotifications, publishAnnouncement, publishBusinessStatusNotification, updateCategoryChangeNotifications } from "@/lib/notifications";
+import { pendingCategoryChange, replacePendingCategoryChanges, reviewCategoryChange } from "@/mocks/categoryChangeStore";
 import { refundLedgerEntries, summarizeLedger as summarizeLedgerEntries } from "@/lib/ledger";
 import { applyReferralBookingEffects } from "@/mocks/referralEffects";
 import { applyBookingTransition, findAvailableBookingSlot } from "@/lib/bookingOperations";
@@ -460,6 +461,13 @@ export const mockAdminService: AdminService = {
         commissionRate: commissionRateForBusiness({ ...patched, commissionRateOverride: override }, readPolicy()),
       };
       writeBusinessDetail(updated);
+      if (updated.category !== current.category) {
+        const pending = pendingCategoryChange(businessId);
+        if (pending) {
+          replacePendingCategoryChanges(businessId);
+          updateCategoryChangeNotifications(pending.id, "replaced");
+        }
+      }
       // D144: approval is the atomic assignment moment; re-approvals keep
       // the permanent record, and already-recorded founders are untouched.
       if (status === "approved" && previousStatus !== "approved") {
@@ -475,8 +483,43 @@ export const mockAdminService: AdminService = {
       invalidateHomeCache();
       if (status !== previousStatus || rejectionReason !== current.rejectionReason) {
         recordBusinessDecision(updated, `business.${status}`);
+      } else {
+        logActivity("businesses", "business.updated", updated.id, updated.name,
+          updated.name !== current.name ? { name: updated.name } : undefined);
       }
       return updated;
+    }, "businesses", "edit");
+  },
+
+  approveCategoryChange(requestId: string): MaybePromise<BusinessDetail> {
+    return ready(() => {
+      const request = reviewCategoryChange(requestId, "approved");
+      const current = findBusinessDetail(request.businessId);
+      if (!current) invalid("admin:not_found");
+      const updated = { ...current, category: request.toCategory, updatedAt: scenarioNow().toISOString() };
+      writeBusinessDetail(updated);
+      updateCategoryChangeNotifications(request.id, "approved");
+      logActivity("businesses", "business.category_change_approved", updated.id, updated.name, {
+        from: request.fromCategory,
+        to: request.toCategory,
+      });
+      invalidateBusinessCache();
+      invalidateHomeCache();
+      return updated;
+    }, "businesses", "edit");
+  },
+
+  rejectCategoryChange(requestId: string, reason: string): MaybePromise<BusinessDetail> {
+    return ready(() => {
+      const request = reviewCategoryChange(requestId, "rejected", reason);
+      const current = findBusinessDetail(request.businessId);
+      if (!current) invalid("admin:not_found");
+      updateCategoryChangeNotifications(request.id, "rejected", request.rejectionReason);
+      logActivity("businesses", "business.category_change_rejected", current.id, current.name, {
+        reason: request.rejectionReason ?? "",
+        requested: request.toCategory,
+      });
+      return current;
     }, "businesses", "edit");
   },
 

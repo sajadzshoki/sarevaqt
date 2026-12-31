@@ -38,7 +38,7 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
   const businessCity = business.cityId ?? session.cityId;
   const initialDraft: SettingsDraft = {
     name: business.name,
-    category: business.category,
+    category: business.categoryChange?.requestedCategory ?? business.category,
     address: business.address,
     about: business.about,
     phone: business.phone ?? "",
@@ -129,6 +129,19 @@ function SettingsForm({ business, onSaved }: { business: BusinessDetail; onSaved
       <Card className="flex flex-col gap-3 p-4">
         <Input label={t("manage.panel.name")} value={name} onChange={(event) => { setName(event.target.value); setSaved(false); }} />
         <Input label={t("manage.panel.category")} value={category} onChange={(event) => { setCategory(event.target.value); setSaved(false); }} />
+        {business.categoryChange?.status === "pending" ? (
+          <p role="status" className="rounded-md bg-warning-bg p-3 text-small text-text">
+            {t("manage.panel.categoryChangePending", { category: business.categoryChange.requestedCategory })}
+          </p>
+        ) : null}
+        {business.categoryChange?.status === "rejected" ? (
+          <p role="alert" className="rounded-md bg-danger-bg p-3 text-small text-danger">
+            {t("manage.panel.categoryChangeRejected", {
+              category: business.categoryChange.requestedCategory,
+              reason: business.categoryChange.rejectionReason ?? "",
+            })}
+          </p>
+        ) : null}
         <Input label={t("manage.panel.address")} value={address} onChange={(event) => { setAddress(event.target.value); setSaved(false); }} />
         <BusinessAboutField value={about} onChange={(next) => { setAbout(next); setSaved(false); }} />
         <Input label={t("manage.panel.phone")} value={phone} onChange={(event) => { setPhone(event.target.value); setSaved(false); }} dir="ltr" />

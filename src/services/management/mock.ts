@@ -25,6 +25,17 @@ import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { writeBusinessDetail, writeCustomBusiness } from "@/mocks/businessStore";
 import { readBusinessMode, writeBusinessMode } from "@/mocks/modeStore";
 import { readAdminLocations } from "@/mocks/adminStore";
+import { SERVICE_DURATION_MAX, SERVICE_PRICE_MAX } from "@/lib/catalogLimits";
+import {
+  createCategoryChangeRequest,
+  ownerCategoryChange,
+  pendingCategoryChange,
+  replacePendingCategoryChanges,
+} from "@/mocks/categoryChangeStore";
+import {
+  publishCategoryChangeRequested,
+  updateCategoryChangeNotifications,
+} from "@/lib/notifications";
 import { readJson, writeJson } from "@/mocks/store";
 import { readScenario, scenarioDelay, scenarioNow } from "@/mocks/scenario";
 import {
@@ -84,6 +95,15 @@ async function ready(): Promise<void> {
   await scenarioDelay();
 }
 
+function activeServiceCount(detail: Pick<BusinessDetail, "services">): number {
+  return detail.services.filter((service) => service.active !== false).length;
+}
+
+function withOwnerCategoryChange(detail: BusinessDetail): BusinessDetail {
+  const categoryChange = ownerCategoryChange(detail.id);
+  return categoryChange ? { ...detail, categoryChange } : { ...detail, categoryChange: undefined };
+}
+
 function readableBusiness(businessId: string): BusinessDetail {
   const detail = findBusinessDetail(businessId);
   if (!detail) throw new Error("business:not_found");
@@ -92,12 +112,15 @@ function readableBusiness(businessId: string): BusinessDetail {
   if (businessStatus(detail.status) !== "approved" && session.role === "staff") {
     throw new Error("business:forbidden");
   }
-  return {
+  const access = businessAccess(detail, session);
+  const payload: BusinessDetail = {
     ...detail,
     mode: readBusinessMode(detail.id, detail.mode ?? "booking"),
     commissionRate: commissionRateForBusiness(detail, readPolicy()),
     serverTime: scenarioNow().toISOString(),
+    serviceCount: activeServiceCount(detail),
   };
+  return access.owner ? withOwnerCategoryChange(payload) : payload;
 }
 
 function ownedBusiness(businessId: string): BusinessDetail {
@@ -121,11 +144,13 @@ function visibleBusiness(detail: BusinessDetail): BusinessDetail {
 }
 
 function saved(detail: BusinessDetail): BusinessDetail {
-  writeBusinessDetail(detail);
+  const stored = { ...detail, serviceCount: activeServiceCount(detail) };
+  delete stored.categoryChange;
+  writeBusinessDetail(stored);
   invalidateBusinessCache();
   invalidateHomeCache();
   // Writes also return a scoped payload; staff must not receive other staff records.
-  return visibleBusiness(detail);
+  return visibleBusiness(withOwnerCategoryChange(stored));
 }
 
 function emptyDetail(detail: BusinessDetail): BusinessDetail {
@@ -258,8 +283,8 @@ function serviceFromInput(current: BusinessDetail, input: ServiceInput): Service
     : input.durationMinutes ?? undefined;
   const price = input.price === undefined ? existing?.price : input.price ?? undefined;
   const invalidOptionalDuration = durationMinutes != null
-    && (!Number.isInteger(durationMinutes) || durationMinutes <= 0);
-  const invalidPrice = price != null && (!Number.isInteger(price) || price < 0);
+    && (!Number.isInteger(durationMinutes) || durationMinutes <= 0 || durationMinutes > SERVICE_DURATION_MAX);
+  const invalidPrice = price != null && (!Number.isInteger(price) || price < 0 || price > SERVICE_PRICE_MAX);
   if (!name || invalidOptionalDuration || invalidPrice
     || (bookingMode && (durationMinutes == null || price == null))) {
     throw new Error("business:invalid_service");
@@ -598,14 +623,46 @@ const mockBusinessManagementServiceImpl: BusinessManagementService = {
     await ready();
     const current = ownedBusiness(businessId);
     const patched = validBusinessPatch(current, input);
+    const session = currentSession();
     const resubmit = input.resubmit === true
-      && currentSession().role === "business"
+      && session.role === "business"
       && current.status === "rejected";
-    return saved({
+    const reviewCategory = session.role === "business" && current.status === "approved";
+    const categoryChanged = patched.category !== current.category;
+    let next: BusinessDetail = {
       ...patched,
       status: resubmit ? "pending" : current.status,
       rejectionReason: resubmit ? undefined : current.rejectionReason,
-    });
+    };
+    if (reviewCategory) {
+      next = { ...next, category: current.category };
+      const pending = pendingCategoryChange(current.id);
+      if (!categoryChanged) {
+        if (pending) {
+          const replaced = replacePendingCategoryChanges(current.id);
+          if (replaced) updateCategoryChangeNotifications(replaced.id, "replaced");
+        }
+      } else if (pending?.toCategory !== patched.category) {
+        if (pending) updateCategoryChangeNotifications(pending.id, "replaced");
+        const request = createCategoryChangeRequest({
+          businessId: current.id,
+          fromCategory: current.category,
+          toCategory: patched.category,
+          requestedBy: session.userId ?? "",
+        });
+        publishCategoryChangeRequested({
+          recipientUserIds: listMockAccounts()
+            .filter((account) => account.role === "admin" && account.active !== false)
+            .map((account) => account.id),
+          business: next,
+          fromCategory: current.category,
+          toCategory: patched.category,
+          requestId: request.id,
+          createdAt: scenarioNow().toISOString(),
+        });
+      }
+    }
+    return saved(next);
   },
 
   async saveService(businessId: string, input: ServiceInput): Promise<BusinessDetail> {
@@ -615,7 +672,7 @@ const mockBusinessManagementServiceImpl: BusinessManagementService = {
     const services = input.id
       ? current.services.map((item) => item.id === service.id ? service : item)
       : [...current.services, service];
-    return saved({ ...current, services, serviceCount: services.length });
+    return saved({ ...current, services, serviceCount: services.filter((item) => item.active !== false).length });
   },
 
   async saveSchedule(businessId: string, input: ScheduleRuleInput): Promise<BusinessDetail> {

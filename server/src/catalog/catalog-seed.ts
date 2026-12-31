@@ -270,7 +270,7 @@ async function upsertBusiness(prisma: PrismaService, business: SeedBusiness, tak
     lng: business.lng ?? null,
     mapLat: approximate?.mapLat ?? null,
     mapLng: approximate?.mapLng ?? null,
-    searchText: searchDocument(business.name, business.services.map((service) => service.name)),
+    searchText: searchDocument(business.name, business.services.filter((service) => service.active !== false).map((service) => service.name)),
     logoUrl: business.logoUrl ?? null,
     coverUrl: business.gallery.coverUrl,
     bookingHorizonDays: business.bookingHorizonDays ?? 30,
@@ -282,7 +282,7 @@ async function upsertBusiness(prisma: PrismaService, business: SeedBusiness, tak
     isVerified: business.isVerified === true,
     isOpen: business.isOpen !== false,
     distanceKm: business.distanceKm,
-    serviceCount: business.serviceCount ?? business.services.length,
+    serviceCount: business.services.filter((service) => service.active !== false).length,
   };
   await prisma.business.upsert({
     where: { id: business.id },

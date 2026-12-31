@@ -122,8 +122,8 @@ function ServicesForm({ business, onSaved, readOnly = false }: { business: Busin
         <h2 className="text-section text-text">{t(editingId ? "manage.panel.editService" : "manage.panel.newService")}</h2>
         <Input label={t("manage.panel.serviceName")} value={name} onChange={(event) => setName(event.target.value)} />
         <div className="grid grid-cols-2 gap-3">
-          <Input label={t("manage.panel.duration")} type="number" min={1} value={duration} onChange={(event) => setDuration(event.target.value)} />
-          <Input label={t("manage.panel.price")} type="number" min={0} value={price} onChange={(event) => setPrice(event.target.value)} />
+          <Input label={t("manage.panel.duration")} type="number" min={1} max={1440} value={duration} onChange={(event) => setDuration(event.target.value)} />
+          <Input label={t("manage.panel.price")} type="number" min={0} max={1000000000} value={price} onChange={(event) => setPrice(event.target.value)} />
         </div>
         {!showcase ? (
           <>

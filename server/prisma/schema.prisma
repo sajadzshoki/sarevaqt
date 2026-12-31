@@ -33,6 +33,13 @@ enum BusinessStatus {
   suspended
 }
 
+enum CategoryChangeStatus {
+  pending
+  approved
+  rejected
+  replaced
+}
+
 enum PaymentMode {
   none
   deposit
@@ -76,6 +83,10 @@ model User {
   neighborhood   Neighborhood? @relation(fields: [neighborhoodId], references: [id])
   ownedBusiness  Business?     @relation("BusinessOwner")
   approvedBusinesses Business[] @relation("BusinessApprover")
+  auditLogs      AuditLog[]
+  notifications  Notification[]
+  categoryChangeRequests BusinessCategoryChangeRequest[] @relation("CategoryChangeRequester")
+  reviewedCategoryChanges BusinessCategoryChangeRequest[] @relation("CategoryChangeReviewer")
 
   @@index([role])
   @@index([createdAt])
@@ -206,6 +217,7 @@ model Business {
   coverUrl                  String         @map("cover_url")
   bookingHorizonDays        Int            @default(30) @map("booking_horizon_days")
   commissionRateOverride    Decimal?       @map("commission_rate_override") @db.Decimal(5, 2)
+  cancellationPolicyOverride Json?         @map("cancellation_policy_override")
   rating                    Decimal        @default(0) @db.Decimal(3, 2)
   reviewCount               Int            @default(0) @map("review_count")
   referralCode              String         @unique @map("referral_code")
@@ -227,6 +239,8 @@ model Business {
   gallery                   BusinessGalleryImage[]
   amenities                 BusinessAmenity[]
   services                  Service[]
+  categoryChanges           BusinessCategoryChangeRequest[]
+  notifications             Notification[]
 
   @@index([cityId])
   @@index([neighborhoodId])
@@ -290,4 +304,100 @@ model HomeBanner {
   active          Boolean @default(true)
 
   @@map("home_banner")
+}
+
+model PlatformPolicy {
+  id                         String   @id
+  cancellationFreeHours      Int      @map("cancellation_free_hours")
+  depositRefundPercent       Int      @map("deposit_refund_percent")
+  noShowRefundPercent        Int      @map("no_show_refund_percent")
+  commissionRateDefault      Decimal  @map("commission_rate_default") @db.Decimal(5, 2)
+  depositMinPercent          Int      @map("deposit_min_percent")
+  depositMaxPercent          Int      @map("deposit_max_percent")
+  depositMinFixed            Int      @map("deposit_min_fixed")
+  depositMaxFixed            Int      @map("deposit_max_fixed")
+  businessDocumentRequired   Boolean  @default(false) @map("business_document_required")
+  paymentHoldMinutes         Int      @map("payment_hold_minutes")
+  referralRewardsEnabled     Boolean  @default(true) @map("referral_rewards_enabled")
+  referralDiscountPercent    Int      @default(20) @map("referral_discount_percent")
+  referralRequiredInvites    Int      @default(2) @map("referral_required_invites")
+  referralMaxCouponsPerUser  Int      @default(1) @map("referral_max_coupons_per_user")
+  referralMaxDiscountAmount  Int?     @map("referral_max_discount_amount")
+  referralLimitToCommission  Boolean  @default(false) @map("referral_limit_to_commission")
+  foundingEnabled            Boolean  @default(true) @map("founding_enabled")
+  foundingLimitPerCategory   Int      @default(100) @map("founding_limit_per_category")
+  updatedAt                  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("platform_policy")
+}
+
+model AuditLog {
+  id          String   @id
+  actorId     String   @map("actor_id")
+  section     String
+  action      String
+  subjectId   String   @map("subject_id")
+  subjectName String   @map("subject_name")
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  actor       User     @relation(fields: [actorId], references: [id])
+
+  @@index([actorId])
+  @@index([createdAt])
+  @@index([section])
+  @@map("audit_log")
+}
+
+model BusinessCategoryChangeRequest {
+  id                 String               @id
+  businessId         String               @map("business_id")
+  fromCategoryId     String               @map("from_category_id")
+  fromCategoryLabel  String               @map("from_category_label")
+  toCategoryId       String               @map("to_category_id")
+  toCategoryLabel    String               @map("to_category_label")
+  status             CategoryChangeStatus
+  rejectionReason    String?              @map("rejection_reason")
+  requestedBy        String               @map("requested_by")
+  reviewedBy         String?              @map("reviewed_by")
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  reviewedAt         DateTime?            @map("reviewed_at") @db.Timestamptz(6)
+  business           Business             @relation(fields: [businessId], references: [id])
+  requester          User                 @relation("CategoryChangeRequester", fields: [requestedBy], references: [id])
+  reviewer           User?                @relation("CategoryChangeReviewer", fields: [reviewedBy], references: [id])
+
+  @@index([businessId, status])
+  @@index([status, createdAt])
+  @@map("business_category_change_requests")
+}
+
+model Notification {
+  id              String   @id
+  kind            String
+  recipientUserId String   @map("recipient_user_id")
+  bookingId       String?  @map("booking_id")
+  businessId      String   @map("business_id")
+  businessName    String   @map("business_name")
+  status          String?
+  businessStatus  String?  @map("business_status")
+  staffName       String?  @map("staff_name")
+  invitationStatus String? @map("invitation_status")
+  previousStatus  String?  @map("previous_status")
+  reason          String?
+  titleKey        String   @map("title_key")
+  messageKey      String   @map("message_key")
+  title           String?
+  body            String?
+  fromCategory    String?  @map("from_category")
+  toCategory      String?  @map("to_category")
+  requestId       String?  @map("request_id")
+  requestStatus   String?  @map("request_status")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  read            Boolean  @default(false)
+  recipient       User     @relation(fields: [recipientUserId], references: [id])
+  business        Business @relation(fields: [businessId], references: [id])
+
+  @@index([recipientUserId, createdAt(sort: Desc)])
+  @@index([read])
+  @@index([businessId])
+  @@map("notifications")
 }

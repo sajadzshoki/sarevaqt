@@ -33,6 +33,7 @@ const kindMessages: Record<NotificationKind, MessageKey> = {
   "booking.created": "admin.notifications.kindBookingCreated",
   "booking.status_changed": "admin.notifications.kindBookingStatus",
   "business.status_changed": "admin.notifications.kindBusinessStatus",
+  "business.category_change_requested": "admin.notifications.kindCategoryChange",
   "staff.invitation": "admin.notifications.kindStaffInvitation",
   announcement: "admin.notifications.kindAnnouncement",
 };
@@ -41,6 +42,7 @@ const kindTones: Record<NotificationKind, AdminTone> = {
   "booking.created": "primary",
   "booking.status_changed": "info",
   "business.status_changed": "warning",
+  "business.category_change_requested": "warning",
   "staff.invitation": "success",
   announcement: "danger",
 };
@@ -66,6 +68,11 @@ const templateRows: TemplateRow[] = [
     kind: "business.status_changed",
     templateTitle: t("notifications.businessStatusTitle"),
     recipients: "admin.notifications.recipientsBusiness",
+  },
+  {
+    kind: "business.category_change_requested",
+    templateTitle: t("notifications.categoryChangeTitle"),
+    recipients: "admin.notifications.recipientsAdmins",
   },
   {
     kind: "staff.invitation",
@@ -152,6 +159,66 @@ function AnnouncementEditor({ users, open, onOpenChange, onSaved }: {
 }
 
 type HistoryRow = NotificationItem & { recipientName: string };
+
+function NotificationDetail({
+  row,
+  content,
+  onChanged,
+}: {
+  row: HistoryRow;
+  content: { title: string; description: string };
+  onChanged: () => void;
+}) {
+  const { showToast } = useAdminToast();
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const pending = row.kind === "business.category_change_requested"
+    && row.categoryChangeStatus === "pending"
+    && Boolean(row.categoryChangeRequestId);
+
+  const review = async (approve: boolean) => {
+    if (!row.categoryChangeRequestId) return;
+    setBusy(true);
+    try {
+      if (approve) await adminService.approveCategoryChange(row.categoryChangeRequestId);
+      else await adminService.rejectCategoryChange(row.categoryChangeRequestId, reason);
+      showToast({
+        title: t(approve ? "admin.notifications.categoryChangeApproved" : "admin.notifications.categoryChangeRejected"),
+        tone: "success",
+      });
+      window.dispatchEvent(new CustomEvent("sarvaght:notifications-change"));
+      onChanged();
+    } catch (error) {
+      showToast({ title: adminErrorMessage(error), tone: "danger" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <div className="flex flex-col gap-3">
+    <div className="flex flex-wrap items-center gap-2">
+      <AdminBadge tone={kindTones[row.kind]}>{t(kindMessages[row.kind])}</AdminBadge>
+      <AdminBadge tone={row.read ? "neutral" : "warning"} dot>{t(row.read ? "notifications.read" : "notifications.unread")}</AdminBadge>
+      <span className="ms-auto text-xs text-admin-muted">{formatJalaliDate(row.createdAt)} · {formatTime(row.createdAt)}</span>
+    </div>
+    <p className="text-base font-extrabold">{content.title}</p>
+    <p className="whitespace-pre-line text-sm leading-7">{content.description}</p>
+    <p className="text-xs text-admin-muted">{t("admin.notifications.audience")}: {row.recipientName}</p>
+    {row.businessName ? <p className="text-xs text-admin-muted">{t("admin.common.business")}: {row.businessName}</p> : null}
+    {row.reason ? <p className="text-xs text-admin-muted">{t("admin.notifications.rejectionReason")}: {row.reason}</p> : null}
+    {pending ? <div className="flex flex-col gap-3 border-t border-admin-line pt-3">
+      <AdminTextInput
+        label={t("admin.notifications.rejectionReason")}
+        value={reason}
+        onChange={setReason}
+      />
+      <div className="flex flex-wrap gap-2">
+        <AdminButton disabled={busy} onClick={() => void review(true)}>{t("admin.notifications.approveCategoryChange")}</AdminButton>
+        <AdminButton tone="danger" disabled={busy || !reason.trim()} onClick={() => void review(false)}>{t("admin.notifications.rejectCategoryChange")}</AdminButton>
+      </div>
+    </div> : null}
+  </div>;
+}
 
 export function AdminNotifications() {
   const resource = useAdminData("admin-notifications", async () => {
@@ -248,17 +315,7 @@ export function AdminNotifications() {
         ]}
         detail={(row) => {
           const content = notificationText(row);
-          return <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <AdminBadge tone={kindTones[row.kind]}>{t(kindMessages[row.kind])}</AdminBadge>
-              <AdminBadge tone={row.read ? "neutral" : "warning"} dot>{t(row.read ? "notifications.read" : "notifications.unread")}</AdminBadge>
-              <span className="ms-auto text-xs text-admin-muted">{formatJalaliDate(row.createdAt)} · {formatTime(row.createdAt)}</span>
-            </div>
-            <p className="text-base font-extrabold">{content.title}</p>
-            <p className="whitespace-pre-line text-sm leading-7">{content.description}</p>
-            <p className="text-xs text-admin-muted">{t("admin.notifications.audience")}: {row.recipientName}</p>
-            {row.businessName ? <p className="text-xs text-admin-muted">{t("admin.common.business")}: {row.businessName}</p> : null}
-          </div>;
+          return <NotificationDetail row={row} content={content} onChanged={reload} />;
         }}
         detailTitle={(row) => notificationText(row).title}
       />
