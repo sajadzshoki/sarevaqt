@@ -1,8 +1,9 @@
 # Progress
 
 **State (2026-12-31):** Mock front-end is implemented for the approved BIZ/ADM/FIN scope and the
-Phase 7 front-end scope. B0–B3a are on `stage`. B3b-1 catalog writes, including approved category
-review, are on `backend/b3b1-business`. Uploads, booking APIs, payments, push, store publication
+Phase 7 front-end scope. B0–B3a and the pre-review B3b-1 catalog writes are on `stage`. B3b-1
+review fixes (booking-mode street-address hiding and admin notification recipient isolation) are
+on `backend/b3b1-business`. Uploads, booking APIs, payments, push, store publication
 and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
 
 ## Current gates (rerun 2026-12-31)
@@ -18,7 +19,9 @@ and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/r
 - B0-Q2 pay redirect is closed (D150) and is built in B5. Gateway, late-payment refund, list payloads and package assignment are D148.
 - Favorites equal card-height measurement at 360/390/470px is still unverified.
 - B2 covers auth, sessions, OTP limits and `/me`. B3a covers catalog reads. Booking routes start in B4. Real Kavenegar key is later.
-- B2 and B3a are on `stage`. B3b-1 is on `backend/b3b1-business` and is not merged. B3b-2 has not started.
+- B2 and B3a are on `stage`. Pre-review B3b-1 catalog writes are on `stage`; review fixes
+  for public street-address hiding and admin notification isolation stay on
+  `backend/b3b1-business` until the owner approves that merge. B3b-2 has not started.
 - Nationwide location import waits for owner-provided files; current seed keeps the 3 current cities and never overwrites existing rows.
 - B4 must return `categoryId` on bookings; see backlog item 6.
 
@@ -26,7 +29,9 @@ and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/r
 
 - 2026-12-31 — B3b-1 review fixes on `backend/b3b1-business`: booking-mode public detail
   shows a city/neighborhood `address` and hides street location; admin notification lists
-  and read updates stay limited to the authenticated recipient.
+  and read updates stay limited to the authenticated recipient. Branch then merged latest
+  `stage` so the review fixes stay on top of the earlier B3b-1 merge.
+- 2026-12-31 — Merged the pre-review B3b-1 catalog writes into `stage` after CI passed.
 - 2026-12-31 — B3b-1 last fixes on `backend/b3b1-business`: category approve/reject claims a
   still-pending request inside the transaction (otherwise 409); Prisma CLI reads the repo-root
   `.env` (D166); local run steps are in `README.md`.
