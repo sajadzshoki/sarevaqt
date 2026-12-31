@@ -1,9 +1,8 @@
 # Progress
 
 **State (2026-12-31):** Mock front-end is implemented for the approved BIZ/ADM/FIN scope and the
-Phase 7 front-end scope. B0–B3a are on `stage`. B3b-1 catalog writes, including approved category
-review, are on `backend/b3b1-business`. Uploads, booking APIs, payments, push, store publication
-and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
+Phase 7 front-end scope. B0–B3b-1 are on `stage`. Uploads, booking APIs, payments, push, store
+publication and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
 
 ## Current gates (rerun 2026-12-31)
 
@@ -18,12 +17,13 @@ and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/r
 - B0-Q2 pay redirect is closed (D150) and is built in B5. Gateway, late-payment refund, list payloads and package assignment are D148.
 - Favorites equal card-height measurement at 360/390/470px is still unverified.
 - B2 covers auth, sessions, OTP limits and `/me`. B3a covers catalog reads. Booking routes start in B4. Real Kavenegar key is later.
-- B2 and B3a are on `stage`. B3b-1 is on `backend/b3b1-business` and is not merged. B3b-2 has not started.
+- B2, B3a and B3b-1 are on `stage`. B3b-2 has not started.
 - Nationwide location import waits for owner-provided files; current seed keeps the 3 current cities and never overwrites existing rows.
 - B4 must return `categoryId` on bookings; see backlog item 6.
 
 ## Recent changes
 
+- 2026-12-31 — Merged B3b-1 into `stage` after CI passed.
 - 2026-12-31 — B3b-1 last fixes on `backend/b3b1-business`: category approve/reject claims a
   still-pending request inside the transaction (otherwise 409); Prisma CLI reads the repo-root
   `.env` (D166); local run steps are in `README.md`.

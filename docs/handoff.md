@@ -1,13 +1,13 @@
 # Handoff — Sar Vaght
 
-Updated 2026-12-31 (B3b-1 on `backend/b3b1-business`, not merged). This is the
+Updated 2026-12-31 (B3b-1 merged into `stage`). This is the
 current handoff; older reports/screenshots are historical unless revalidated here.
 
 ## Current revision
 
-- Branch: `backend/b3b1-business` from `stage`. B2 and B3a are on `stage`. `master` stays unchanged.
+- Branch: `stage`. B2, B3a and B3b-1 are on `stage`. `master` stays unchanged.
   B3a is catalog reads plus ADM-3a import CLI. B3b-1 is catalog writes without uploads or ADM-3b,
-  plus the D165 category-review follow-up.
+  plus the D165 category-review follow-up. B3b-2 has not started.
 - `artifacts/` screenshots/logs are local verification files, not app assets. Superseded 2026-12-24
   sections are archived in [docs/archive/handoff-2026-12-24.md](archive/handoff-2026-12-24.md).
 
