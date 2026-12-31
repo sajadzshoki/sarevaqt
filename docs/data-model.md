@@ -153,6 +153,7 @@ GET  /home?cityId=&lat?&lng= → { city, categories, promotion, nearby, best } #
 GET  /discovery?cityId&neighborhoodId&q&categoryId&mode&minRating&minReviews&verified&open&amenities&sort&lat&lng → DiscoveryResult  # CUS-21/CUS-29; public summary projection
 GET  /businesses/:id → BusinessDetail, services, amenities, gallery, mode, phone?, bookingHorizonDays?
                        # public payload omits private appointment collections
+POST /businesses → BusinessDetail  # owner create; session owner; starts pending
 GET  /businesses/:id/manage → BusinessDetail  # owner/admin: all; staff: own bookings + own schedule only
 PATCH /businesses/:id/manage → BusinessDetail  # owner/admin; commissionRate is admin-only
 POST/PATCH /businesses/:id/manage/services[/:serviceId] → BusinessDetail  # owner/admin

@@ -928,6 +928,21 @@ status; historical decisions are not proof that a release gate passed.
   coordinates; a city without coordinates still lists and simply has no public map point.
   Import templates document a filled example row. Nationwide Iranian coordinates are not invented.
 
+## 2026-12-31 — B3b-1 catalog writes (D164)
+
+- **D164 — B3b-1 is catalog writes without uploads or ADM-3b.** `backend/b3b1-business` adds
+  owner registration/edit, service create/update/disable, and admin approve/reject/suspend.
+  Owner and role come from the session; `status`, `ownerId`, `rating`, `reviewCount` and
+  `referralCode` are ignored on owner writes. File fields (`logoUrl`, `gallery`, `documents`,
+  service `imageUrl`) are accepted and ignored until B3b-2; data URLs are never stored.
+  `businessDocumentRequired` stays an admin policy (seed off); with no upload path, create
+  and resubmit fail with `business:document_required` when it is on. Services are disabled,
+  not deleted. Search text and map points refresh in the same write transaction. Admin
+  actions require a fully authenticated admin and append `audit_log`. Founding assignment
+  (D144) and status notifications stay later. Admin business list needs read-only users,
+  categories, locations, policy, empty bookings and empty finance so the current screen loads.
+  Admin create-business stays later. Mock mode is unchanged.
+
 ## 2026-12-30 — Restored local UI work (D154–D158)
 
 - **D154 — Manage `QuickAccessCard` is glass and 3D, without extra face gradients.** The previous

@@ -7,8 +7,8 @@ is abbreviated. Schema: [schema.md](schema.md). Rules: [backend-rules.md](../bac
 
 B1 added a Nest server with health and the shared error shape. B2 added auth, sessions and
 `GET/PATCH /me`. B3a added public catalog reads: locations, categories, businesses, services,
-discovery and home. Writes, approval and uploads start in B3b. Mock enforcement is not
-server enforcement (OQ-23).
+discovery and home. B3b-1 adds catalog writes, approval and service disable; uploads and
+ADM-3b stay later. Mock enforcement is not server enforcement (OQ-23).
 
 ## Transport
 

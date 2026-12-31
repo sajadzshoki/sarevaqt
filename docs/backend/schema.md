@@ -9,8 +9,9 @@ This is the target schema. B1 applied `btree_gist` and `schema_meta`. B2 applied
 businesses, gallery, amenities, services and `home_banner`, and added FKs from
 `users.city_id` / `neighborhood_id` / `business_id`. The B3a review migration made
 `businesses.neighborhood_id` optional and added `map_lat`/`map_lng`/`search_text`. A later B3a
-migration added optional `cities.lat`/`lng` and `neighborhoods.lat`/`lng`. Documents, staff, schedules, founding
-and later domain tables land with their phases. Mock `localStorage` is not this schema.
+migration added optional `cities.lat`/`lng` and `neighborhoods.lat`/`lng`. B3b-1 added
+`platform_policy`, `audit_log` and `businesses.cancellation_policy_override`. Documents, staff,
+schedules, founding and later domain tables land with their phases. Mock `localStorage` is not this schema.
 
 ## Conventions
 

@@ -1,14 +1,15 @@
 # Progress
 
-**State (2026-12-30):** Mock front-end is implemented for the approved BIZ/ADM/FIN scope and the
-Phase 7 front-end scope. B0–B3a are on `stage`. Catalog writes, booking APIs, payments, push, store
-publication and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
+**State (2026-12-31):** Mock front-end is implemented for the approved BIZ/ADM/FIN scope and the
+Phase 7 front-end scope. B0–B3a are on `stage`. B3b-1 catalog writes are on `backend/b3b1-business`.
+Uploads, booking APIs, payments, push, store publication and physical-device verification remain
+open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
 
-## Current gates (rerun 2026-12-30)
+## Current gates (rerun 2026-12-31)
 
 - `tsc --noEmit` PASS; Vitest PASS (53 files / 242 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- Server: typecheck PASS; `test:server` PASS (6 files / 49 tests) including create-only seed and location coordinates.
+- Server: typecheck PASS; `test:server` PASS (7 files / 53 tests) including catalog writes, ownership, forbidden fields, approval visibility and suspension.
 
 ## Open gaps
 
@@ -17,12 +18,14 @@ publication and physical-device verification remain open (OQ-23, OQ-17, REL-2; s
 - B0-Q2 pay redirect is closed (D150) and is built in B5. Gateway, late-payment refund, list payloads and package assignment are D148.
 - Favorites equal card-height measurement at 360/390/470px is still unverified.
 - B2 covers auth, sessions, OTP limits and `/me`. B3a covers catalog reads. Booking routes start in B4. Real Kavenegar key is later.
-- B2 and B3a are on `stage`. B3b has not started.
+- B2 and B3a are on `stage`. B3b-1 is on `backend/b3b1-business` and is not merged. B3b-2 has not started.
 - Nationwide location import waits for owner-provided files; current seed keeps the 3 current cities and never overwrites existing rows.
 - B4 must return `categoryId` on bookings; see backlog item 6.
 
 ## Recent changes
 
+- 2026-12-31 — B3b-1 catalog writes on `backend/b3b1-business`: owner registration/edit, services,
+  admin approve/reject/suspend, audit log. Uploads and ADM-3b stay in B3b-2. D164.
 - 2026-12-30 — Merged B3a into `stage` after CI passed.
 - 2026-12-30 — B3a create-only reference seed from `server/reference/`; optional city/neighborhood
   lat/lng drive the public approximate point. D163.
