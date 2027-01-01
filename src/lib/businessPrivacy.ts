@@ -80,10 +80,9 @@ export function canViewBusinessContact(
   if ((detail.mode ?? "booking") === "showcase") return true;
 
   const access = businessAccess(detail, session);
-  // Contact visibility for an admin does not relax the separate management
-  // authentication guard; an authenticated admin session is still required to
-  // enter admin workflows. The role itself is privileged for this public read.
-  const admin = session.role === "admin" && Boolean(session.userId);
+  const admin = session.role === "admin"
+    && Boolean(session.userId)
+    && session.adminAuthenticated === true;
   if (access.allowed || admin) return true;
 
   if (session.role !== "customer" || !session.userId) return false;
@@ -148,7 +147,9 @@ export function projectBusinessPrivacy(
   bookings: readonly ModeBooking[],
 ): BusinessDetail {
   const access = businessAccess(detail, session);
-  const admin = session.role === "admin" && Boolean(session.userId);
+  const admin = session.role === "admin"
+    && Boolean(session.userId)
+    && session.adminAuthenticated === true;
   const privileged = access.allowed || admin;
   const mayViewDocuments = access.owner;
   const stripInternal = (payload: BusinessDetail): BusinessDetail => {

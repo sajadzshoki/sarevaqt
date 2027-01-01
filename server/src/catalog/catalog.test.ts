@@ -105,7 +105,8 @@ describe("B3a catalog reads", () => {
     expect(detail.body).not.toHaveProperty("mapPin");
     expect(detail.body).not.toHaveProperty("lat");
     expect(detail.body).not.toHaveProperty("lng");
-    expect(detail.body.address).toBe("تهران، میدان انقلاب");
+    expect(detail.body.address).toMatch(/^تهران، /);
+    expect(JSON.stringify(detail.body)).not.toContain("میدان انقلاب");
     expect(detail.body.services.length).toBeGreaterThan(0);
     expect(detail.body).not.toHaveProperty("ownerId");
     expect(detail.body).not.toHaveProperty("status");

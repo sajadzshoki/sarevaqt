@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { BusinessMode, BusinessStatus, DepositKind, PaymentMode, Prisma } from "@prisma/client";
 import { loadEnv } from "../env.js";
 import type { PrismaService } from "../prisma.service.js";
-import { approximateBusinessPosition } from "./privacy.js";
+import { approximateBusinessPosition, publicAddressLabel } from "./privacy.js";
 import { searchDocument } from "./persian-search.js";
 import { deterministicReferralCode } from "./referral.js";
 import { seedReferenceData } from "./reference-seed.js";
@@ -143,7 +143,8 @@ function generatedBusinesses(): SeedBusiness[] {
     const location = generatedCity(index);
     const status = generatedStatus(index);
     const services = [generatedService(id, index), generatedService(id, index + 3)];
-    const address = `${location.city}، خیابان ${["بهار", "فردوسی", "سعدی", "شریعتی"][index % 4]}، پلاک ${index + 2}`;
+    const street = `${location.city}، خیابان ${["بهار", "فردوسی", "سعدی", "شریعتی"][index % 4]}، پلاک ${index + 2}`;
+    const address = `${location.city}، مرکزی`;
     const ownerNumber = String(index + 1).padStart(2, "0");
     return {
       id,
@@ -157,8 +158,8 @@ function generatedBusinesses(): SeedBusiness[] {
       rating: Number((3.8 + (index % 12) * 0.1).toFixed(1)),
       reviewCount: 8 + index * 3,
       address,
-      addressText: address,
-      mapPin: address,
+      addressText: street,
+      mapPin: street,
       distanceKm: Number((0.8 + (index % 9) * 0.7).toFixed(1)),
       isOpen: index % 5 !== 0,
       gallery: { coverUrl: COVERS[index % COVERS.length]!, images: [COVERS[index % COVERS.length]!, ...SERVICE_IMAGES.slice(0, 2)] },
@@ -234,12 +235,12 @@ async function upsertBusiness(prisma: PrismaService, business: SeedBusiness, tak
   const status = business.status ?? "approved";
   const city = await prisma.city.findUnique({
     where: { id: business.cityId },
-    select: { lat: true, lng: true },
+    select: { lat: true, lng: true, name: true },
   });
   const neighborhood = business.neighborhoodId
     ? await prisma.neighborhood.findUnique({
       where: { id: business.neighborhoodId },
-      select: { lat: true, lng: true },
+      select: { lat: true, lng: true, name: true },
     })
     : null;
   const approximate = approximateBusinessPosition({
@@ -260,7 +261,9 @@ async function upsertBusiness(prisma: PrismaService, business: SeedBusiness, tak
     status,
     phone: business.phone ?? "",
     about: business.about,
-    address: business.address,
+    address: (business.mode ?? "booking") === "booking"
+      ? publicAddressLabel(city?.name ?? "", neighborhood?.name)
+      : business.address,
     addressText: business.addressText ?? business.address,
     mapPin: business.mapPin ?? "",
     provinceId: business.provinceId,

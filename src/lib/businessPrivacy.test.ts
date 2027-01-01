@@ -87,10 +87,44 @@ describe("business contact privacy", () => {
     expect(projected.referralCode).toBe("ABCDE");
   });
 
-  it("retains full visibility for owner, staff and admin", () => {
+  it("retains full visibility for owner, staff and dual-factor admin", () => {
     expect(canViewBusinessContact(detail, session({ role: "business", userId: "owner-1" }), [])).toBe(true);
     expect(canViewBusinessContact(detail, session({ role: "staff", userId: "staff-user", businessId: "business-1" }), [])).toBe(true);
-    expect(canViewBusinessContact(detail, session({ role: "admin", userId: "admin-1" }), [])).toBe(true);
+    expect(canViewBusinessContact(detail, session({ role: "admin", userId: "admin-1", adminAuthenticated: true }), [])).toBe(true);
+  });
+
+  it("gives an OTP-only admin the same public booking projection as an anonymous viewer", () => {
+    const anonymous = projectBusinessPrivacy(detail, session({ role: "guest", userId: null }), []);
+    const otpAdmin = projectBusinessPrivacy(detail, session({ role: "admin", userId: "admin-1", adminAuthenticated: false }), []);
+    expect(canViewBusinessContact(detail, session({ role: "admin", userId: "admin-1" }), [])).toBe(false);
+    expect(otpAdmin.contactVisibility).toBe("public");
+    expect(otpAdmin).not.toHaveProperty("phone");
+    expect(otpAdmin).not.toHaveProperty("addressText");
+    expect(otpAdmin).not.toHaveProperty("mapPin");
+    expect(otpAdmin).not.toHaveProperty("lat");
+    expect(otpAdmin).not.toHaveProperty("lng");
+    expect(otpAdmin).not.toHaveProperty("ownerId");
+    expect(otpAdmin).not.toHaveProperty("status");
+    expect(otpAdmin).not.toHaveProperty("referralCode");
+    expect(otpAdmin.address).toBe(anonymous.address);
+    expect(otpAdmin.contactVisibility).toBe(anonymous.contactVisibility);
+  });
+
+  it("keeps full booking-mode contact for a dual-factor admin", () => {
+    const projected = projectBusinessPrivacy(
+      { ...detail, status: "approved", referralCode: "ABCDE" },
+      session({ role: "admin", userId: "admin-1", adminAuthenticated: true }),
+      [],
+    );
+    expect(projected.contactVisibility).toBe("full");
+    expect(projected.phone).toBe(detail.phone);
+    expect(projected.addressText).toBe(detail.addressText);
+    expect(projected.mapPin).toBe(detail.mapPin);
+    expect(projected.lat).toBe(detail.lat);
+    expect(projected.lng).toBe(detail.lng);
+    expect(projected.ownerId).toBe("owner-1");
+    expect(projected.status).toBe("approved");
+    expect(projected.referralCode).toBe("ABCDE");
   });
 
   it("does not mutate the source detail", () => {

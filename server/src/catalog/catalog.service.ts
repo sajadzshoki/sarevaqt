@@ -10,6 +10,7 @@ import { normalizePersianSearch } from "./persian-search.js";
 import {
   projectBusinessDetail,
   projectBusinessSummaryPrivacy,
+  publicAddressLabel,
   publicDistanceCoordinates,
   type DetailSource,
   type SummarySource,
@@ -50,8 +51,8 @@ export interface DiscoveryQuery {
 type BusinessListRow = Business & {
   services: Service[];
   amenities: { amenityKey: string }[];
-  city: { lat: number | null; lng: number | null };
-  neighborhood: { lat: number | null; lng: number | null } | null;
+  city: { lat: number | null; lng: number | null; name?: string };
+  neighborhood: { lat: number | null; lng: number | null; name?: string } | null;
 };
 
 const BUSINESS_LIST_INCLUDE = {
@@ -169,6 +170,8 @@ export class CatalogService {
       include: {
         ...BUSINESS_LIST_INCLUDE,
         gallery: { orderBy: { sortOrder: "asc" } },
+        city: { select: { lat: true, lng: true, name: true } },
+        neighborhood: { select: { lat: true, lng: true, name: true } },
       },
     });
     if (!row) throw apiError(404, "business:not_found", "Not found");
@@ -490,6 +493,7 @@ export class CatalogService {
   }
 
   private toDetail(row: BusinessListRow & { gallery: { url: string }[]; categoryLabel: string }): DetailSource {
+    const publicAddress = publicAddressLabel(row.city.name ?? "", row.neighborhood?.name);
     return {
       id: row.id,
       ownerId: row.ownerId,
@@ -500,6 +504,7 @@ export class CatalogService {
       rating: Number(row.rating),
       reviewCount: row.reviewCount,
       address: row.address,
+      publicAddress,
       distanceKm: row.distanceKm.toNumber(),
       isOpen: row.isOpen,
       gallery: {
