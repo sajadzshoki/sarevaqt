@@ -69,9 +69,10 @@ Notification: Event definition → message template → recipient resolver → a
   `addressText`; the directions button is hidden only when both are missing (D31).
 - For booking-mode public detail, `address` is the city/neighborhood label. `projectBusinessPrivacy`
   removes `phone`, exact `addressText`, `mapPin`, `lat` and `lng` unless the viewer has a confirmed or
-  completed booking for that business or is an authorized owner/staff/admin. Showcase remains full;
-  `contactVisibility` tells the UI which projection it received (D63). The API server must apply the
-  same rule rather than relying on the client projection.
+  completed booking for that business or is an authorized owner, staff member, or dual-factor
+  admin (`adminAuthenticated=true`). An OTP-only admin session gets the same public projection as
+  an anonymous viewer. Showcase remains full; `contactVisibility` tells the UI which projection it
+  received (D63). The API server and the mock/client projection must apply the same rule.
 - `User.lat`/`lng` are retained for optional browser geolocation and a future business-onboarding map
   picker; no map picker is required in Phase 3. City is required. Neighborhood is required only when
   the selected city has active neighborhoods (D161); city selection may still leave it empty until

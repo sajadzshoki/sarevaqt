@@ -1,13 +1,13 @@
 # Handoff — Sar Vaght
 
-Updated 2027-01-01 (B3b-1 tester blockers on `backend/b3b1-business`). This is the
+Updated 2027-01-01 (B3b-1 client D63 dual-factor admin projection on `backend/b3b1-business`). This is the
 current handoff; older reports/screenshots are historical unless revalidated here.
 
 ## Current revision
 
 - Branch: `backend/b3b1-business`, merged with latest `stage`. B2, B3a and the pre-review
   B3b-1 catalog writes are on `stage`. Review fixes for booking-mode street-address hiding,
-  dual-factor admin public detail and admin notification recipient isolation stay on this
+  dual-factor admin public detail on server and client, and admin notification recipient isolation stay on this
   branch until the owner approves the merge. `master` stays unchanged. B3a is catalog reads
   plus ADM-3a import CLI. B3b-1
   is catalog writes without uploads or ADM-3b, plus the D165 category-review follow-up.
@@ -62,10 +62,11 @@ production, real SMS, or store reviewer accounts.
 
 ## Verification actually rerun (2027-01-01)
 
-- `tsc --noEmit` PASS (frontend); server `npx tsc -p tsconfig.json --noEmit` PASS; `vitest run` PASS (54 files, 245 tests); `build:preview` PASS; `git diff --check` PASS.
+- `tsc --noEmit` PASS (frontend); server `npx tsc -p tsconfig.json --noEmit` PASS; `vitest run` PASS (54 files, 247 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
 - Server `npx tsc -p tsconfig.json --noEmit` PASS; `npm run test:server` PASS (7 files, 61 tests) with repo-root `.env` present, including B3b-1 ownership, forbidden fields, approval visibility, suspension hide, service disable, active-only counts, concurrent 409, service caps, category review, pending-claim 409, booking-mode public street-address hiding, OTP-only admin public projection, dual-factor admin exact address, same-business staff exact address with manage documents omitted, admin notification recipient isolation, and fail-closed env tests isolated from the real `.env`.
 - Live `:3000` repro: OTP login as `09120000004` without `POST /api/auth/admin/login` returned `role=admin` and `adminAuthenticated=false`; `GET /api/businesses/aria-beauty` stayed public (`address` `تهران، شریعتی`, no phone/`addressText`/`mapPin`/`lat`/`lng`); `/api/admin/notifications` and `/manage` returned 403. Dual-factor admin login then returned the exact address.
+- Client/mock `projectBusinessPrivacy`: OTP-only admin (`adminAuthenticated` not true) matches the anonymous public booking projection; dual-factor admin still receives full contact. Owner and same-business staff stay full.
 - Prisma `migrate status` and schema load succeeded from `server/` using only the repo-root `.env` after `server/prisma.config.ts` (D166). Local run steps: `README.md`.
 - B3b-1 `dev:api` browser on `:5173`: owner `09120000002` saved Aria settings and created/disabled «خدمت آزمایشی B3b». Pending `admin-business-01` stayed publicly unavailable. Admin `09120000004` / `admin-test` / `1234` listed businesses; approving «مجموعه ورزشی رویال» made `/business/admin-business-23` visible; suspending it hid the page again. Mock home and Aria detail on `:5174` still rendered. Owner `/business` still retries because `GET /dashboard` is unimplemented. Registration POST was covered by server tests, not a fresh browser create. Mode GET on settings still retries (later phase).
 - D165 mock browser on `:5174`: owner `09120000002` requested a category change; public Aria stayed «خدمات زیبایی و آرایشی». Admin saw the central notification with unread mark; reject without a reason stayed disabled; reject with a reason kept the old public category and the owner saw the rejected banner. A later request was approved and public Aria showed the new category. Admin then restored «خدمات زیبایی و آرایشی». API-mode category review was covered by server tests, not a second browser pass.

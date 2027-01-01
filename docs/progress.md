@@ -8,7 +8,7 @@ open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
 
 ## Current gates (rerun 2027-01-01)
 
-- `tsc --noEmit` PASS; Vitest PASS (54 files / 245 tests); `build:preview` PASS; `git diff --check` PASS.
+- `tsc --noEmit` PASS; Vitest PASS (54 files / 247 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
 - Server: typecheck PASS; `test:server` PASS (7 files / 61 tests) with repo-root `.env` present, including catalog writes, ownership, forbidden fields, approval visibility, suspension, active-only counts, concurrent 409, service caps, category review, pending-claim 409, public street-address hiding, OTP-only admin public projection, dual-factor admin exact address, staff public address, admin notification isolation and isolated fail-closed env tests.
 
@@ -27,6 +27,9 @@ open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
 
 ## Recent changes
 
+- 2027-01-01 — B3b-1 client D63 leftover on `backend/b3b1-business`: mock and API
+  client booking-mode privacy now require dual-factor admin, matching the server.
+  OTP-only admin gets the anonymous public projection.
 - 2027-01-01 — B3b-1 tester blockers on `backend/b3b1-business`: booking-mode public
   detail treats an admin as privileged only with `adminAuthenticated=true`; OTP-only
   admin sessions get the anonymous projection. Fail-closed env tests no longer reload
