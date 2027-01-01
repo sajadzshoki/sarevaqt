@@ -134,7 +134,9 @@ Owner/admin: full manage payload. Staff: own bookings and own schedule only (D46
 Owner manage payload may include `categoryChange` `{ id, status, requestedCategory, rejectionReason? }`.
 Public reads omit that field and keep the approved category until admin approve.
 Booking-mode public `address` is the city/neighborhood label; street `addressText`,
-`mapPin`, `lat` and `lng` stay on authorized owner/staff/admin payloads (D63).
+`mapPin`, `lat` and `lng` stay on authorized owner/staff payloads and on a dual-factor
+admin session (`role=admin`, `userId`, `adminAuthenticated=true`) (D63). An OTP-only
+admin session receives the same public booking-mode projection as an anonymous viewer.
 
 B3b-1 admin also serves `GET /admin/notifications`, `POST /admin/category-changes/:id/approve`
 and `POST /admin/category-changes/:id/reject` `{ reason }`. Notification lists and read

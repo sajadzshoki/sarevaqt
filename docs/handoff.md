@@ -1,14 +1,15 @@
 # Handoff — Sar Vaght
 
-Updated 2026-12-31 (B3b-1 review fixes on `backend/b3b1-business`, synced with `stage`). This is the
+Updated 2027-01-01 (B3b-1 tester blockers on `backend/b3b1-business`). This is the
 current handoff; older reports/screenshots are historical unless revalidated here.
 
 ## Current revision
 
 - Branch: `backend/b3b1-business`, merged with latest `stage`. B2, B3a and the pre-review
-  B3b-1 catalog writes are on `stage`. Review fixes for booking-mode street-address hiding
-  and admin notification recipient isolation stay on this branch until the owner approves
-  the merge. `master` stays unchanged. B3a is catalog reads plus ADM-3a import CLI. B3b-1
+  B3b-1 catalog writes are on `stage`. Review fixes for booking-mode street-address hiding,
+  dual-factor admin public detail and admin notification recipient isolation stay on this
+  branch until the owner approves the merge. `master` stays unchanged. B3a is catalog reads
+  plus ADM-3a import CLI. B3b-1
   is catalog writes without uploads or ADM-3b, plus the D165 category-review follow-up.
   B3b-2 has not started.
 - `artifacts/` screenshots/logs are local verification files, not app assets. Superseded 2026-12-24
@@ -59,11 +60,12 @@ production, real SMS, or store reviewer accounts.
 | Staff | `09120000003` | — | `staff-aria`; staff record `staff-ali` |
 | Admin | `09120000004` | Password `admin-test` + OTP `1234` | `admin-1`; dual-factor admin login |
 
-## Verification actually rerun (2026-12-31)
+## Verification actually rerun (2027-01-01)
 
 - `tsc --noEmit` PASS (frontend); server `npx tsc -p tsconfig.json --noEmit` PASS; `vitest run` PASS (54 files, 245 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
-- Server `npx tsc -p tsconfig.json --noEmit` PASS; `npm run test:server` PASS (7 files, 58 tests), including B3b-1 ownership, ignored forbidden fields, invalid input, approval visibility, suspension hide, service disable, active-only counts, concurrent 409, service caps, category pending/replace/reject/approve, a second review returning 409, booking-mode public street-address hiding, and admin notification recipient isolation.
+- Server `npx tsc -p tsconfig.json --noEmit` PASS; `npm run test:server` PASS (7 files, 61 tests) with repo-root `.env` present, including B3b-1 ownership, forbidden fields, approval visibility, suspension hide, service disable, active-only counts, concurrent 409, service caps, category review, pending-claim 409, booking-mode public street-address hiding, OTP-only admin public projection, dual-factor admin exact address, same-business staff exact address with manage documents omitted, admin notification recipient isolation, and fail-closed env tests isolated from the real `.env`.
+- Live `:3000` repro: OTP login as `09120000004` without `POST /api/auth/admin/login` returned `role=admin` and `adminAuthenticated=false`; `GET /api/businesses/aria-beauty` stayed public (`address` `تهران، شریعتی`, no phone/`addressText`/`mapPin`/`lat`/`lng`); `/api/admin/notifications` and `/manage` returned 403. Dual-factor admin login then returned the exact address.
 - Prisma `migrate status` and schema load succeeded from `server/` using only the repo-root `.env` after `server/prisma.config.ts` (D166). Local run steps: `README.md`.
 - B3b-1 `dev:api` browser on `:5173`: owner `09120000002` saved Aria settings and created/disabled «خدمت آزمایشی B3b». Pending `admin-business-01` stayed publicly unavailable. Admin `09120000004` / `admin-test` / `1234` listed businesses; approving «مجموعه ورزشی رویال» made `/business/admin-business-23` visible; suspending it hid the page again. Mock home and Aria detail on `:5174` still rendered. Owner `/business` still retries because `GET /dashboard` is unimplemented. Registration POST was covered by server tests, not a fresh browser create. Mode GET on settings still retries (later phase).
 - D165 mock browser on `:5174`: owner `09120000002` requested a category change; public Aria stayed «خدمات زیبایی و آرایشی». Admin saw the central notification with unread mark; reject without a reason stayed disabled; reject with a reason kept the old public category and the owner saw the rejected banner. A later request was approved and public Aria showed the new category. Admin then restored «خدمات زیبایی و آرایشی». API-mode category review was covered by server tests, not a second browser pass.
@@ -77,6 +79,7 @@ production, real SMS, or store reviewer accounts.
 - Not done: B3b-2 uploads and ADM-3b, booking/payment APIs, remaining authorization (OQ-23), payments/refunds/settlement, push/FCM, physical-device verification, store publication, legal deployment/account lifecycle. OQ-17 package contents undecided; OQ-10/OQ-11 push/device open.
 - Web session is an HttpOnly cookie with CSRF. Production web and API are same-origin with `SameSite=Lax` (D159). Android token storage is implemented; physical-device login was not verified. Pay redirect is D150 and lands in B5. See [backend/api.md](backend/api.md).
 - Local `dev:api` booking, schedule, staff, finance, owner dashboard and remaining admin pages still call unimplemented domain routes (B3b-2/B4+). Home, search, business detail, locations, owner registration/settings/services, admin business approval and category-change review use the B3a/B3b-1 catalog. Auth and profile identity/logout remain the B2 client scope. File fields on registration/settings are ignored until uploads land. Catalog seed on server start can restore seeded business rows. Push delivery of stored notifications stays B6.
+- A ~150KB JSON `PATCH` currently returns 413. B3b-2 must handle upload-sized bodies; do not raise the JSON limit in B3b-1.
 - Old browser reports/screenshots do not substitute for rerunning checks after future code changes.
 
 ## Product rules that must never be broken

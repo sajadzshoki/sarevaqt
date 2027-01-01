@@ -86,8 +86,8 @@ function rootEnvPath(): string {
 
 loadRootEnvFile();
 
-export function loadEnv(): AppEnv {
-  loadRootEnvFile();
+export function loadEnv(options?: { loadFile?: boolean }): AppEnv {
+  if (options?.loadFile !== false) loadRootEnvFile();
   const nodeEnv = requireNodeEnv();
   if (nodeEnv === "production" && process.env.DEV_FIXED_OTP === "1") {
     throw new Error("Refusing to start: DEV_FIXED_OTP cannot be enabled in production");

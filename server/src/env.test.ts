@@ -57,24 +57,24 @@ describe("loadEnv fail-closed", () => {
 
   it("refuses to start when NODE_ENV is missing", () => {
     delete process.env.NODE_ENV;
-    expect(() => loadEnv()).toThrow(/NODE_ENV/);
+    expect(() => loadEnv({ loadFile: false })).toThrow(/NODE_ENV/);
   });
 
   it("refuses to start unless NODE_ENV is exactly development, test, or production", () => {
     process.env.NODE_ENV = "staging";
-    expect(() => loadEnv()).toThrow(/NODE_ENV/);
+    expect(() => loadEnv({ loadFile: false })).toThrow(/NODE_ENV/);
     process.env.NODE_ENV = "Production";
-    expect(() => loadEnv()).toThrow(/NODE_ENV/);
+    expect(() => loadEnv({ loadFile: false })).toThrow(/NODE_ENV/);
     process.env.NODE_ENV = "development";
-    expect(loadEnv().nodeEnv).toBe("development");
+    expect(loadEnv({ loadFile: false }).nodeEnv).toBe("development");
   });
 
   it("does not seed test users unless SEED_DEV_USERS is set", () => {
     process.env.NODE_ENV = "test";
     delete process.env.SEED_DEV_USERS;
-    expect(loadEnv().seedDevUsers).toBe(false);
+    expect(loadEnv({ loadFile: false }).seedDevUsers).toBe(false);
     process.env.SEED_DEV_USERS = "1";
-    expect(loadEnv().seedDevUsers).toBe(true);
+    expect(loadEnv({ loadFile: false }).seedDevUsers).toBe(true);
   });
 
   it("refuses production defaults for secrets and localhost CORS", () => {
@@ -85,10 +85,10 @@ describe("loadEnv fail-closed", () => {
     delete process.env.CORS_ORIGINS;
     delete process.env.DEV_FIXED_OTP;
     delete process.env.SEED_DEV_USERS;
-    expect(() => loadEnv()).toThrow(/SESSION_SECRET/);
+    expect(() => loadEnv({ loadFile: false })).toThrow(/SESSION_SECRET/);
 
     process.env.SESSION_SECRET = "prod-secret";
-    const env = loadEnv();
+    const env = loadEnv({ loadFile: false });
     expect(env.sessionSecret).toBe("prod-secret");
     expect(env.corsOrigins).toEqual([]);
     expect(env.corsOrigins.some((origin) => origin.includes("localhost"))).toBe(false);
@@ -98,8 +98,20 @@ describe("loadEnv fail-closed", () => {
   it("refuses TRUST_PROXY=true so forwarded headers cannot be spoofed wholesale", () => {
     process.env.NODE_ENV = "test";
     process.env.TRUST_PROXY = "true";
-    expect(() => loadEnv()).toThrow(/TRUST_PROXY/);
+    expect(() => loadEnv({ loadFile: false })).toThrow(/TRUST_PROXY/);
     process.env.TRUST_PROXY = "1";
-    expect(loadEnv().trustProxyHops).toBe(1);
+    expect(loadEnv({ loadFile: false }).trustProxyHops).toBe(1);
+  });
+
+  it("still fills missing non-production keys from an env file", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "sarevaqt-loadenv-"));
+    const filePath = path.join(dir, ".env");
+    writeFileSync(filePath, "NODE_ENV=development\nSESSION_SECRET=from-file-secret\n");
+    delete process.env.NODE_ENV;
+    delete process.env.SESSION_SECRET;
+    loadRootEnvFile(filePath);
+    const env = loadEnv({ loadFile: false });
+    expect(env.nodeEnv).toBe("development");
+    expect(env.sessionSecret).toBe("from-file-secret");
   });
 });

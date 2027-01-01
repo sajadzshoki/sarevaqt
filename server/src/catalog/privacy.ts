@@ -172,7 +172,9 @@ export function projectBusinessSummaryPrivacy(summary: SummarySource): PublicSum
 }
 
 export function isPrivilegedBusinessViewer(detail: DetailSource, session: SessionView): boolean {
-  const admin = session.role === "admin" && Boolean(session.userId);
+  const admin = session.role === "admin"
+    && Boolean(session.userId)
+    && session.adminAuthenticated === true;
   const owner = session.role === "business"
     && Boolean(session.userId)
     && (session.businessId === detail.id || detail.ownerId === session.userId);
@@ -185,7 +187,7 @@ export function isPrivilegedBusinessViewer(detail: DetailSource, session: Sessio
 export function canViewBusinessContact(detail: DetailSource, session: SessionView): boolean {
   if (detail.mode === "showcase") return true;
   if (isPrivilegedBusinessViewer(detail, session)) return true;
-  // Confirmed/completed bookings land in B4; until then booking-mode contact stays public.
+  // Confirmed/completed bookings land in B4; until then booking-mode contact stays hidden.
   return false;
 }
 

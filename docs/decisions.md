@@ -292,7 +292,8 @@ status; historical decisions are not proof that a release gate passed.
 - **D63 — Booking-mode contact privacy.** For a `booking` business, `phone`, exact `addressText`,
   `mapPin`, coordinates and directions are exposed only when the signed-in customer owns a
   `confirmed` or `completed` booking for that business, or when the viewer is an authorized owner,
-  staff member or admin. Other viewers receive a public projection with `contactVisibility: "public"`;
+  staff member or dual-factor admin (`adminAuthenticated=true`). An OTP-only admin session is not
+  an authorized admin for this public projection. Other viewers receive a public projection with `contactVisibility: "public"`;
   `address` remains the city/neighborhood label and the private fields are removed at the service/data
   boundary. Showcase is unchanged and retains its existing contact/directions behavior. Customer
   Home/discovery summaries use the same public projection after distance calculation: booking-mode

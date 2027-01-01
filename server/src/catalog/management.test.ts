@@ -511,6 +511,80 @@ describe("B3b-1 catalog writes", () => {
     expect(adminPublic.body.lat).toBe(35.7);
   });
 
+  it("hides booking-mode contact from an OTP-only admin and shows it after dual-factor login", async () => {
+    const anonymous = await request(app.getHttpServer()).get("/api/businesses/aria-beauty");
+    expect(anonymous.status).toBe(200);
+    expect(anonymous.body.contactVisibility).toBe("public");
+    expect(anonymous.body).not.toHaveProperty("phone");
+    expect(anonymous.body).not.toHaveProperty("addressText");
+    expect(anonymous.body).not.toHaveProperty("mapPin");
+    expect(anonymous.body).not.toHaveProperty("lat");
+    expect(anonymous.body).not.toHaveProperty("lng");
+    expect(anonymous.body).not.toHaveProperty("ownerId");
+    expect(anonymous.body).not.toHaveProperty("status");
+    expect(anonymous.body).not.toHaveProperty("referralCode");
+
+    const otpAdmin = await loginPhone(app, "09120000004");
+    const me = await otpAdmin.agent.get("/api/me");
+    expect(me.status).toBe(200);
+    expect(me.body.role).toBe("admin");
+    expect(me.body.adminAuthenticated).toBe(false);
+
+    const otpDetail = await otpAdmin.agent.get("/api/businesses/aria-beauty");
+    expect(otpDetail.status).toBe(200);
+    expect(otpDetail.body.contactVisibility).toBe("public");
+    expect(otpDetail.body.address).toBe(anonymous.body.address);
+    expect(otpDetail.body).not.toHaveProperty("phone");
+    expect(otpDetail.body).not.toHaveProperty("addressText");
+    expect(otpDetail.body).not.toHaveProperty("mapPin");
+    expect(otpDetail.body).not.toHaveProperty("lat");
+    expect(otpDetail.body).not.toHaveProperty("lng");
+    expect(otpDetail.body).not.toHaveProperty("ownerId");
+    expect(otpDetail.body).not.toHaveProperty("status");
+    expect(otpDetail.body).not.toHaveProperty("referralCode");
+    expect(JSON.stringify(otpDetail.body)).not.toContain("میدان انقلاب");
+
+    const notes = await otpAdmin.agent.get("/api/admin/notifications");
+    expect(notes.status).toBe(403);
+    const manage = await otpAdmin.agent.get("/api/businesses/aria-beauty/manage");
+    expect(manage.status).toBe(403);
+
+    const admin = await loginAdmin(app);
+    const adminMe = await admin.agent.get("/api/me");
+    expect(adminMe.body.adminAuthenticated).toBe(true);
+    const adminDetail = await admin.agent.get("/api/businesses/aria-beauty");
+    expect(adminDetail.status).toBe(200);
+    expect(adminDetail.body.contactVisibility).toBe("full");
+    expect(adminDetail.body.addressText).toBe("تهران، میدان انقلاب");
+    expect(adminDetail.body.phone).toBeTruthy();
+    expect(adminDetail.body.mapPin).toBeTruthy();
+    expect(adminDetail.body.lat).toEqual(expect.any(Number));
+    expect(adminDetail.body.lng).toEqual(expect.any(Number));
+    expect(adminDetail.body.ownerId).toBeTruthy();
+    expect(adminDetail.body.status).toBe("approved");
+    expect(adminDetail.body.referralCode).toBeTruthy();
+  });
+
+  it("lets same-business staff see the exact public address and still hides manage documents", async () => {
+    const staff = await loginPhone(app, "09120000003");
+    const me = await staff.agent.get("/api/me");
+    expect(me.body.role).toBe("staff");
+    expect(me.body.businessId).toBe("aria-beauty");
+
+    const detail = await staff.agent.get("/api/businesses/aria-beauty");
+    expect(detail.status).toBe(200);
+    expect(detail.body.contactVisibility).toBe("full");
+    expect(detail.body.addressText).toBe("تهران، میدان انقلاب");
+    expect(detail.body.phone).toBeTruthy();
+    expect(detail.body.mapPin).toBeTruthy();
+    expect(detail.body.lat).toEqual(expect.any(Number));
+    expect(detail.body.lng).toEqual(expect.any(Number));
+
+    const manage = await staff.agent.get("/api/businesses/aria-beauty/manage");
+    expect(manage.status).toBe(200);
+    expect(manage.body).not.toHaveProperty("documents");
+  });
+
   it("lists and marks only the authenticated admin's notifications", async () => {
     const seedAdmin = await prisma.user.findUnique({ where: { id: "admin-1" } });
     expect(seedAdmin?.passwordHash).toBeTruthy();
