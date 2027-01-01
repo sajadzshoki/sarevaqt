@@ -1,6 +1,6 @@
 # Handoff — Sar Vaght
 
-Updated 2027-01-01 (B3b-1 client D63 dual-factor admin projection on `backend/b3b1-business`). This is the
+Updated 2027-01-02 (B3b-1 client D63 dual-factor admin projection on `backend/b3b1-business`). This is the
 current handoff; older reports/screenshots are historical unless revalidated here.
 
 ## Current revision
@@ -60,7 +60,7 @@ production, real SMS, or store reviewer accounts.
 | Staff | `09120000003` | — | `staff-aria`; staff record `staff-ali` |
 | Admin | `09120000004` | Password `admin-test` + OTP `1234` | `admin-1`; dual-factor admin login |
 
-## Verification actually rerun (2027-01-01)
+## Verification actually rerun (2027-01-02)
 
 - `tsc --noEmit` PASS (frontend); server `npx tsc -p tsconfig.json --noEmit` PASS; `vitest run` PASS (54 files, 247 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).

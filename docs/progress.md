@@ -1,12 +1,12 @@
 # Progress
 
-**State (2027-01-01):** Mock front-end is implemented for the approved BIZ/ADM/FIN scope and the
+**State (2027-01-02):** Mock front-end is implemented for the approved BIZ/ADM/FIN scope and the
 Phase 7 front-end scope. B0–B3a and the pre-review B3b-1 catalog writes are on `stage`. B3b-1
 review fixes, including dual-factor admin public-detail gating, are on `backend/b3b1-business`.
 Uploads, booking APIs, payments, push, store publication and physical-device verification remain
 open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
 
-## Current gates (rerun 2027-01-01)
+## Current gates (rerun 2027-01-02)
 
 - `tsc --noEmit` PASS; Vitest PASS (54 files / 247 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
@@ -27,9 +27,9 @@ open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
 
 ## Recent changes
 
-- 2027-01-01 — B3b-1 client D63 leftover on `backend/b3b1-business`: mock and API
-  client booking-mode privacy now require dual-factor admin, matching the server.
-  OTP-only admin gets the anonymous public projection.
+- 2027-01-02 — Reran B3b-1 gates on `backend/b3b1-business` after the client D63
+  leftover: mock and API client booking-mode privacy require dual-factor admin.
+  OTP-only admin still gets the anonymous public projection.
 - 2027-01-01 — B3b-1 tester blockers on `backend/b3b1-business`: booking-mode public
   detail treats an admin as privileged only with `adminAuthenticated=true`; OTP-only
   admin sessions get the anonymous projection. Fail-closed env tests no longer reload
