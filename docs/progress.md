@@ -1,12 +1,10 @@
 # Progress
 
 **State (2027-01-02):** Mock front-end is implemented for the approved BIZ/ADM/FIN scope and the
-Phase 7 front-end scope. B0–B3a and the pre-review B3b-1 catalog writes are on `stage`. B3b-1
-review fixes, including dual-factor admin public-detail gating, are on `backend/b3b1-business`.
-Uploads, booking APIs, payments, push, store publication and physical-device verification remain
-open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
+Phase 7 front-end scope. B0–B3b-1 are on `stage`. Uploads, booking APIs, payments, push, store
+publication and physical-device verification remain open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
 
-## Current gates (rerun 2027-01-02)
+## Current gates (rerun 2027-01-02 on merged `stage`)
 
 - `tsc --noEmit` PASS; Vitest PASS (54 files / 247 tests); `build:preview` PASS; `git diff --check` PASS.
 - `eslint .` PASS: 0 problems (0 errors, 0 warnings).
@@ -19,14 +17,13 @@ open (OQ-23, OQ-17, REL-2; see backlog/roadmap).
 - B0-Q2 pay redirect is closed (D150) and is built in B5. Gateway, late-payment refund, list payloads and package assignment are D148.
 - Favorites equal card-height measurement at 360/390/470px is still unverified.
 - B2 covers auth, sessions, OTP limits and `/me`. B3a covers catalog reads. Booking routes start in B4. Real Kavenegar key is later.
-- B2 and B3a are on `stage`. Pre-review B3b-1 catalog writes are on `stage`; review fixes
-  for public street-address hiding, dual-factor admin public detail and admin notification
-  isolation stay on `backend/b3b1-business` until the owner approves that merge. B3b-2 has not started.
+- B2, B3a and B3b-1 are on `stage`. B3b-2 has not started.
 - Nationwide location import waits for owner-provided files; current seed keeps the 3 current cities and never overwrites existing rows.
 - B4 must return `categoryId` on bookings; see backlog item 6.
 
 ## Recent changes
 
+- 2027-01-02 — Merged B3b-1 into `stage` after owner approval. B3b-2 has not started.
 - 2027-01-02 — Reran B3b-1 gates on `backend/b3b1-business` after the client D63
   leftover: mock and API client booking-mode privacy require dual-factor admin.
   OTP-only admin still gets the anonymous public projection.
